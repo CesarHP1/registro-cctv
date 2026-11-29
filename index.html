@@ -438,7 +438,7 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
  </section>
 <section class="sec" id="v4"><div class="card"><h3>Reportes registrados</h3><p class="hint">Cada corte junta en un solo registro las actividades de un periodo: totales, avance y folios incluidos.</p><div class="tw"><table class="r rp" id="rep"></table></div></div></section>
 </div>
-<footer>Los datos viven en este navegador (almacenamiento local). Respalda con «Exportar JSON».</footer>
+<footer>Los datos viven en este navegador (almacenamiento local). Respalda con «Exportar JSON».<br>© <span id="yr">2026</span> · Central de Alertas y Monitoreo · Registro de actividades técnicas CCTV</footer>
 <dialog id="dlg"><form id="f"></form></dialog>
 <dialog id="lb"><img id="li" alt="Boceto" style="display:block;max-width:92vw;max-height:88vh"></dialog>
 <script>
@@ -501,16 +501,14 @@ function playFuturisticSweep(){
  }catch(e){}
 }
 
-/* Voz femenina natural de Activity Log */
+/* Voz femenina joven y suave */
 function configurarVozSistema(){
  if(!("speechSynthesis"in window))return;
  const cargar=()=>{
-  const v=speechSynthesis.getVoices();
-  vozSistema=v.find(x=>x.lang.includes("es")&&x.name.toLowerCase().includes("google")&&(x.name.toLowerCase().includes("female")||x.name.includes("WaveNet")||x.name.includes("Neural")))
-   ||v.find(x=>x.lang.includes("es")&&(x.name.includes("Dalia")||x.name.includes("Mia")||x.name.includes("Elvira")||x.name.includes("Catalina")))
-   ||v.find(x=>x.lang.includes("es")&&(x.name.includes("Paulina")||x.name.includes("Sabina")||x.name.includes("Monica")||x.name.includes("Lucia")))
-   ||v.find(x=>x.lang.includes("es")&&x.name.toLowerCase().includes("female"))
-   ||v.find(x=>x.lang.includes("es"));
+  const NO=/jorge|pablo|raul|raúl|alvaro|álvaro|diego|juan|carlos/i,
+  SI=/dalia|elena|elvira|paloma|salome|valentina|camila|catalina|mia|paulina|sabina|helena|lucia|lucía|monica|mónica|marisol|female|femenin/i,
+  es=speechSynthesis.getVoices().filter(x=>/^es/i.test(x.lang)&&!NO.test(x.name)).sort((a,b)=>/mx|us/i.test(b.lang)-/mx|us/i.test(a.lang));
+  vozSistema=es.find(x=>SI.test(x.name)&&/natural|online|neural/i.test(x.name))||es.find(x=>SI.test(x.name))||es.find(x=>/google/i.test(x.name))||es[0]||null;
  };
  if(speechSynthesis.getVoices().length)cargar();
  else speechSynthesis.onvoiceschanged=cargar;
@@ -520,8 +518,8 @@ function hablar(texto){
  if(MU||!UN||!("speechSynthesis"in window))return;
  try{
   const u=new SpeechSynthesisUtterance(texto);
-  if(vozSistema)u.voice=vozSistema;
-  u.lang="es-MX";u.pitch=1.35;u.rate=1.08;u.volume=0.85;
+  if(vozSistema){u.voice=vozSistema;u.lang=vozSistema.lang}else u.lang="es-MX";
+  u.pitch=1.2;u.rate=.92;u.volume=.8;
   speechSynthesis.cancel();speechSynthesis.speak(u);
  }catch(e){}
 }
@@ -593,7 +591,7 @@ function dash(){
 /* ---- registro ---- */
 function reg(){
  const q=$("#q").value.toLowerCase(),fe=$("#fe").value,
- L=A.filter(a=>(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.fecha||"").localeCompare(y.fecha||"")||(x.folio||"").localeCompare(y.folio||""));
+ L=A.filter(a=>(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
  $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}">${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" alt="Boceto">`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
  $("#cn2").textContent=L.length+" de "+A.length+" actividades";
 }
@@ -683,6 +681,7 @@ $("#charts").addEventListener("mouseover",e=>{const s=e.target.closest(".sg"),v=
 $("#mu").textContent=MU?"🔇":"🔊";
 $("#mu").onclick=()=>{MU=!MU;localStorage.setItem("cctvMute",MU?"1":"0");$("#mu").textContent=MU?"🔇":"🔊";if(MU&&"speechSynthesis"in window)speechSynthesis.cancel();if(!MU){UN=1;snd("pop")}};
 all();
+  const setYr=()=>{$("#yr").textContent=new Date().getFullYear()};setYr();setInterval(setYr,6e4);
 </script>
 </body>
 </html>
