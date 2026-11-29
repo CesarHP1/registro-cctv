@@ -392,6 +392,50 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
  .tw{overflow:visible;border:0;box-shadow:none}.r{min-width:0;font-size:8px}.r img{width:60px}
  .card,.k{break-inside:avoid;box-shadow:none}.per input{border:0;background:none}
 }
+  /* ===== TABLA: barra lateral siempre visible + encabezado fijo ===== */
+.tw{max-height:max(380px,calc(100vh - 270px));overflow:auto}
+.r th{position:sticky;top:0;z-index:2;box-shadow:0 3px 0 var(--or)}
+@media(max-width:760px){.tw{max-height:none}}
+
+/* ===== CELDAS RECORTADAS + ZOOM AL PASAR EL CURSOR ===== */
+.cut{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+#tip{position:fixed;z-index:120;background:#1B1E23;color:#fff;border:1px solid var(--or);border-radius:12px;padding:12px 14px;font:13px/1.5 Arial;white-space:pre-line;box-shadow:0 18px 44px rgba(0,0,0,.4),0 0 0 3px rgba(232,89,12,.18);pointer-events:none;opacity:0;visibility:hidden;transform:scale(.85);transform-origin:top left;transition:opacity .18s,transform .22s var(--ease),visibility .18s}
+#tip.on{opacity:1;visibility:visible;transform:scale(1)}
+
+/* ===== GRÁFICAS QUE LEVITAN + GRÁFICA DE AVANCE ===== */
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes lev{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes floatSh{0%,100%{filter:drop-shadow(0 6px 6px rgba(0,0,0,.12))}50%{filter:drop-shadow(0 14px 10px rgba(0,0,0,.08))}}
+.dn svg,.gg svg{animation:float 4s ease-in-out infinite,floatSh 4s ease-in-out infinite}
+.gg svg{animation-delay:-1.2s,-1.2s}
+.cc i{animation:lev 3.6s ease-in-out infinite}
+.cc:nth-child(2) i{animation-delay:-.9s}.cc:nth-child(3) i{animation-delay:-1.8s}.cc:nth-child(4) i{animation-delay:-2.7s}
+.gar{transition:stroke-dasharray 1s var(--ease)}
+.gg{display:flex;align-items:center;gap:26px;flex-wrap:wrap;justify-content:center}
+.gt{flex:1;min-width:240px}
+.gb{font:700 22px Arial;color:var(--ch);margin-bottom:12px}
+.gb b{color:var(--or)}
+.gs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.gs i{width:26px;height:26px;border-radius:7px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.15);transition:transform .2s var(--ease),box-shadow .2s;animation:popIn .5s var(--ease) both}
+.gs i:hover{transform:translateY(-4px) scale(1.12);box-shadow:0 8px 16px rgba(0,0,0,.25)}
+.gl{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sl)}
+.gl span{display:inline-flex;align-items:center;gap:6px}
+.gl i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* ===== PDF: filas completas, sin cortes ===== */
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}
+ .tw{max-height:none!important;overflow:visible!important}
+ .r{min-width:0!important;width:100%}
+ .r th{position:static;box-shadow:none}
+ .r thead{display:table-header-group}
+ .r tr{break-inside:avoid;page-break-inside:avoid}
+ .r td,.r th{padding:5px 4px}
+ .cut{display:block;-webkit-line-clamp:unset;overflow:visible}
+ .ob{min-width:0}
+ #tip{display:none}
+ .card,.k,.cat,.gg{break-inside:avoid;page-break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -435,6 +479,7 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
   <div class="kpis" id="kpis"></div>
   <div class="g3" id="tabs3"></div>
   <div class="g3" id="charts"></div>
+  <div class="card" id="avance" style="margin-bottom:16px"></div>
   <div class="card" id="lect"></div>
  </section>
  <section class="sec" id="v2">
@@ -590,7 +635,24 @@ return `<div class="cl">${rows.map(r=>`<div class="cc" title="${esc(r[0])}: ${r[
 const donut=rows=>{const t=rows.reduce((s,r)=>s+r[1],0),R=54,C=2*Math.PI*R;let o=0;
 const sg=rows.filter(r=>r[1]).map(r=>{const l=r[1]*C/t,e=`<circle class="sg" data-n="${r[0]}" data-v="${r[1]}" data-d="${Math.max(l-2,.1)} ${C}" cx="70" cy="70" r="${R}" fill="none" stroke="${EC[r[0]]}" stroke-width="18" style="stroke-dasharray:0 ${C};stroke-dashoffset:${-o}" transform="rotate(-90 70 70)"/>`;o+=l;return e}).join("");
 return `<div class="dn"><svg viewBox="0 0 140 140" width="180" height="180" role="img" aria-label="Estatus de actividades"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#EEF0F3" stroke-width="18"/>${sg}<text x="70" y="70" text-anchor="middle" class="dv" data-t="${t}">${t}</text><text x="70" y="88" text-anchor="middle" class="dl">actividades</text></svg><ul>${rows.map(r=>`<li><i style="background:${EC[r[0]]}"></i>${r[0]} <b>${r[1]}</b></li>`).join("")}</ul></div>`};
-const anim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{$$("#charts [data-w]").forEach(e=>e.style.width=e.dataset.w);$$("#charts [data-h]").forEach(e=>e.style.height=e.dataset.h);$$(".sg").forEach(e=>e.style.strokeDasharray=e.dataset.d)}));
+const anim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{$$("#charts [data-w]").forEach(e=>e.style.width=e.dataset.w);$$("#charts [data-h]").forEach(e=>e.style.height=e.dataset.h);$$(".sg,.gar").forEach(e=>e.style.strokeDasharray=e.dataset.d)}));
+/* ---- gráfica de avance (100% = todas las actividades) ---- */
+function avance(L,conc,t){
+ const R=60,C=2*Math.PI*R,f=t?conc/t:0,falta=t-conc,ord=["Concluido","En proceso","Pendiente","Escalado"],
+ blk=L.slice().sort((a,b)=>ord.indexOf(a.estatus)-ord.indexOf(b.estatus)||(a.folio||"").localeCompare(b.folio||"",undefined,{numeric:true}));
+ return `<h3>Avance del periodo · el 100% son las ${t} actividades</h3><div class="gg"><svg viewBox="0 0 160 160" width="170" height="170" role="img" aria-label="Avance de cierre"><circle cx="80" cy="80" r="${R}" fill="none" stroke="#EEF0F3" stroke-width="16"/><circle class="gar" cx="80" cy="80" r="${R}" fill="none" stroke="#2E9D4F" stroke-width="16" data-d="${f*C} ${C}" style="stroke-dasharray:0 ${C}" transform="rotate(-90 80 80)"/><text x="80" y="84" text-anchor="middle" class="dv">${Math.round(f*100)}%</text><text x="80" y="102" text-anchor="middle" class="dl">concluido</text></svg><div class="gt"><div class="gb">${t?(falta?`Faltan por concluir <b>${falta}</b> de <b>${t}</b>`:`Todo concluido: <b>${t}</b> de <b>${t}</b>`):"Sin actividades en el periodo"}</div><div class="gs">${blk.map(a=>`<i title="${esc(a.folio)} · ${esc(a.estatus)}" style="background:${EC[a.estatus]||"#9AA0AB"}"></i>`).join("")}</div><div class="gl">${ord.map(s=>`<span><i style="background:${EC[s]}"></i>${s}</span>`).join("")}</div></div></div>`}
+
+/* ---- recortar celdas largas + zoom al pasar el cursor ---- */
+function cut(){$$("#rb td").forEach(td=>{if(td.firstElementChild||td.textContent.trim().length<18)return;td.innerHTML=`<div class="cut">${td.innerHTML}</div>`})}
+const tip=document.body.appendChild(document.createElement("div"));tip.id="tip";
+const tipHide=()=>tip.classList.remove("on");
+document.addEventListener("mouseover",e=>{const c=e.target.closest(".cut");
+ if(!c||c.scrollHeight<=c.clientHeight+1){tipHide();return}
+ c.style.cursor="zoom-in";tip.textContent=c.textContent;
+ const r=c.getBoundingClientRect(),w=Math.min(440,innerWidth-20);tip.style.width=w+"px";tip.classList.add("on");
+ const h=tip.offsetHeight;let y=r.bottom+8;if(y+h>innerHeight-10)y=Math.max(10,r.top-h-8);
+ tip.style.left=Math.min(Math.max(10,r.left),innerWidth-w-10)+"px";tip.style.top=y+"px"});
+addEventListener("scroll",tipHide,true);
 function dash(){
  const L=A.filter(a=>(!P.d1||a.fecha>=P.d1)&&(!P.d2||a.fecha<=P.d2)),t=L.length,
  n=(k,v)=>L.filter(a=>a[k]===v).length,p=x=>t?Math.round(x*100/t):0,
@@ -607,7 +669,7 @@ function dash(){
  $("#kpis").innerHTML=kp.map(k=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><div class="kc">${k[2]}</div></div>`).join("");
  $("#tabs3").innerHTML=tbl("¿Qué tipo de trabajo se hizo?","Tipo de acción",rt)+tbl("¿En qué estado están?","Estatus",re)+tbl("¿Qué tan urgente es?","Prioridad",rp);
  $("#charts").innerHTML=`<div class="card"><h3>Actividades por tipo</h3>${bars(rt)}</div><div class="card"><h3>Estatus de actividades</h3>${donut(re)}</div><div class="card"><h3>Actividades por prioridad</h3>${cols(rp)}</div>`;
- anim();$("#lect").innerHTML=`<h3>Lectura rápida</h3>`+(t?`<p>• Se registraron ${t} actividad(es); ${conc} concluida(s) (${p(conc)}% de avance).</p><p>• Quedan ${pend} actividad(es) abiertas, de las cuales ${alta} son de prioridad alta.</p><p>• El ${p(corr)}% del trabajo fue correctivo (fallas); ${prev} actividad(es) preventiva(s).</p><p>• ${pend?"Acción: dar cierre a pendientes y actualizar su estatus en la pestaña Registro.":"Sin pendientes: todas las actividades del periodo están concluidas."}</p>`:`<p>No hay actividades en el periodo seleccionado. Agrégalas en la pestaña Registro o cambia las fechas.</p>`);
+ anim();$("#avance").innerHTML=avance(L,conc,t);$("#lect").innerHTML=`<h3>Lectura rápida</h3>`+(t?`<p>• Se registraron ${t} actividad(es); ${conc} concluida(s) (${p(conc)}% de avance).</p><p>• Quedan ${pend} actividad(es) abiertas, de las cuales ${alta} son de prioridad alta.</p><p>• El ${p(corr)}% del trabajo fue correctivo (fallas); ${prev} actividad(es) preventiva(s).</p><p>• ${pend?"Acción: dar cierre a pendientes y actualizar su estatus en la pestaña Registro.":"Sin pendientes: todas las actividades del periodo están concluidas."}</p>`:`<p>No hay actividades en el periodo seleccionado. Agrégalas en la pestaña Registro o cambia las fechas.</p>`);
 }
 
 /* ---- registro ---- */
@@ -615,7 +677,7 @@ function reg(){
  const q=$("#q").value.toLowerCase(),fe=$("#fe").value,
  L=A.filter(a=>(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
  $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}">${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" alt="Boceto">`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
- $("#cn2").textContent=L.length+" de "+A.length+" actividades";
+$("#cn2").textContent=L.length+" de "+A.length+" actividades"; cut();
 }
 const all=()=>{dash();reg();rep()};
 
@@ -627,13 +689,13 @@ const pv=()=>{$("#pv").innerHTML=img?`<img src="${img}" alt="Vista previa"><butt
 function openF(id){eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.length-1]||{},f=$("#f"),
  d=a||{folio:nf(),fecha:hoy(),hora:"08:00",tipo:TIPOS[0][0],estatus:"Pendiente",tecnico:last.tecnico||"",prioridad:""};
  $("#ft").textContent=a?"Editar actividad":"Nueva actividad";
- K.forEach(k=>f.elements[k].value=d[k]||"");
+ K.forEach(k=>f.elements[k].value=d[k]||"");if(!f.elements.obs.value.trim())f.elements.obs.value="1.- ";
  img=a&&a.boceto||"";pv();$("#fi").value="";$("#dlg").showModal();snd("open")}
 $("#fi").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileReader();
  r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);img=c.toDataURL("image/jpeg",.75);pv();snd("img")};i.src=r.result};r.readAsDataURL(fl)};
 $("#pv").onclick=e=>{if(e.target.id==="qi"){img="";pv();$("#fi").value=""}};
 $("#cn").onclick=()=>$("#dlg").close();
-$("#f").onsubmit=e=>{e.preventDefault();const f=e.target,o={};K.forEach(k=>o[k]=f.elements[k].value.trim());o.boceto=img;
+$("#f").onsubmit=e=>{e.preventDefault();const f=e.target,o={};K.forEach(k=>o[k]=f.elements[k].value.trim());o.obs=o.obs.split("\n").filter(l=>!/^\d+\.-\s*$/.test(l.trim())).join("\n").trim();o.boceto=img;
  if(A.some(a=>a.folio===o.folio&&a.id!==eid)&&!confirm("Ya existe una actividad con ese folio. ¿Guardar de todos modos?"))return;
  if(eid)Object.assign(A.find(a=>a.id===eid),o);else A.push(Object.assign({id:uid()},o));
  save();$("#dlg").close();all();snd("ok")};
@@ -712,6 +774,12 @@ all();
   const setYr=()=>{$("#yr").textContent=new Date().getFullYear()};setYr();setInterval(setYr,6e4);
   $("#lg3").src=$("header .lg").src;
 $("#ftx").onclick=()=>$("#xj").onclick();
+  /* ---- Observaciones con numeración automática ---- */
+(()=>{const t=$("#f").elements.obs,sig=s=>{const m=[...s.matchAll(/^(\d+)\.- /gm)];return m.length?+m[m.length-1][1]+1:1};
+ t.addEventListener("focus",()=>{if(!t.value.trim()){t.value="1.- ";t.setSelectionRange(4,4)}});
+ t.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.shiftKey)return;e.preventDefault();
+  const a=t.value.slice(0,t.selectionStart),b=t.value.slice(t.selectionEnd),n=a+"\n"+sig(a)+".- ";
+  t.value=n+b;t.setSelectionRange(n.length,n.length);t.scrollTop=t.scrollHeight})})();
 </script>
 </body>
 </html>
