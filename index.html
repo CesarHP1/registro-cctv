@@ -436,6 +436,19 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
  #tip{display:none}
  .card,.k,.cat,.gg{break-inside:avoid;page-break-inside:avoid}
 }
+  /* ===== PDF HORIZONTAL: la tabla siempre sale como tabla ===== */
+@page{size:landscape;margin:8mm}
+@media print{
+ .r thead{display:table-header-group!important}
+ .r tbody tr{display:table-row!important;padding:0!important;border:0!important}
+ .r td{display:table-cell!important;padding:5px 4px!important;border-bottom:1px solid var(--ln)!important}
+ .r td::before{content:none!important}
+ .r td:empty{display:table-cell!important}
+ .r tbody tr:nth-child(even) td{background:var(--ze)!important}
+ .r{font-size:9px!important}
+ .r img{width:56px!important;height:40px!important}
+ .r select{border:0!important;background:none!important;appearance:none;-webkit-appearance:none;font-weight:700}
+}
 </style>
 </head>
 <body>
