@@ -12,7 +12,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font:14px/1.45 Arial,Helvetica,sans-serif;color:var(--ch);background:var(--bg);overflow-x:hidden}
+body{margin:0;font:14px/1.45 Arial,Helvetica,sans-serif;color:var(--ch);background:var(--bg);overflow-x:hidden;transition:background .3s,color .3s}
 [hidden]{display:none!important}
 
 /* ===== HEADER + REFLEJO METÁLICO ===== */
@@ -96,17 +96,9 @@ nav{
   background:linear-gradient(135deg,#ff8742,#d14e08);color:#fff;
   box-shadow:0 10px 26px rgba(232,89,12,.45);border-color:#d14e08;
 }
-.bt.live{border-color:#2E9D4F;color:#1e7a3a;background:#eefaf2}
-.bt.live:hover{border-color:#2E9D4F;color:#166534;box-shadow:0 8px 20px rgba(46,157,79,.22)}
 .bt:focus-visible,.tb:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
   outline:2px solid var(--or);outline-offset:2px;
 }
-
-/* ===== MODO SOLO LECTURA (LINK OPCIONAL) ===== */
-body.ro #nw,body.ro #ij,body.ro #xx,body.ro #rc,body.ro .r .ac,body.ro #rep .ac,body.ro .r th:last-child,body.ro #rep th:last-child{display:none!important}
-body.ro .r select{pointer-events:none;appearance:none;-webkit-appearance:none;border-color:transparent;background:transparent}
-.ro-tag{display:none;background:#1B1E23;color:#F4A26B;border:1px solid #F4A26B;border-radius:20px;padding:4px 12px;font:700 11.5px Arial;letter-spacing:.3px}
-body.ro .ro-tag{display:inline-flex;align-items:center;gap:6px}
 
 /* ===== SECCIONES Y ANIMACIONES DE ENTRADA ===== */
 .wrap{padding:16px 28px 30px;max-width:1500px;margin:0 auto}
@@ -121,7 +113,7 @@ body.ro .ro-tag{display:inline-flex;align-items:center;gap:6px}
   display:flex;gap:14px;align-items:center;flex-wrap:wrap;
   background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:12.5px;
   box-shadow:0 2px 10px rgba(0,0,0,.03);
-  transition:box-shadow .3s var(--ease),border-color .3s var(--ease),transform .3s var(--ease);
+  transition:box-shadow .3s var(--ease),border-color .3s var(--ease),transform .3s var(--ease),background .3s;
 }
 .per:hover,.fl:hover{box-shadow:0 8px 24px rgba(232,89,12,.12);border-color:#f4a26b}
 .per input,.fl input,.fl select{
@@ -140,7 +132,7 @@ body.ro .ro-tag{display:inline-flex;align-items:center;gap:6px}
 .k{
   position:relative;background:#fff;border:1px solid var(--ln);border-radius:10px;overflow:hidden;text-align:center;
   box-shadow:0 3px 12px rgba(0,0,0,.04);
-  transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s;
+  transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s,background .3s;
   animation:popIn .45s var(--ease) both;
 }
 .k:nth-child(1){animation-delay:.03s}.k:nth-child(2){animation-delay:.07s}.k:nth-child(3){animation-delay:.11s}
@@ -169,7 +161,7 @@ body.ro .ro-tag{display:inline-flex;align-items:center;gap:6px}
 .card{
   position:relative;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:14px;
   box-shadow:0 3px 12px rgba(0,0,0,.04);
-  transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s;
+  transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s,background .3s;
   animation:popIn .5s var(--ease) both;
 }
 .card:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(232,89,12,.18);border-color:#f4a26b}
@@ -243,13 +235,13 @@ table{border-collapse:collapse}
   display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;
   background:#fff;padding:10px 14px;border-radius:10px;border:1px solid var(--ln);
   box-shadow:0 2px 8px rgba(0,0,0,.03);
-  transition:box-shadow .3s,border-color .3s;
+  transition:box-shadow .3s,border-color .3s,background .3s;
 }
 .fl input[type=search]{min-width:240px}
 .tw{
   overflow-x:auto;background:#fff;border:1px solid var(--ln);border-radius:10px;
   box-shadow:0 6px 24px rgba(0,0,0,.06);
-  transition:box-shadow .35s var(--ease),border-color .35s;
+  transition:box-shadow .35s var(--ease),border-color .35s,background .3s;
 }
 .tw:hover{box-shadow:0 14px 36px rgba(232,89,12,.14);border-color:#f4a26b}
 .r{width:100%;min-width:1500px;font-size:12px}
@@ -309,6 +301,30 @@ footer::after{content:'';position:absolute;top:0;left:-150%;width:150%;height:10
 .ft-b:hover{background:var(--or);border-color:var(--or);transform:translateY(-2px);box-shadow:0 6px 18px var(--or-glow)}
 @media(max-width:760px){.ft{grid-template-columns:1fr;text-align:center}.ft-l,.ft-r{justify-content:center}}
 
+/* ===== MODO NOCTURNO (OSCURO) ===== */
+body.dark{background:#111317;color:#EAECEF;--bg:#111317;--ln:#2C313A;--ze:#1E222A;--sl:#9AA0AB}
+body.dark .sub{background:linear-gradient(90deg,#0c0e12,#161920,#0c0e12)}
+body.dark .per,body.dark .fl,body.dark .card,body.dark .k,body.dark .tw,body.dark .cat td,body.dark dialog{background:#1B1E24;border-color:#2E3440;color:#EAECEF}
+body.dark .kl,body.dark .m th,body.dark .r th,body.dark .cat th{background:linear-gradient(180deg,#252A34,#1A1D24);color:#fff}
+body.dark .kc,body.dark .tt td{background:#15181E;color:#9AA0AB}
+body.dark .per input,body.dark .fl input,body.dark .fl select,body.dark .r select,body.dark #f input,body.dark #f select,body.dark #f textarea,body.dark #fa input{background:#13161B;color:#EAECEF;border-color:#323846;color-scheme:dark}
+body.dark .per input:focus,body.dark .fl input:focus,body.dark .fl select:focus,body.dark #f input:focus,body.dark #f select:focus,body.dark #f textarea:focus,body.dark #fa input:focus{background:#101216}
+body.dark .bt{background:#22262F;color:#EAECEF;border-color:#343A46}
+body.dark .bt:hover{border-color:#f4a26b;color:var(--or2)}
+body.dark .bt.pr{background:linear-gradient(135deg,var(--or2),var(--or));color:#fff;border-color:var(--or)}
+body.dark .tb{color:#9AA0AB}
+body.dark .tb:hover{background:rgba(232,89,12,.14);color:var(--or2)}
+body.dark .tb.on{color:var(--or2);background:rgba(232,89,12,.12)}
+body.dark .pb,body.dark .br div{background:#262B34}
+body.dark .ring div{background:#1B1E24;color:#EAECEF}
+body.dark .dv{fill:#EAECEF}
+body.dark .dl{fill:#9AA0AB}
+body.dark .m tbody tr:hover td,body.dark .m tr:hover td,body.dark .cat tr:hover td,body.dark .br:hover,body.dark .dn li:hover,body.dark #lect p:hover,body.dark .how li:hover{background:#26211E}
+body.dark .r tbody tr:hover td{background:#2F231B!important}
+body.dark .cld-info{background:#241D18;border-color:#8A451C;color:#EAECEF}
+body.dark #f label,body.dark #fa label,body.dark .hint,body.dark .gb{color:#cfd3da}
+body.dark .cat{border-color:#2E3440}
+
 /* ===== MODALES ===== */
 dialog{
   border:0;border-radius:12px;padding:0;width:min(760px,94vw);
@@ -319,16 +335,16 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 @keyframes modalIn{from{opacity:0;transform:translateY(18px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 
-#f,#fc,#fa{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#f h2,#fc h2,#fa h2{grid-column:1/-1;margin:0;color:var(--or);font-size:19px;border-bottom:2px solid #FFE4D1;padding-bottom:8px}
-#f label,#fc label,#fa label{font-size:12.5px;font-weight:700;color:var(--sl);display:grid;gap:4px;align-content:start}
-#f input,#f select,#f textarea,#fc input,#fa input{
+#f,#fa{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#f h2,#fa h2{grid-column:1/-1;margin:0;color:var(--or);font-size:19px;border-bottom:2px solid #FFE4D1;padding-bottom:8px}
+#f label,#fa label{font-size:12.5px;font-weight:700;color:var(--sl);display:grid;gap:4px;align-content:start}
+#f input,#f select,#f textarea,#fa input{
   padding:9px;border:1px solid var(--ln);border-radius:7px;font:13px Arial;width:100%;color:var(--ch);
   transition:border-color .2s,box-shadow .2s,transform .18s var(--ease);
 }
-#f input:hover,#f select:hover,#f textarea:hover,#fc input:hover,#fa input:hover{border-color:#f4a26b}
-#f input:focus,#f select:focus,#f textarea:focus,#fc input:focus,#fa input:focus{border-color:var(--or);box-shadow:0 0 0 4px rgba(232,89,12,.14);transform:translateY(-1px)}
-#f .w,#fc .w,#fa .w{grid-column:1/-1}
+#f input:hover,#f select:hover,#f textarea:hover,#fa input:hover{border-color:#f4a26b}
+#f input:focus,#f select:focus,#f textarea:focus,#fa input:focus{border-color:var(--or);box-shadow:0 0 0 4px rgba(232,89,12,.14);transform:translateY(-1px)}
+#f .w,#fa .w{grid-column:1/-1}
 #pv img{max-height:120px;border-radius:8px;margin-right:10px;vertical-align:middle;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .ac2{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .cld-info{background:#FFF7F0;border:1px solid #f4a26b;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:var(--ch)}
@@ -502,13 +518,17 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 @keyframes gToastOut{to{opacity:0;transform:translateX(24px) scale(.95)}}
 @keyframes gToastBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 
-@media(max-width:900px){.kpis,.g3{grid-template-columns:repeat(2,1fr)}#f,#fc,#fa{grid-template-columns:1fr}}
+@media(max-width:900px){.kpis,.g3{grid-template-columns:repeat(2,1fr)}#f,#fa{grid-template-columns:1fr}}
 @media(max-width:620px){.kpis,.g3{grid-template-columns:1fr}.wrap,nav,header,.sub{padding-left:14px;padding-right:14px}header h1{font-size:19px}.tb{padding:8px 11px}nav .bt{flex:1 1 44%}.kn{font-size:36px}.hud{width:320px;height:320px}.g-lg{height:48px}}
 @media(max-width:760px){.r{min-width:0}.r thead{display:none}.r tbody tr{display:block;border-bottom:8px solid var(--bg);padding:6px 0}.r td{display:grid;grid-template-columns:105px 1fr;gap:8px;border:0;padding:5px 10px;background:none!important}.r td::before{content:attr(data-l);font-weight:700;color:var(--sl)}.r td:empty{display:none}.ob{min-width:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.hud{display:none}}
 @page{size:landscape;margin:10mm}
 @media print{
- body{background:#fff}nav,.fl,.per small,.ac,footer,.r th:last-child,#gate,#gToasts,#cldToast{display:none!important}
+ body,body.dark{background:#fff!important;color:#2B2F36!important}
+ body.dark .card,body.dark .k,body.dark .tw,body.dark .cat td,body.dark .per{background:#fff!important;color:#2B2F36!important;border-color:#D9DCE1!important}
+ body.dark .r tbody tr:nth-child(even) td{background:#FDF4EC!important}
+ body.dark .dv{fill:#2B2F36!important}body.dark .dl{fill:#5B6270!important}
+ nav,.fl,.per small,.ac,footer,.r th:last-child,#gate,#gToasts,#cldToast{display:none!important}
  header::after,.k::after,.pb i::after,.sub::before{display:none!important}
  header,.kl,.r th,.m th,.sub,.cat th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .tw{overflow:visible;border:0;box-shadow:none}.r{min-width:0;font-size:8px}.r img{width:60px}
@@ -671,8 +691,7 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
  <button class="tb" data-v="v3">Catálogo</button>
  <button class="tb" data-v="v4">Reportes</button>
  <span class="sp"></span>
- <span class="ro-tag" id="roTag">👁 Modo solo lectura</span>
- <button class="bt" id="nb" title="Configurar o sincronizar en la nube">☁️ Local</button>
+ <button class="bt" id="dm" title="Modo nocturno">🌙</button>
  <button class="bt" id="cfgAuth" title="Cambiar usuario y contraseña">⚙️</button>
  <button class="bt" id="lockBtn" title="Bloquear acceso">🔒</button>
  <button class="bt" id="mu" title="Sonido">🔊</button>
@@ -718,29 +737,16 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
    <li>El estatus se cambia directo en la tabla; el reporte de Estatus se recalcula al instante.</li>
    <li>En Estatus elige Desde y Hasta para sacar el reporte de una semana o de un periodo.</li>
    <li>Imprimir / PDF imprime la pestaña que tengas abierta (Estatus o Registro).</li>
-   <li>Los datos se guardan en este navegador y, si conectas Supabase en «🟢 En vivo / ☁️ Local», se sincronizan en tiempo real con cualquier equipo o celular.</li>
+   <li>Los datos se sincronizan automáticamente en la nube en tiempo real para que puedas verlos y editarlos desde cualquier computadora o celular.</li>
   </ol></div>
  </section>
 <section class="sec" id="v4"><div class="card"><h3>Reportes registrados</h3><p class="hint">Cada corte junta en un solo registro las actividades de un periodo: totales, avance y folios incluidos.</p><div class="tw"><table class="r rp" id="rep"></table></div></div></section>
 </div>
-<footer><div class="ft"><div class="ft-l"><img class="lg" id="lg3" alt="Grupo Truper"><div><b>Registro de actividades técnicas · CCTV</b><span>Central de Alertas y Monitoreo</span></div></div><div class="ft-c">© <span id="yr">2026</span></div><div class="ft-r"><span class="dot off" id="ftd"></span><span id="fts">Datos guardados en este navegador</span><button type="button" class="ft-b" id="ftx">Respaldar (JSON)</button></div></div></footer>
+<footer><div class="ft"><div class="ft-l"><img class="lg" id="lg3" alt="Grupo Truper"><div><b>Registro de actividades técnicas · CCTV</b><span>Central de Alertas y Monitoreo</span></div></div><div class="ft-c">© <span id="yr">2026</span></div><div class="ft-r"><span class="dot off" id="ftd"></span><span id="fts">Conectando con la nube…</span><button type="button" class="ft-b" id="ftx">Respaldar (JSON)</button></div></div></footer>
 <dialog id="dlg"><form id="f"></form></dialog>
-<dialog id="dlgC"><form id="fc">
- <h2>☁️ Sincronización en la nube (Tiempo real)</h2>
- <div class="w cld-info" id="cinfo">Conecta tu proyecto de <b>Supabase</b> para que tú y tus jefes vean las actividades en tiempo real desde cualquier computadora o celular.</div>
- <label class="w">Supabase URL <input id="su" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co"></label>
- <label class="w">Supabase Anon Public Key <input id="sk" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></label>
- <div class="w ac2">
-  <button type="button" class="bt" id="cpRo" title="Copia el enlace para que tu jefe solo vea sin modificar">🔗 Link solo lectura</button>
-  <button type="button" class="bt" id="upAll" title="Sube tus actividades actuales a la nube">⬆ Subir datos locales</button>
-  <button type="button" class="bt" id="disC">Desconectar</button>
-  <button type="button" class="bt" id="cnC">Cerrar</button>
-  <button class="bt pr">Guardar y conectar</button>
- </div>
-</form></dialog>
 <dialog id="dlgAuth"><form id="fa">
  <h2>⚙️ Seguridad y cambio de contraseña</h2>
- <div class="w cld-info">Cambia el usuario y la contraseña de acceso para este dispositivo. (Por defecto: usuario <b>CCTV</b> · contraseña <b>Cesar2106</b>).</div>
+ <div class="w cld-info">Al cambiar el usuario o contraseña aquí, se guarda <b>en la nube para todos</b>. (Por defecto: usuario <b>CCTV</b> · contraseña <b>Cesar2106</b>).</div>
  <label class="w">Contraseña actual <input id="auCur" type="password" required placeholder="Ingresa tu contraseña actual"></label>
  <label>Nuevo usuario <input id="auUsr" type="text" required minlength="3" placeholder="Ej. CCTV"></label>
  <label>Nueva contraseña <input id="auNew" type="password" required minlength="6" placeholder="Mínimo 6 caracteres"></label>
@@ -754,14 +760,14 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 <dialog id="lb"><img id="li" alt="Boceto"><div class="lbt"><button type="button" class="lbb" id="lbf" title="Pantalla completa" aria-label="Pantalla completa">⛶</button><button type="button" class="lbb" id="lbx" title="Cerrar (Esc)" aria-label="Cerrar">✕</button></div></dialog>
 <div id="cldToast"></div>
 <script>
-/* ==== SUPABASE YA CONFIGURADO ==== */
+/* ==== SUPABASE AUTOMÁTICO EN LÍNEA ==== */
 const SB_URL = "https://ompmgvcfdziqwrjvxjt.supabase.co";
 const SB_KEY = "sb_publishable_HwJtEHu78-gEduLE1oClXA_TWPD1DJu";
-/* ================================= */
+/* ===================================== */
 
 /* ==== CREDENCIALES POR DEFECTO ==== */
 const DEF_AUTH = { user: "CCTV", pass: "Cesar2106" };
-const KAUTH = "registroCCTV.auth", KSESS = "cctvAuthOk";
+const KAUTH = "registroCCTV.auth", KSESS = "cctvAuthOk", KDARK = "cctvDark";
 /* ================================== */
 
 const TIPOS=[["Correctivo","Falla CCTV, fallas técnicas de hardware y/o software."],["Ajuste Operativo","Reenfoques, reubicaciones y/o cambios de ángulo."],["Preventivo","Mantenimiento y limpieza de dispositivos."],["Implementación","Instalación, canalización o ampliación de infraestructura CCTV."]],
@@ -771,9 +777,7 @@ EC={"Pendiente":"#D64541","En proceso":"#F2B01E","Concluido":"#2E9D4F","Escalado
 PC={"Alta":"#D64541","Media":"#E8590C","Baja":"#4CAF50","Sin asignar":"#9AA0AB"},
 MES="enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" "),
 F=[["folio","Folio","text"],["fecha","Fecha","date"],["hora","Hora","time"],["tipo","Tipo de acción","sel",TIPOS],["ubicacion","Ubicación / Área","text"],["equipo","ID cámara / equipo","text"],["falla","Falla / necesidad detectada","text"],["accion","Acción realizada","text"],["tecnico","Técnico","text"],["justificacion","Justificación","text"],["prioridad","Prioridad","sel",PRI],["estatus","Estatus","sel",EST],["obs","Observaciones","area"]],
-K=F.map(x=>x[0]),KEY="registroCCTV.v1",KP="registroCCTV.periodo",KCFG="registroCCTV.cloud",
-RO=new URLSearchParams(location.search).get("vista")==="1";
-if(RO)document.body.classList.add("ro");
+K=F.map(x=>x[0]),KEY="registroCCTV.v1",KP="registroCCTV.periodo";
 
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),
 uid=()=>Math.random().toString(36).slice(2,10),
@@ -782,6 +786,11 @@ fmt=d=>d?d.split("-").reverse().join("/"):"",
 ld=d=>{const[y,m,x]=d.split("-");return +x+" de "+MES[m-1]+" de "+y},
 hoy=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),
 nf=()=>"ACT-"+String(Math.max(0,...A.map(a=>+((a.folio||"").match(/\d+/)||[0])[0]))+1).padStart(3,"0");
+
+/* ---- Modo nocturno (🌙 / ☀️) ---- */
+let DARK=localStorage.getItem(KDARK)==="1";
+const applyDark=()=>{document.body.classList.toggle("dark",DARK);$("#dm").textContent=DARK?"☀️":"🌙";$("#dm").title=DARK?"Modo claro":"Modo nocturno"};
+applyDark();
 
 /* ---- sonidos ASMR + motor de Activity Log (Web Audio + Voz, sin archivos) ---- */
 let AC,UN=0,MU=localStorage.getItem("cctvMute")==="1",vozSistema=null;
@@ -886,7 +895,7 @@ function stopParticles(){pcOn=0;cancelAnimationFrame(pcRaf)}
 addEventListener("resize",()=>{if(pcOn)pcResize()});
 $("#lg2").src=$("header .lg").src;
 
-/* ---- Lógica de Acceso CCTV ---- */
+/* ---- Lógica de Acceso CCTV (sin límite de intentos) ---- */
 const getAuth=()=>{try{const d=JSON.parse(localStorage.getItem(KAUTH));if(d&&d.user&&d.pass)return d}catch(e){}return Object.assign({},DEF_AUTH)};
 const saveAuth=o=>{try{localStorage.setItem(KAUTH,JSON.stringify(o))}catch(e){}};
 const gToastBox=$("#gToasts");
@@ -949,7 +958,7 @@ function gToast(type,title,msg,dur=3800){
  $("#gForgot").onclick=()=>{gToast("info","Restablecimiento de clave","Solicítela al administrador o cámbiela en ⚙️ dentro del panel.");snd("pop")};
 
  const go=$("#gGo"),bar=$("#gBar"),barI=bar.querySelector("i"),notice=$("#gNotice");
- let busy=false,attempts=0,locked=false,lockInt=null,authT=null,denyT=null;
+ let busy=false,authT=null,denyT=null;
  const busyEls=[GF.user.i,passI,eye,rem,$("#gForgot")];
  function setNotice(kind,html){
   notice.className="g-notice"+(kind?` is-${kind}`:"");
@@ -957,26 +966,10 @@ function gToast(type,title,msg,dur=3800){
  }
  function setBusy(on){busy=on;go.disabled=on;go.classList.toggle("is-loading",on);busyEls.forEach(el=>{el.disabled=on})}
  function shake(){card.classList.remove("shake");void card.offsetWidth;card.classList.add("shake");setTimeout(()=>card.classList.remove("shake"),550)}
- function startLock(sec){
-  locked=true;go.disabled=true;GF.user.i.disabled=passI.disabled=true;
-  const until=Date.now()+sec*1000;
-  const upd=()=>{
-   const s=Math.max(0,Math.ceil((until-Date.now())/1000));
-   setNotice("danger",`Demasiados intentos. Reintente en <b>${s}</b> s.`);
-   if(s<=0){
-    clearInterval(lockInt);lockInt=null;locked=false;attempts=0;
-    go.disabled=false;GF.user.i.disabled=passI.disabled=false;
-    setNotice("ok","Puede intentar de nuevo.");
-    gToast("info","Acceso restablecido","Ingrese sus credenciales otra vez.");
-    GF.user.i.focus();
-   }
-  };
-  upd();lockInt=setInterval(upd,250);
- }
+
  form.addEventListener("submit",e=>{
   e.preventDefault();
   if(busy)return;
-  if(locked){shake();snd("del");gToast("warning","Acceso pausado","Espere el bloqueo temporal.");return}
   touched.user=touched.pass=true;
   const okU=check("user"),okP=check("pass");
   if(!okU||!okP){shake();snd("del");gToast("danger","Datos incompletos","Revise los campos marcados.");(!okU?GF.user.i:passI).focus();return}
@@ -987,20 +980,19 @@ function gToast(type,title,msg,dur=3800){
   authT=setTimeout(()=>{
    const auth=getAuth(),u=GF.user.i.value.trim();
    if(u.toLowerCase()===auth.user.trim().toLowerCase()&&passI.value===auth.pass)succeed(u);else fail();
-  },850);
+  },750);
  });
  function fail(){
-  setBusy(false);attempts++;bar.classList.add("err");
-  setTimeout(()=>{bar.hidden=true;barI.style.width="0"},650);
+  setBusy(false);bar.classList.add("err");
+  setTimeout(()=>{bar.hidden=true;barI.style.width="0"},600);
   shake();snd("del");
   go.classList.add("is-deny");clearTimeout(denyT);denyT=setTimeout(()=>go.classList.remove("is-deny"),900);
   gToast("danger","Acceso denegado","Usuario o contraseña incorrectos.");
-  if(attempts>=3)startLock(15);
-  else{const l=3-attempts;setNotice("warn",`Credenciales incorrectas. Quedan <b>${l}</b> intento${l===1?"":"s"}.`)}
+  setNotice("warn","Credenciales incorrectas. Verifica e intenta de nuevo.");
   passI.focus();passI.select();
  }
  function succeed(u){
-  attempts=0;bar.classList.add("ok");snd("done");hablar("Acceso concedido. Bienvenido.");
+  bar.classList.add("ok");snd("done");hablar("Acceso concedido. Bienvenido.");
   try{if(rem.checked)localStorage.setItem("cctvUser",u);else localStorage.removeItem("cctvUser")}catch(e){}
   try{sessionStorage.setItem(KSESS,"1")}catch(e){}
   const now=new Date();
@@ -1019,31 +1011,28 @@ function gToast(type,title,msg,dur=3800){
      setTimeout(()=>{stopParticles();anim()},650);
     },1050);
    },320);
-  },420);
+  },400);
  }
 
- /* Arranque rápido fusionado */
  const already=(()=>{try{return sessionStorage.getItem(KSESS)==="1"}catch(e){return false}})();
  startParticles();
  if(already){
   card.hidden=true;boot.classList.remove("hide");
   requestAnimationFrame(()=>requestAnimationFrame(()=>{bootFill.style.width="100%"}));
-  setTimeout(()=>{gate.classList.add("off");setTimeout(()=>{stopParticles()},650)},650);
+  setTimeout(()=>{gate.classList.add("off");setTimeout(()=>{stopParticles()},650)},600);
  }else{
   requestAnimationFrame(()=>requestAnimationFrame(()=>{bootFill.style.width="100%"}));
   setTimeout(()=>{
    boot.classList.add("hide");
    card.hidden=false;card.classList.remove("off");
    (rem.checked?passI:GF.user.i).focus({preventScroll:true});
-  },900);
+  },850);
  }
 
- /* Botón bloquear / cerrar sesión desde la barra */
  window.lockGate=()=>{
   try{sessionStorage.removeItem(KSESS)}catch(e){}
   clearTimeout(authT);clearTimeout(denyT);
-  if(lockInt){clearInterval(lockInt);lockInt=null}
-  locked=false;attempts=0;busy=false;
+  busy=false;
   go.classList.remove("is-loading","is-deny");go.disabled=false;
   busyEls.forEach(el=>{el.disabled=false});
   bar.hidden=true;bar.className="g-bar";barI.style.width="0";
@@ -1117,7 +1106,7 @@ function dash(){
  re=["Concluido","En proceso","Pendiente","Escalado"].map(x=>[x,n("estatus",x)]),
  rp=PRI.map(x=>[x[0],n("prioridad",x[0])]).concat([["Sin asignar",L.filter(a=>!a.prioridad).length]]),
  per=P.d1||P.d2?(P.d1?ld(P.d1):"…")+" – "+(P.d2?ld(P.d2):"…"):"todas las fechas";
- $("#sub").textContent=`Central de Alertas y Monitoreo   |   1° Turno   |   Periodo: ${per}   |   Actividades en el registro: ${A.length}`;
+ $("#sub").textContent=`Central de Alertas y Monitoreo   |   Periodo: ${per}   |   Actividades en el registro: ${A.length}`;
  const kp=[["Actividades registradas",t,"Total del periodo"],["Actividades concluidas",conc,"Cerradas y validadas"],["Avance de cierre",p(conc)+"%","Concluidas ÷ registradas"],
  ["Pendientes por atender",pend,"Pendiente + En proceso + Escalado"],["Prioridad alta abiertas",alta,"Requieren atención inmediata",alta?"red":""],["Fallas correctivas",p(corr)+"%","% del total que fueron fallas"]];
  $("#kpis").innerHTML=kp.map(k=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><div class="kc">${k[2]}</div></div>`).join("");
@@ -1130,7 +1119,7 @@ function dash(){
 function reg(){
  const q=$("#q").value.toLowerCase(),fe=$("#fe").value,
  L=A.filter(a=>(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
- $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}"${RO?" disabled":""}>${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" alt="Boceto">`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
+ $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}">${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" alt="Boceto">`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
 $("#cn2").textContent=L.length+" de "+A.length+" actividades"; cut();
 }
 const all=()=>{dash();reg();rep()};
@@ -1140,7 +1129,7 @@ $("#f").innerHTML=`<h2 id="ft"></h2>`+F.map(([k,l,t,o])=>{const rq=["folio","fec
  return `<label${t==="area"?' class="w"':""}>${l}`+(t==="sel"?`<select name="${k}"${rq}>${k==="prioridad"?'<option value="">— Sin asignar —</option>':""}${o.map(x=>`<option>${x[0]}</option>`).join("")}</select>`:t==="area"?`<textarea name="${k}" rows="4"></textarea>`:`<input name="${k}" type="${t}"${rq}>`)+`</label>`}).join("")+
  `<label class="w">Boceto (foto o croquis del área)<input type="file" id="fi" accept="image/*"></label><div class="w" id="pv"></div><div class="w ac2"><button type="button" class="bt" id="cn">Cancelar</button><button class="bt pr">Guardar actividad</button></div>`;
 const pv=()=>{$("#pv").innerHTML=img?`<img src="${img}" alt="Vista previa"><button type="button" class="bt" id="qi">Quitar imagen</button>`:""};
-function openF(id){if(RO)return;eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.length-1]||{},f=$("#f"),
+function openF(id){eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.length-1]||{},f=$("#f"),
  d=a||{folio:nf(),fecha:hoy(),hora:"08:00",tipo:TIPOS[0][0],estatus:"Pendiente",tecnico:last.tecnico||"",prioridad:""};
  $("#ft").textContent=a?"Editar actividad":"Nueva actividad";
  K.forEach(k=>f.elements[k].value=d[k]||"");if(!f.elements.obs.value.trim())f.elements.obs.value="1.- ";
@@ -1149,7 +1138,7 @@ $("#fi").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileR
  r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);img=c.toDataURL("image/jpeg",.75);pv();snd("img")};i.src=r.result};r.readAsDataURL(fl)};
 $("#pv").onclick=e=>{if(e.target.id==="qi"){img="";pv();$("#fi").value=""}};
 $("#cn").onclick=()=>$("#dlg").close();
-$("#f").onsubmit=e=>{e.preventDefault();if(RO)return;const f=e.target,o={};K.forEach(k=>o[k]=f.elements[k].value.trim());o.obs=o.obs.split("\n").filter(l=>!/^\d+\.-\s*$/.test(l.trim())).join("\n").trim();o.boceto=img;
+$("#f").onsubmit=e=>{e.preventDefault();const f=e.target,o={};K.forEach(k=>o[k]=f.elements[k].value.trim());o.obs=o.obs.split("\n").filter(l=>!/^\d+\.-\s*$/.test(l.trim())).join("\n").trim();o.boceto=img;
  if(A.some(a=>a.folio===o.folio&&a.id!==eid)&&!confirm("Ya existe una actividad con ese folio. ¿Guardar de todos modos?"))return;
  let item;
  if(eid){item=A.find(a=>a.id===eid);Object.assign(item,o)}else{item=Object.assign({id:uid()},o);A.push(item)}
@@ -1160,9 +1149,9 @@ $$(".tb").forEach(b=>b.onclick=()=>{$$(".tb,.sec").forEach(x=>x.classList.remove
 $("#nw").onclick=()=>openF();
 $("#rb").onclick=e=>{const d=e.target.dataset;
  if(d.e)openF(d.e);
- else if(d.d){if(RO)return;if(confirm("¿Eliminar esta actividad?")){A=A.filter(a=>a.id!==d.d);save();all();snd("del");cloudDeleteAct(d.d)}}
+ else if(d.d){if(confirm("¿Eliminar esta actividad?")){A=A.filter(a=>a.id!==d.d);save();all();snd("del");cloudDeleteAct(d.d)}}
  else if(d.i){$("#li").src=A.find(a=>a.id===d.i).boceto;$("#lb").classList.remove("max");$("#lb").showModal();snd("img")}};
-$("#rb").onchange=e=>{const id=e.target.dataset.s;if(id&&!RO){const v=e.target.value,item=A.find(a=>a.id===id);item.estatus=v;save();all();snd(v==="Concluido"?"done":"pop");cloudUpsertAct(item)}};
+$("#rb").onchange=e=>{const id=e.target.dataset.s;if(id){const v=e.target.value,item=A.find(a=>a.id===id);item.estatus=v;save();all();snd(v==="Concluido"?"done":"pop");cloudUpsertAct(item)}};
 const lbOut=()=>{$("#lb").classList.remove("max");if(document.fullscreenElement){const p=document.exitFullscreen();if(p&&p.catch)p.catch(()=>{})}};
 $("#lb").onclick=e=>{if(e.target===$("#lb"))$("#lb").close()};
 $("#lbx").onclick=()=>$("#lb").close();
@@ -1186,7 +1175,7 @@ $("#fj").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileR
   if(!confirm("Esto reemplaza las "+A.length+" actividades actuales por las "+d.length+" del archivo. ¿Continuar?"))return;
   A=d.map(a=>Object.assign({id:uid(),folio:"",fecha:""},a));save();all();snd("ok");cloudReplaceAll()}catch(x){alert("El archivo no es un respaldo válido de este registro.")}};
  r.readAsText(fl);e.target.value=""};
-$("#xx").onclick=()=>{if(RO)return;if(confirm("¿Borrar TODAS las actividades? Exporta un respaldo antes si lo necesitas.")){A=[];save();all();snd("del");cloudClearActs()}};
+$("#xx").onclick=()=>{if(confirm("¿Borrar TODAS las actividades? Exporta un respaldo antes si lo necesitas.")){A=[];save();all();snd("del");cloudClearActs()}};
 
 /* ---- catálogo ---- */
 $("#cat").innerHTML=[["Tipo de acción","Definición",TIPOS],["Estatus","Criterio",EST],["Prioridad","Criterio",PRI]].map(c=>`<table class="cat"><tr><th>${c[0]}</th><th>${c[1]}</th></tr>${c[2].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`).join("");
@@ -1196,7 +1185,7 @@ const saveC=()=>{try{localStorage.setItem("registroCCTV.cortes",JSON.stringify(C
 RH=["Reporte","Periodo","Registrado","Actividades","Concluidas","Pendientes","Avance","Folios incluidos",""];
 function rep(){$("#rep").innerHTML=`<thead><tr>${RH.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(C.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${c.d1?fmt(c.d1):"…"} – ${c.d2?fmt(c.d2):"…"}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td>${esc(c.folios)}</td><td class="ac"><button class="bt" data-ver="${c.id}">Ver periodo</button> <button class="bt" data-x="${c.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="9" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. En Estatus elige el periodo y pulsa «Registrar corte».</td></tr>`)+`</tbody>`;
  $$("#rep tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.l=RH[i]))}
-$("#rc").onclick=()=>{if(RO)return;const L=A.filter(a=>(!P.d1||a.fecha>=P.d1)&&(!P.d2||a.fecha<=P.d2));
+$("#rc").onclick=()=>{const L=A.filter(a=>(!P.d1||a.fecha>=P.d1)&&(!P.d2||a.fecha<=P.d2));
  if(!L.length){alert("No hay actividades en el periodo seleccionado.");return}
  if(!confirm("Se registrará un reporte con las "+L.length+" actividades del periodo, en un solo registro. ¿Continuar?"))return;
  const c=L.filter(a=>a.estatus==="Concluido").length,
@@ -1204,9 +1193,10 @@ $("#rc").onclick=()=>{if(RO)return;const L=A.filter(a=>(!P.d1||a.fecha>=P.d1)&&(
  C.push(obj);saveC();rep();snd("ok");$$(".tb")[3].click();cloudUpsertCorte(obj)};
 $("#rep").onclick=e=>{const d=e.target.dataset;
  if(d.ver){const c=C.find(x=>x.id===d.ver);$("#d1").value=c.d1;$("#d2").value=c.d2;setP();$$(".tb")[0].click();snd("tab")}
- else if(d.x&&!RO&&confirm("¿Eliminar este reporte?")){C=C.filter(c=>c.id!==d.x);saveC();rep();snd("del");cloudDeleteCorte(d.x)}};
+ else if(d.x&&confirm("¿Eliminar este reporte?")){C=C.filter(c=>c.id!==d.x);saveC();rep();snd("del");cloudDeleteCorte(d.x)}};
 
-/* ---- cambiar usuario y contraseña (⚙️) + bloquear (🔒) ---- */
+/* ---- cambiar usuario/contraseña en la nube (⚙️), bloquear (🔒) y modo nocturno (🌙) ---- */
+$("#dm").onclick=()=>{DARK=!DARK;localStorage.setItem(KDARK,DARK?"1":"0");applyDark();snd("pop")};
 $("#lockBtn").onclick=()=>window.lockGate();
 $("#cfgAuth").onclick=()=>{
  const cur=getAuth();
@@ -1214,19 +1204,24 @@ $("#cfgAuth").onclick=()=>{
  $("#dlgAuth").showModal();snd("open");
 };
 $("#cnAuth").onclick=()=>$("#dlgAuth").close();
-$("#rstAuth").onclick=()=>{
- if(!confirm("¿Restaurar usuario y contraseña por defecto (CCTV / Cesar2106)?"))return;
- localStorage.removeItem(KAUTH);$("#dlgAuth").close();snd("pop");toast("🔑 Clave restaurada a CCTV / Cesar2106");
+$("#rstAuth").onclick=async()=>{
+ if(!confirm("¿Restaurar usuario y contraseña por defecto (CCTV / Cesar2106) para todos?"))return;
+ saveAuth(DEF_AUTH);$("#dlgAuth").close();snd("pop");
+ await cloudSaveAuth(DEF_AUTH);
+ toast("🔑 Clave restaurada a CCTV / Cesar2106");
 };
-$("#fa").onsubmit=e=>{
+$("#fa").onsubmit=async e=>{
  e.preventDefault();
  const cur=getAuth(),c=$("#auCur").value,u=$("#auUsr").value.trim(),n1=$("#auNew").value,n2=$("#auNew2").value;
  if(c!==cur.pass){alert("La contraseña actual es incorrecta.");snd("del");$("#auCur").focus();return}
  if(u.length<3){alert("El usuario debe tener al menos 3 caracteres.");return}
  if(n1.length<6){alert("La nueva contraseña debe tener al menos 6 caracteres.");return}
  if(n1!==n2){alert("Las nuevas contraseñas no coinciden.");snd("del");$("#auNew2").focus();return}
- saveAuth({user:u,pass:n1});
- $("#dlgAuth").close();snd("done");toast("✅ Usuario y contraseña actualizados");
+ const obj={user:u,pass:n1};
+ saveAuth(obj);
+ $("#dlgAuth").close();snd("done");
+ await cloudSaveAuth(obj);
+ toast("✅ Clave actualizada en la nube para todos");
 };
 
 /* ---- enganche de sonidos ASMR + Activity Log ---- */
@@ -1249,8 +1244,8 @@ $("#charts").addEventListener("mouseover",e=>{const s=e.target.closest(".sg"),v=
 $("#mu").textContent=MU?"🔇":"🔊";
 $("#mu").onclick=()=>{MU=!MU;localStorage.setItem("cctvMute",MU?"1":"0");$("#mu").textContent=MU?"🔇":"🔊";if(MU&&"speechSynthesis"in window)speechSynthesis.cancel();if(!MU){UN=1;snd("pop")}};
 all();
-  const setYr=()=>{$("#yr").textContent=new Date().getFullYear()};setYr();setInterval(setYr,6e4);
-  $("#lg3").src=$("header .lg").src;
+const setYr=()=>{$("#yr").textContent=new Date().getFullYear()};setYr();setInterval(setYr,6e4);
+$("#lg3").src=$("header .lg").src;
 $("#ftx").onclick=()=>$("#xj").onclick();
 
 /* ---- Observaciones con numeración automática ---- */
@@ -1260,41 +1255,64 @@ $("#ftx").onclick=()=>$("#xj").onclick();
   const a=t.value.slice(0,t.selectionStart),b=t.value.slice(t.selectionEnd),n=a+"\n"+sig(a)+".- ";
   t.value=n+b;t.setSelectionRange(n.length,n.length);t.scrollTop=t.scrollHeight})})();
 
-/* ==== SINCRONIZACIÓN EN LA NUBE + TIEMPO REAL (SUPABASE) ==== */
+/* ==== SINCRONIZACIÓN AUTOMÁTICA EN LA NUBE + TIEMPO REAL (SUPABASE) ==== */
 let sb=null,sbCh=null,rtTimer=null,selfOp=0;
 const toast=(m)=>{const el=$("#cldToast");el.textContent=m;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),3200)};
-const getCfg=()=>{let lc={};try{lc=JSON.parse(localStorage.getItem(KCFG))||{}}catch(e){}return{url:(SB_URL||lc.url||"").trim(),key:(SB_KEY||lc.key||"").trim()}};
 const setCloudUI=(on,msg)=>{
- $("#nb").textContent=on?"🟢 En vivo":"☁️ Local";
- $("#nb").classList.toggle("live",on);
  $("#ftd").classList.toggle("off",!on);
- $("#fts").textContent=msg||(on?"Sincronizado en la nube (Tiempo real)":"Solo en este navegador (Local)");
+ $("#fts").textContent=msg||(on?"En línea · Tiempo real":"Sin conexión (Modo local)");
 };
 const pickAct=a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";return o};
 const pickCorte=c=>({id:c.id,folio:c.folio||"",d1:c.d1||"",d2:c.d2||"",creado:c.creado||"",t:+c.t||0,conc:+c.conc||0,pend:+c.pend||0,folios:c.folios||""});
 
+async function cloudSaveAuth(obj){
+ if(!sb||!obj)return;
+ selfOp=Date.now();
+ await sb.from("cctv_config").upsert({id:"main",usr:obj.user,pwd:obj.pass,initialized:true});
+}
+
 async function cloudPull(notify){
  if(!sb)return;
  try{
-  const [r1,r2]=await Promise.all([
+  const [r1,r2,r3]=await Promise.all([
    sb.from("cctv_actividades").select("*"),
-   sb.from("cctv_cortes").select("*")
+   sb.from("cctv_cortes").select("*"),
+   sb.from("cctv_config").select("*").eq("id","main").maybeSingle()
   ]);
   if(r1.error)throw r1.error;
   if(r2.error)throw r2.error;
-  if(r1.data&&r1.data.length){
-   A=r1.data.map(a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";return o});
-   save();
+  if(r3.error)throw r3.error;
+
+  const cfg=r3.data;
+  /* Primera conexión: si la nube está vacía y nunca se inicializó, sube los datos actuales automáticamente */
+  if(!cfg&&(!r1.data||!r1.data.length)){
+   const cur=getAuth();
+   selfOp=Date.now();
+   if(A.length)await sb.from("cctv_actividades").upsert(A.map(pickAct));
+   if(C.length)await sb.from("cctv_cortes").upsert(C.map(pickCorte));
+   await sb.from("cctv_config").upsert({id:"main",usr:cur.user,pwd:cur.pass,initialized:true});
+   setCloudUI(true,"En línea · Sincronizado");
+   return;
   }
-  if(r2.data&&r2.data.length){
-   C=r2.data.map(pickCorte);
-   saveC();
+
+  let changed=false;
+  if(cfg&&cfg.usr&&cfg.pwd){
+   const cur=getAuth();
+   if(cur.user!==cfg.usr||cur.pass!==cfg.pwd)saveAuth({user:cfg.usr,pass:cfg.pwd});
   }
-  all();
+  if(r1.data){
+   const nextA=r1.data.map(a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";return o});
+   if(JSON.stringify(nextA)!==JSON.stringify(A)&&(nextA.length||(cfg&&cfg.initialized))){A=nextA;save();changed=true}
+  }
+  if(r2.data){
+   const nextC=r2.data.map(pickCorte);
+   if(JSON.stringify(nextC)!==JSON.stringify(C)&&(nextC.length||(cfg&&cfg.initialized))){C=nextC;saveC();changed=true}
+  }
+  if(changed){all();if(notify){toast("🔄 Actualizado en tiempo real");snd("pop")}}
   setCloudUI(true);
-  if(notify){toast("🔄 Actualizado en tiempo real");snd("pop")}
  }catch(e){
-  setCloudUI(false,"Error de conexión con la nube");
+  console.warn("Supabase:",e);
+  setCloudUI(false,"Modo local (sin conexión)");
  }
 }
 async function cloudUpsertAct(a){
@@ -1337,12 +1355,9 @@ async function cloudReplaceAll(){
 }
 
 function initCloud(){
- const {url,key}=getCfg();
- if(sbCh&&sb){try{sb.removeChannel(sbCh)}catch(e){}sbCh=null}
- sb=null;
- if(!url||!key||!window.supabase){setCloudUI(false);return}
+ if(!SB_URL||!SB_KEY||!window.supabase){setCloudUI(false);return}
  try{
-  sb=window.supabase.createClient(url,key);
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
   cloudPull(false);
   sbCh=sb.channel("cctv-live")
    .on("postgres_changes",{event:"*",schema:"public",table:"cctv_actividades"},()=>{
@@ -1353,41 +1368,16 @@ function initCloud(){
     if(Date.now()-selfOp<1200)return;
     clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(true),250);
    })
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_config"},()=>{
+    if(Date.now()-selfOp<1200)return;
+    clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(false),250);
+   })
    .subscribe(st=>{if(st==="SUBSCRIBED")setCloudUI(true)});
+  setInterval(()=>{if(!document.hidden&&sb)cloudPull(true)},12000);
  }catch(e){setCloudUI(false)}
 }
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb)cloudPull(false)});
-$("#nb").onclick=()=>{
- const {url,key}=getCfg();
- $("#su").value=url;$("#sk").value=key;
- $("#su").disabled=!!SB_URL;$("#sk").disabled=!!SB_KEY;
- $("#upAll").style.display=RO?"none":"";
- $("#disC").style.display=(SB_URL||RO)?"none":"";
- $("#cinfo").innerHTML=SB_URL?"Conectado mediante la configuración fija del repositorio.":"Conecta tu proyecto de <b>Supabase</b> para que tú y tus jefes vean las actividades en tiempo real desde cualquier computadora o celular.";
- $("#dlgC").showModal();snd("open");
-};
-$("#cnC").onclick=()=>$("#dlgC").close();
-$("#fc").onsubmit=e=>{
- e.preventDefault();
- if(!SB_URL&&!SB_KEY){localStorage.setItem(KCFG,JSON.stringify({url:$("#su").value.trim(),key:$("#sk").value.trim()}))}
- $("#dlgC").close();initCloud();snd("ok");toast("☁️ Conectando a la nube...");
-};
-$("#disC").onclick=()=>{
- localStorage.removeItem(KCFG);$("#su").value="";$("#sk").value="";
- $("#dlgC").close();initCloud();snd("del");toast("Desconectado de la nube");
-};
-$("#upAll").onclick=async()=>{
- if(!sb){alert("Primero guarda la URL y Key de Supabase para conectar.");return}
- if(!confirm("Esto subirá tus "+A.length+" actividades y "+C.length+" reportes actuales a Supabase. ¿Continuar?"))return;
- await cloudReplaceAll();snd("done");$("#dlgC").close();
-};
-$("#cpRo").onclick=async()=>{
- const u=location.href.split("?")[0]+"?vista=1";
- try{await navigator.clipboard.writeText(u);toast("🔗 Link de solo lectura copiado")}
- catch(e){prompt("Copia este enlace para tu jefe (solo lectura):",u)}
- snd("pop");
-};
 initCloud();
 </script>
 </body>
