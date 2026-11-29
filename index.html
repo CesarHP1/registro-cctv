@@ -95,9 +95,17 @@ nav{
   background:linear-gradient(135deg,#ff8742,#d14e08);color:#fff;
   box-shadow:0 10px 26px rgba(232,89,12,.45);border-color:#d14e08;
 }
+.bt.live{border-color:#2E9D4F;color:#1e7a3a;background:#eefaf2}
+.bt.live:hover{border-color:#2E9D4F;color:#166534;box-shadow:0 8px 20px rgba(46,157,79,.22)}
 .bt:focus-visible,.tb:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
   outline:2px solid var(--or);outline-offset:2px;
 }
+
+/* ===== MODO SOLO LECTURA (LINK OPCIONAL) ===== */
+body.ro #nw,body.ro #ij,body.ro #xx,body.ro #rc,body.ro .r .ac,body.ro #rep .ac,body.ro .r th:last-child,body.ro #rep th:last-child{display:none!important}
+body.ro .r select{pointer-events:none;appearance:none;-webkit-appearance:none;border-color:transparent;background:transparent}
+.ro-tag{display:none;background:#1B1E23;color:#F4A26B;border:1px solid #F4A26B;border-radius:20px;padding:4px 12px;font:700 11.5px Arial;letter-spacing:.3px}
+body.ro .ro-tag{display:inline-flex;align-items:center;gap:6px}
 
 /* ===== SECCIONES Y ANIMACIONES DE ENTRADA ===== */
 .wrap{padding:16px 28px 30px;max-width:1500px;margin:0 auto}
@@ -295,6 +303,7 @@ footer::after{content:'';position:absolute;top:0;left:-150%;width:150%;height:10
 .ft-c{text-align:center;color:#e8eaee;font-weight:700;letter-spacing:.4px}
 .ft-r{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .ft-r .dot{width:8px;height:8px;border-radius:50%;background:#2E9D4F;box-shadow:0 0 10px #2E9D4F;animation:livePulse 2s infinite}
+.ft-r .dot.off{background:#F2B01E;box-shadow:0 0 10px #F2B01E}
 .ft-b{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 12px;font:700 12px Arial;cursor:pointer;transition:transform .22s var(--ease),background .22s,border-color .22s,box-shadow .22s}
 .ft-b:hover{background:var(--or);border-color:var(--or);transform:translateY(-2px);box-shadow:0 6px 18px var(--or-glow)}
 @media(max-width:760px){.ft{grid-template-columns:1fr;text-align:center}.ft-l,.ft-r{justify-content:center}}
@@ -309,18 +318,21 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 @keyframes modalIn{from{opacity:0;transform:translateY(18px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 
-#f{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#f h2{grid-column:1/-1;margin:0;color:var(--or);font-size:19px;border-bottom:2px solid #FFE4D1;padding-bottom:8px}
-#f label{font-size:12.5px;font-weight:700;color:var(--sl);display:grid;gap:4px;align-content:start}
-#f input,#f select,#f textarea{
+#f,#fc{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#f h2,#fc h2{grid-column:1/-1;margin:0;color:var(--or);font-size:19px;border-bottom:2px solid #FFE4D1;padding-bottom:8px}
+#f label,#fc label{font-size:12.5px;font-weight:700;color:var(--sl);display:grid;gap:4px;align-content:start}
+#f input,#f select,#f textarea,#fc input{
   padding:9px;border:1px solid var(--ln);border-radius:7px;font:13px Arial;width:100%;color:var(--ch);
   transition:border-color .2s,box-shadow .2s,transform .18s var(--ease);
 }
-#f input:hover,#f select:hover,#f textarea:hover{border-color:#f4a26b}
-#f input:focus,#f select:focus,#f textarea:focus{border-color:var(--or);box-shadow:0 0 0 4px rgba(232,89,12,.14);transform:translateY(-1px)}
-#f .w{grid-column:1/-1}
+#f input:hover,#f select:hover,#f textarea:hover,#fc input:hover{border-color:#f4a26b}
+#f input:focus,#f select:focus,#f textarea:focus,#fc input:focus{border-color:var(--or);box-shadow:0 0 0 4px rgba(232,89,12,.14);transform:translateY(-1px)}
+#f .w,#fc .w{grid-column:1/-1}
 #pv img{max-height:120px;border-radius:8px;margin-right:10px;vertical-align:middle;box-shadow:0 4px 12px rgba(0,0,0,.15)}
-.ac2{display:flex;gap:10px;justify-content:flex-end}
+.ac2{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.cld-info{background:#FFF7F0;border:1px solid #f4a26b;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:var(--ch)}
+#cldToast{position:fixed;right:18px;bottom:18px;z-index:130;background:#1B1E23;color:#fff;border:1px solid var(--or);border-radius:10px;padding:10px 14px;font:700 12.5px Arial;box-shadow:0 12px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .25s,transform .25s var(--ease)}
+#cldToast.on{opacity:1;transform:translateY(0)}
 
 .hint{color:var(--sl);font-size:12.5px;margin:0 0 10px}
 .rp{min-width:900px}
@@ -380,13 +392,13 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 @keyframes ldb{to{width:100%}}
 #ld small{opacity:.82;font-size:12px;letter-spacing:.6px}
 
-@media(max-width:900px){.kpis,.g3{grid-template-columns:repeat(2,1fr)}#f{grid-template-columns:1fr}}
+@media(max-width:900px){.kpis,.g3{grid-template-columns:repeat(2,1fr)}#f,#fc{grid-template-columns:1fr}}
 @media(max-width:620px){.kpis,.g3{grid-template-columns:1fr}.wrap,nav,header,.sub{padding-left:14px;padding-right:14px}header h1{font-size:19px}.tb{padding:8px 11px}nav .bt{flex:1 1 44%}.kn{font-size:36px}}
 @media(max-width:760px){.r{min-width:0}.r thead{display:none}.r tbody tr{display:block;border-bottom:8px solid var(--bg);padding:6px 0}.r td{display:grid;grid-template-columns:105px 1fr;gap:8px;border:0;padding:5px 10px;background:none!important}.r td::before{content:attr(data-l);font-weight:700;color:var(--sl)}.r td:empty{display:none}.ob{min-width:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @page{size:landscape;margin:10mm}
 @media print{
- body{background:#fff}nav,.fl,.per small,.ac,footer,.r th:last-child,#ld{display:none!important}
+ body{background:#fff}nav,.fl,.per small,.ac,footer,.r th:last-child,#ld,#cldToast{display:none!important}
  header::after,.k::after,.pb i::after,.sub::before{display:none!important}
  header,.kl,.r th,.m th,.sub,.cat th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .tw{overflow:visible;border:0;box-shadow:none}.r{min-width:0;font-size:8px}.r img{width:60px}
@@ -450,6 +462,7 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
  .r select{border:0!important;background:none!important;appearance:none;-webkit-appearance:none;font-weight:700}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div id="ld">
@@ -470,6 +483,8 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
  <button class="tb" data-v="v3">Catálogo</button>
  <button class="tb" data-v="v4">Reportes</button>
  <span class="sp"></span>
+ <span class="ro-tag" id="roTag">👁 Modo solo lectura</span>
+ <button class="bt" id="nb" title="Configurar o sincronizar en la nube">☁️ Local</button>
  <button class="bt" id="mu" title="Sonido">🔊</button>
  <button class="bt pr" id="nw">+ Nueva actividad</button>
  <button class="bt" id="pr">Imprimir / PDF</button>
@@ -513,15 +528,32 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
    <li>El estatus se cambia directo en la tabla; el reporte de Estatus se recalcula al instante.</li>
    <li>En Estatus elige Desde y Hasta para sacar el reporte de una semana o de un periodo.</li>
    <li>Imprimir / PDF imprime la pestaña que tengas abierta (Estatus o Registro).</li>
-   <li>Los datos se guardan en este navegador. Exporta un JSON para respaldarlos o pasarlos a otro equipo.</li>
+   <li>Los datos se guardan en este navegador y, si conectas Supabase en «☁️ Nube», se sincronizan en tiempo real con cualquier equipo o celular.</li>
   </ol></div>
  </section>
 <section class="sec" id="v4"><div class="card"><h3>Reportes registrados</h3><p class="hint">Cada corte junta en un solo registro las actividades de un periodo: totales, avance y folios incluidos.</p><div class="tw"><table class="r rp" id="rep"></table></div></div></section>
 </div>
-<footer><div class="ft"><div class="ft-l"><img class="lg" id="lg3" alt="Grupo Truper"><div><b>Registro de actividades técnicas · CCTV</b><span>Central de Alertas y Monitoreo</span></div></div><div class="ft-c">© <span id="yr">2026</span></div><div class="ft-r"><span class="dot"></span>Datos guardados en este navegador<button type="button" class="ft-b" id="ftx">Respaldar (JSON)</button></div></div></footer>
+<footer><div class="ft"><div class="ft-l"><img class="lg" id="lg3" alt="Grupo Truper"><div><b>Registro de actividades técnicas · CCTV</b><span>Central de Alertas y Monitoreo</span></div></div><div class="ft-c">© <span id="yr">2026</span></div><div class="ft-r"><span class="dot off" id="ftd"></span><span id="fts">Datos guardados en este navegador</span><button type="button" class="ft-b" id="ftx">Respaldar (JSON)</button></div></div></footer>
 <dialog id="dlg"><form id="f"></form></dialog>
+<dialog id="dlgC"><form id="fc">
+ <h2>☁️ Sincronización en la nube (Tiempo real)</h2>
+ <div class="w cld-info" id="cinfo">Conecta tu proyecto de <b>Supabase</b> para que tú y tus jefes vean las actividades en tiempo real desde cualquier computadora o celular.</div>
+ <label class="w">Supabase URL <input id="su" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co"></label>
+ <label class="w">Supabase Anon Public Key <input id="sk" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></label>
+ <div class="w ac2">
+  <button type="button" class="bt" id="cpRo" title="Copia el enlace para que tu jefe solo vea sin modificar">🔗 Link solo lectura</button>
+  <button type="button" class="bt" id="upAll" title="Sube tus actividades actuales a la nube">⬆ Subir datos locales</button>
+  <button type="button" class="bt" id="disC">Desconectar</button>
+  <button type="button" class="bt" id="cnC">Cerrar</button>
+  <button class="bt pr">Guardar y conectar</button>
+ </div>
+</form></dialog>
 <dialog id="lb"><img id="li" alt="Boceto"><div class="lbt"><button type="button" class="lbb" id="lbf" title="Pantalla completa" aria-label="Pantalla completa">⛶</button><button type="button" class="lbb" id="lbx" title="Cerrar (Esc)" aria-label="Cerrar">✕</button></div></dialog>
+<div id="cldToast"></div>
 <script>
+const SB_URL = "https://ompmgvcfdziqwrjvxjt.supabase.co";
+const SB_KEY = "sb_publishable_HwJtEHu78-gEduLE1oClXA_TWPD1DJu";
+
 const TIPOS=[["Correctivo","Falla CCTV, fallas técnicas de hardware y/o software."],["Ajuste Operativo","Reenfoques, reubicaciones y/o cambios de ángulo."],["Preventivo","Mantenimiento y limpieza de dispositivos."],["Implementación","Instalación, canalización o ampliación de infraestructura CCTV."]],
 EST=[["Pendiente","Registrada, sin atender."],["En proceso","En atención por el técnico."],["Concluido","Validada y cerrada."],["Escalado","Requiere proveedor u otra área."]],
 PRI=[["Alta","Zona crítica o sin visibilidad."],["Media","Visibilidad parcial / degradada."],["Baja","Mejora o mantenimiento programado."]],
@@ -529,7 +561,10 @@ EC={"Pendiente":"#D64541","En proceso":"#F2B01E","Concluido":"#2E9D4F","Escalado
 PC={"Alta":"#D64541","Media":"#E8590C","Baja":"#4CAF50","Sin asignar":"#9AA0AB"},
 MES="enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" "),
 F=[["folio","Folio","text"],["fecha","Fecha","date"],["hora","Hora","time"],["tipo","Tipo de acción","sel",TIPOS],["ubicacion","Ubicación / Área","text"],["equipo","ID cámara / equipo","text"],["falla","Falla / necesidad detectada","text"],["accion","Acción realizada","text"],["tecnico","Técnico","text"],["justificacion","Justificación","text"],["prioridad","Prioridad","sel",PRI],["estatus","Estatus","sel",EST],["obs","Observaciones","area"]],
-K=F.map(x=>x[0]),KEY="registroCCTV.v1",KP="registroCCTV.periodo";
+K=F.map(x=>x[0]),KEY="registroCCTV.v1",KP="registroCCTV.periodo",KCFG="registroCCTV.cloud",
+RO=new URLSearchParams(location.search).get("vista")==="1";
+if(RO)document.body.classList.add("ro");
+
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),
 uid=()=>Math.random().toString(36).slice(2,10),
 esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),
@@ -689,7 +724,7 @@ function dash(){
 function reg(){
  const q=$("#q").value.toLowerCase(),fe=$("#fe").value,
  L=A.filter(a=>(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
- $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}">${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" alt="Boceto">`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
+ $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}"${RO?" disabled":""}>${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" alt="Boceto">`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
 $("#cn2").textContent=L.length+" de "+A.length+" actividades"; cut();
 }
 const all=()=>{dash();reg();rep()};
@@ -699,7 +734,7 @@ $("#f").innerHTML=`<h2 id="ft"></h2>`+F.map(([k,l,t,o])=>{const rq=["folio","fec
  return `<label${t==="area"?' class="w"':""}>${l}`+(t==="sel"?`<select name="${k}"${rq}>${k==="prioridad"?'<option value="">— Sin asignar —</option>':""}${o.map(x=>`<option>${x[0]}</option>`).join("")}</select>`:t==="area"?`<textarea name="${k}" rows="4"></textarea>`:`<input name="${k}" type="${t}"${rq}>`)+`</label>`}).join("")+
  `<label class="w">Boceto (foto o croquis del área)<input type="file" id="fi" accept="image/*"></label><div class="w" id="pv"></div><div class="w ac2"><button type="button" class="bt" id="cn">Cancelar</button><button class="bt pr">Guardar actividad</button></div>`;
 const pv=()=>{$("#pv").innerHTML=img?`<img src="${img}" alt="Vista previa"><button type="button" class="bt" id="qi">Quitar imagen</button>`:""};
-function openF(id){eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.length-1]||{},f=$("#f"),
+function openF(id){if(RO)return;eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.length-1]||{},f=$("#f"),
  d=a||{folio:nf(),fecha:hoy(),hora:"08:00",tipo:TIPOS[0][0],estatus:"Pendiente",tecnico:last.tecnico||"",prioridad:""};
  $("#ft").textContent=a?"Editar actividad":"Nueva actividad";
  K.forEach(k=>f.elements[k].value=d[k]||"");if(!f.elements.obs.value.trim())f.elements.obs.value="1.- ";
@@ -708,19 +743,20 @@ $("#fi").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileR
  r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);img=c.toDataURL("image/jpeg",.75);pv();snd("img")};i.src=r.result};r.readAsDataURL(fl)};
 $("#pv").onclick=e=>{if(e.target.id==="qi"){img="";pv();$("#fi").value=""}};
 $("#cn").onclick=()=>$("#dlg").close();
-$("#f").onsubmit=e=>{e.preventDefault();const f=e.target,o={};K.forEach(k=>o[k]=f.elements[k].value.trim());o.obs=o.obs.split("\n").filter(l=>!/^\d+\.-\s*$/.test(l.trim())).join("\n").trim();o.boceto=img;
+$("#f").onsubmit=e=>{e.preventDefault();if(RO)return;const f=e.target,o={};K.forEach(k=>o[k]=f.elements[k].value.trim());o.obs=o.obs.split("\n").filter(l=>!/^\d+\.-\s*$/.test(l.trim())).join("\n").trim();o.boceto=img;
  if(A.some(a=>a.folio===o.folio&&a.id!==eid)&&!confirm("Ya existe una actividad con ese folio. ¿Guardar de todos modos?"))return;
- if(eid)Object.assign(A.find(a=>a.id===eid),o);else A.push(Object.assign({id:uid()},o));
- save();$("#dlg").close();all();snd("ok")};
+ let item;
+ if(eid){item=A.find(a=>a.id===eid);Object.assign(item,o)}else{item=Object.assign({id:uid()},o);A.push(item)}
+ save();$("#dlg").close();all();snd("ok");cloudUpsertAct(item)};
 
 /* ---- eventos ---- */
 $$(".tb").forEach(b=>b.onclick=()=>{$$(".tb,.sec").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("#"+b.dataset.v).classList.add("on")});
 $("#nw").onclick=()=>openF();
 $("#rb").onclick=e=>{const d=e.target.dataset;
  if(d.e)openF(d.e);
- else if(d.d){if(confirm("¿Eliminar esta actividad?")){A=A.filter(a=>a.id!==d.d);save();all();snd("del")}}
+ else if(d.d){if(RO)return;if(confirm("¿Eliminar esta actividad?")){A=A.filter(a=>a.id!==d.d);save();all();snd("del");cloudDeleteAct(d.d)}}
  else if(d.i){$("#li").src=A.find(a=>a.id===d.i).boceto;$("#lb").classList.remove("max");$("#lb").showModal();snd("img")}};
-$("#rb").onchange=e=>{const id=e.target.dataset.s;if(id){const v=e.target.value;A.find(a=>a.id===id).estatus=v;save();all();snd(v==="Concluido"?"done":"pop")}};
+$("#rb").onchange=e=>{const id=e.target.dataset.s;if(id&&!RO){const v=e.target.value,item=A.find(a=>a.id===id);item.estatus=v;save();all();snd(v==="Concluido"?"done":"pop");cloudUpsertAct(item)}};
 const lbOut=()=>{$("#lb").classList.remove("max");if(document.fullscreenElement){const p=document.exitFullscreen();if(p&&p.catch)p.catch(()=>{})}};
 $("#lb").onclick=e=>{if(e.target===$("#lb"))$("#lb").close()};
 $("#lbx").onclick=()=>$("#lb").close();
@@ -742,9 +778,9 @@ $("#ij").onclick=()=>$("#fj").click();
 $("#fj").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileReader();
  r.onload=()=>{try{let d=JSON.parse(r.result);if(d&&d.actividades){C=d.reportes||[];saveC();d=d.actividades}if(!Array.isArray(d))throw 0;
   if(!confirm("Esto reemplaza las "+A.length+" actividades actuales por las "+d.length+" del archivo. ¿Continuar?"))return;
-  A=d.map(a=>Object.assign({id:uid(),folio:"",fecha:""},a));save();all();snd("ok")}catch(x){alert("El archivo no es un respaldo válido de este registro.")}};
+  A=d.map(a=>Object.assign({id:uid(),folio:"",fecha:""},a));save();all();snd("ok");cloudReplaceAll()}catch(x){alert("El archivo no es un respaldo válido de este registro.")}};
  r.readAsText(fl);e.target.value=""};
-$("#xx").onclick=()=>{if(confirm("¿Borrar TODAS las actividades? Exporta un respaldo antes si lo necesitas.")){A=[];save();all();snd("del")}};
+$("#xx").onclick=()=>{if(RO)return;if(confirm("¿Borrar TODAS las actividades? Exporta un respaldo antes si lo necesitas.")){A=[];save();all();snd("del");cloudClearActs()}};
 
 /* ---- catálogo ---- */
 $("#cat").innerHTML=[["Tipo de acción","Definición",TIPOS],["Estatus","Criterio",EST],["Prioridad","Criterio",PRI]].map(c=>`<table class="cat"><tr><th>${c[0]}</th><th>${c[1]}</th></tr>${c[2].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`).join("");
@@ -754,15 +790,15 @@ const saveC=()=>{try{localStorage.setItem("registroCCTV.cortes",JSON.stringify(C
 RH=["Reporte","Periodo","Registrado","Actividades","Concluidas","Pendientes","Avance","Folios incluidos",""];
 function rep(){$("#rep").innerHTML=`<thead><tr>${RH.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(C.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${c.d1?fmt(c.d1):"…"} – ${c.d2?fmt(c.d2):"…"}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td>${esc(c.folios)}</td><td class="ac"><button class="bt" data-ver="${c.id}">Ver periodo</button> <button class="bt" data-x="${c.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="9" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. En Estatus elige el periodo y pulsa «Registrar corte».</td></tr>`)+`</tbody>`;
  $$("#rep tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.l=RH[i]))}
-$("#rc").onclick=()=>{const L=A.filter(a=>(!P.d1||a.fecha>=P.d1)&&(!P.d2||a.fecha<=P.d2));
+$("#rc").onclick=()=>{if(RO)return;const L=A.filter(a=>(!P.d1||a.fecha>=P.d1)&&(!P.d2||a.fecha<=P.d2));
  if(!L.length){alert("No hay actividades en el periodo seleccionado.");return}
  if(!confirm("Se registrará un reporte con las "+L.length+" actividades del periodo, en un solo registro. ¿Continuar?"))return;
- const c=L.filter(a=>a.estatus==="Concluido").length;
- C.push({id:uid(),folio:"REP-"+String(Math.max(0,...C.map(x=>+x.folio.slice(4)))+1).padStart(3,"0"),d1:P.d1,d2:P.d2,creado:hoy(),t:L.length,conc:c,pend:L.length-c,folios:L.map(a=>a.folio).join(", ")});
- saveC();rep();snd("ok");$$(".tb")[3].click()};
+ const c=L.filter(a=>a.estatus==="Concluido").length,
+ obj={id:uid(),folio:"REP-"+String(Math.max(0,...C.map(x=>+x.folio.slice(4)))+1).padStart(3,"0"),d1:P.d1,d2:P.d2,creado:hoy(),t:L.length,conc:c,pend:L.length-c,folios:L.map(a=>a.folio).join(", ")};
+ C.push(obj);saveC();rep();snd("ok");$$(".tb")[3].click();cloudUpsertCorte(obj)};
 $("#rep").onclick=e=>{const d=e.target.dataset;
  if(d.ver){const c=C.find(x=>x.id===d.ver);$("#d1").value=c.d1;$("#d2").value=c.d2;setP();$$(".tb")[0].click();snd("tab")}
- else if(d.x&&confirm("¿Eliminar este reporte?")){C=C.filter(c=>c.id!==d.x);saveC();rep();snd("del")}};
+ else if(d.x&&!RO&&confirm("¿Eliminar este reporte?")){C=C.filter(c=>c.id!==d.x);saveC();rep();snd("del");cloudDeleteCorte(d.x)}};
 
 /* ---- enganche de sonidos ASMR + Activity Log ---- */
 let lh=null,lt=0;
@@ -793,6 +829,136 @@ $("#ftx").onclick=()=>$("#xj").onclick();
  t.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.shiftKey)return;e.preventDefault();
   const a=t.value.slice(0,t.selectionStart),b=t.value.slice(t.selectionEnd),n=a+"\n"+sig(a)+".- ";
   t.value=n+b;t.setSelectionRange(n.length,n.length);t.scrollTop=t.scrollHeight})})();
+
+/* ==== SINCRONIZACIÓN EN LA NUBE + TIEMPO REAL (SUPABASE) ==== */
+let sb=null,sbCh=null,rtTimer=null,selfOp=0;
+const toast=(m)=>{const el=$("#cldToast");el.textContent=m;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),3200)};
+const getCfg=()=>{let lc={};try{lc=JSON.parse(localStorage.getItem(KCFG))||{}}catch(e){}return{url:(SB_URL||lc.url||"").trim(),key:(SB_KEY||lc.key||"").trim()}};
+const setCloudUI=(on,msg)=>{
+ $("#nb").textContent=on?"🟢 En vivo":"☁️ Local";
+ $("#nb").classList.toggle("live",on);
+ $("#ftd").classList.toggle("off",!on);
+ $("#fts").textContent=msg||(on?"Sincronizado en la nube (Tiempo real)":"Solo en este navegador (Local)");
+};
+const pickAct=a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";return o};
+const pickCorte=c=>({id:c.id,folio:c.folio||"",d1:c.d1||"",d2:c.d2||"",creado:c.creado||"",t:+c.t||0,conc:+c.conc||0,pend:+c.pend||0,folios:c.folios||""});
+
+async function cloudPull(notify){
+ if(!sb)return;
+ try{
+  const [r1,r2]=await Promise.all([
+   sb.from("cctv_actividades").select("*"),
+   sb.from("cctv_cortes").select("*")
+  ]);
+  if(r1.error)throw r1.error;
+  if(r2.error)throw r2.error;
+  if(r1.data&&r1.data.length){
+   A=r1.data.map(a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";return o});
+   save();
+  }
+  if(r2.data&&r2.data.length){
+   C=r2.data.map(pickCorte);
+   saveC();
+  }
+  all();
+  setCloudUI(true);
+  if(notify){toast("🔄 Actualizado en tiempo real");snd("pop")}
+ }catch(e){
+  setCloudUI(false,"Error de conexión con la nube");
+ }
+}
+async function cloudUpsertAct(a){
+ if(!sb||!a)return;
+ selfOp=Date.now();
+ const {error}=await sb.from("cctv_actividades").upsert(pickAct(a));
+ if(!error)toast("☁️ Guardado en la nube");
+}
+async function cloudDeleteAct(id){
+ if(!sb||!id)return;
+ selfOp=Date.now();
+ await sb.from("cctv_actividades").delete().eq("id",id);
+ toast("☁️ Eliminado en la nube");
+}
+async function cloudClearActs(){
+ if(!sb)return;
+ selfOp=Date.now();
+ await sb.from("cctv_actividades").delete().neq("id","__none__");
+ toast("☁️ Nube vaciada");
+}
+async function cloudUpsertCorte(c){
+ if(!sb||!c)return;
+ selfOp=Date.now();
+ await sb.from("cctv_cortes").upsert(pickCorte(c));
+ toast("☁️ Corte guardado en la nube");
+}
+async function cloudDeleteCorte(id){
+ if(!sb||!id)return;
+ selfOp=Date.now();
+ await sb.from("cctv_cortes").delete().eq("id",id);
+}
+async function cloudReplaceAll(){
+ if(!sb)return;
+ selfOp=Date.now();
+ await sb.from("cctv_actividades").delete().neq("id","__none__");
+ if(A.length)await sb.from("cctv_actividades").upsert(A.map(pickAct));
+ await sb.from("cctv_cortes").delete().neq("id","__none__");
+ if(C.length)await sb.from("cctv_cortes").upsert(C.map(pickCorte));
+ toast("☁️ Todo sincronizado con la nube");
+}
+
+function initCloud(){
+ const {url,key}=getCfg();
+ if(sbCh&&sb){try{sb.removeChannel(sbCh)}catch(e){}sbCh=null}
+ sb=null;
+ if(!url||!key||!window.supabase){setCloudUI(false);return}
+ try{
+  sb=window.supabase.createClient(url,key);
+  cloudPull(false);
+  sbCh=sb.channel("cctv-live")
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_actividades"},()=>{
+    if(Date.now()-selfOp<1200)return;
+    clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(true),250);
+   })
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_cortes"},()=>{
+    if(Date.now()-selfOp<1200)return;
+    clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(true),250);
+   })
+   .subscribe(st=>{if(st==="SUBSCRIBED")setCloudUI(true)});
+ }catch(e){setCloudUI(false)}
+}
+
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb)cloudPull(false)});
+$("#nb").onclick=()=>{
+ const {url,key}=getCfg();
+ $("#su").value=url;$("#sk").value=key;
+ $("#su").disabled=!!SB_URL;$("#sk").disabled=!!SB_KEY;
+ $("#upAll").style.display=RO?"none":"";
+ $("#disC").style.display=(SB_URL||RO)?"none":"";
+ $("#cinfo").innerHTML=SB_URL?"Conectado mediante la configuración fija del repositorio.":"Conecta tu proyecto de <b>Supabase</b> para que tú y tus jefes vean las actividades en tiempo real desde cualquier computadora o celular.";
+ $("#dlgC").showModal();snd("open");
+};
+$("#cnC").onclick=()=>$("#dlgC").close();
+$("#fc").onsubmit=e=>{
+ e.preventDefault();
+ if(!SB_URL&&!SB_KEY){localStorage.setItem(KCFG,JSON.stringify({url:$("#su").value.trim(),key:$("#sk").value.trim()}))}
+ $("#dlgC").close();initCloud();snd("ok");toast("☁️ Conectando a la nube...");
+};
+$("#disC").onclick=()=>{
+ localStorage.removeItem(KCFG);$("#su").value="";$("#sk").value="";
+ $("#dlgC").close();initCloud();snd("del");toast("Desconectado de la nube");
+};
+$("#upAll").onclick=async()=>{
+ if(!sb){alert("Primero guarda la URL y Key de Supabase para conectar.");return}
+ if(!confirm("Esto subirá tus "+A.length+" actividades y "+C.length+" reportes actuales a Supabase. ¿Continuar?"))return;
+ await cloudReplaceAll();snd("done");$("#dlgC").close();
+};
+$("#cpRo").onclick=async()=>{
+ const u=location.href.split("?")[0]+"?vista=1";
+ try{await navigator.clipboard.writeText(u);toast("🔗 Link de solo lectura copiado")}
+ catch(e){prompt("Copia este enlace para tu jefe (solo lectura):",u)}
+ snd("pop");
+};
+initCloud();
 </script>
 </body>
 </html>
