@@ -1393,6 +1393,31 @@ function initCloud(){
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb)cloudPull(false)});
 initCloud();
+  /* ---- Navidad: nieve + luces (solo decoración; no toca datos ni Supabase) ---- */
+(()=>{
+ const KX="cctvXmas",btn=$("#xm"),body=document.body,
+ auto=()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=6)},
+ pref=()=>{try{return localStorage.getItem(KX)}catch(e){return null}},
+ reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,
+ COL=["#FFE066","#7CFC9A","#FFFFFF","#FF6B6B","#8ECBFF"];
+ let on=pref()===null?auto():pref()==="1",w,h,fl=[],raf=0;
+ const cv=body.appendChild(document.createElement("canvas")),cx=cv.getContext("2d"),xl=$("header").appendChild(document.createElement("div"));
+ cv.id="snow";xl.className="xl";
+ const lights=()=>{xl.innerHTML="";const n=Math.max(8,Math.floor(innerWidth/42));for(let i=0;i<n;i++){const b=document.createElement("i");b.style.setProperty("--c",COL[i%COL.length]);b.style.setProperty("--d",((i*.37)%2).toFixed(2)+"s");xl.appendChild(b)}},
+ size=()=>{const r=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;cv.width=w*r;cv.height=h*r;cx.setTransform(r,0,0,r,0,0);
+  fl=Array.from({length:Math.round(Math.min(110,Math.max(40,w*h/16000)))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2.4+1,s:Math.random()*.8+.5,a:Math.random()*6.28,v:Math.random()*.02+.005,o:Math.random()*.4+.45}))},
+ frame=()=>{if(!on)return;cx.clearRect(0,0,w,h);
+  const dark=body.classList.contains("dark")||!$("#gate").classList.contains("off"),rgb=dark?"255,255,255":"140,185,240";
+  for(const f of fl){f.a+=f.v;f.x+=Math.sin(f.a)*.5+.15;f.y+=f.s;if(f.y>h+4){f.y=-4;f.x=Math.random()*w}if(f.x>w+4)f.x=-4;else if(f.x<-4)f.x=w+4;
+   cx.fillStyle=`rgba(${rgb},${f.o})`;cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}
+  raf=requestAnimationFrame(frame)},
+ apply=()=>{body.classList.toggle("xmas",on);btn.style.opacity=on?1:.5;btn.title=on?"Quitar nieve y decoración":"Poner nieve y decoración";
+  cv.style.display=on&&!reduce?"block":"none";xl.style.display=on?"flex":"none";
+  cancelAnimationFrame(raf);if(on&&!reduce){size();frame()}};
+ btn.onclick=()=>{on=!on;try{localStorage.setItem(KX,on?"1":"0")}catch(e){}apply()};
+ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{lights();if(on&&!reduce)size()},200)});
+ lights();apply();
+})();
 </script>
 </body>
 </html>
