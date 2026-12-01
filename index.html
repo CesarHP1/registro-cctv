@@ -604,6 +604,15 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 .xmas header h1::before{content:"🎄";margin-right:10px}
 .xmas .ft-c::after{content:" · Felices fiestas 🎁"}
 @media print{#snow,.xl{display:none!important}.xmas header::before{display:none}.xmas header h1::before,.xmas .ft-c::after{content:none}}
+  /* ===== BARRA ACTUAL / REPORTES ===== */
+.per select{padding:8px 10px;border:1px solid var(--ln);border-radius:7px;font:inherit;font-weight:700;background:#fff;cursor:pointer;transition:border-color .25s,box-shadow .25s,background .25s}
+.per select:hover{border-color:var(--or)}
+.per select.on{border-color:var(--or);background:#FFF7F0;color:var(--or)}
+.vinfo{color:var(--sl);font-size:12.5px}
+.rp{min-width:820px}
+body.dark .per select{background:#13161B;color:#EAECEF;border-color:#323846;color-scheme:dark}
+body.dark .per select.on{background:#241D18;color:var(--or2)}
+@media print{#vbar .bt,#vbar select{display:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -705,7 +714,6 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
  <button class="tb" data-v="v4">Reportes</button>
  <span class="sp"></span>
  <button class="bt" id="dm" title="Modo nocturno">🌙</button>
-  <button class="bt" id="xm" title="Nieve y decoración navideña">❄️</button>
  <button class="bt" id="cfgAuth" title="Cambiar usuario y contraseña">⚙️</button>
  <button class="bt" id="lockBtn" title="Bloquear acceso">🔒</button>
  <button class="bt" id="mu" title="Sonido">🔊</button>
@@ -719,7 +727,16 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 </nav>
 <div class="wrap">
  <section class="sec on" id="v1">
-  <div class="per">
+   <div class="per" id="vbar">
+  <b>Vista</b>
+  <button class="bt pr" id="vAct" title="Lo que está abierto ahora">Actual</button>
+  <select id="vRep" title="Ver un reporte ya cerrado"></select>
+  <button class="bt" id="vActs" hidden>Ver actividades</button>
+  <span class="vinfo" id="vInfo"></span>
+  <span class="sp"></span>
+  <button class="bt pr" id="vClose" title="Guarda el periodo en Reportes">Cerrar periodo</button>
+</div>
+  <div class="per" hidden>
    <b>Periodo del reporte</b>
    <label>Desde <input type="date" id="d1"></label>
    <label>Hasta <input type="date" id="d2"></label>
@@ -738,6 +755,7 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
    <input type="search" id="q" placeholder="Buscar en el registro">
    <select id="fe"></select>
    <small id="cn2"></small>
+    <button class="bt pr" id="rfx" hidden></button>
   </div>
   <div class="tw"><table class="r">
    <thead><tr><th>Folio</th><th>Fecha</th><th>Hora</th><th>Tipo de acción</th><th>Ubicación / Área</th><th>ID cámara / equipo</th><th>Falla / necesidad detectada</th><th>Acción realizada</th><th>Técnico</th><th>Justificación</th><th>Prioridad</th><th>Estatus</th><th>Observaciones</th><th>Boceto</th><th></th></tr></thead>
@@ -749,7 +767,7 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
   <div class="card how"><h3>Cómo usar el registro</h3><ol>
    <li>En Registro, pulsa «+ Nueva actividad» y llena los campos. No hay límite de actividades.</li>
    <li>El estatus se cambia directo en la tabla; el reporte de Estatus se recalcula al instante.</li>
-   <li>En Estatus elige Desde y Hasta para sacar el reporte de una semana o de un periodo.</li>
+   <li>En Estatus, «Actual» muestra lo que está abierto. Al terminar tu semana pulsa «Cerrar periodo»: queda guardado en Reportes y las pendientes pasan al siguiente periodo.</li>
    <li>Imprimir / PDF imprime la pestaña que tengas abierta (Estatus o Registro).</li>
    <li>Los datos se sincronizan automáticamente en la nube en tiempo real para que puedas verlos y editarlos desde cualquier computadora o celular.</li>
   </ol></div>
@@ -1111,7 +1129,7 @@ document.addEventListener("mouseover",e=>{const c=e.target.closest(".cut");
  tip.style.left=Math.min(Math.max(10,r.left),innerWidth-w-10)+"px";tip.style.top=y+"px"});
 addEventListener("scroll",tipHide,true);
 function dash(){
- const L=A.filter(a=>(!P.d1||a.fecha>=P.d1)&&(!P.d2||a.fecha<=P.d2)),t=L.length,
+ const L=scope(),t=L.length,
  n=(k,v)=>L.filter(a=>a[k]===v).length,p=x=>t?Math.round(x*100/t):0,
  conc=n("estatus","Concluido"),pend=n("estatus","Pendiente")+n("estatus","En proceso")+n("estatus","Escalado"),
  alta=L.filter(a=>a.prioridad==="Alta"&&a.estatus!=="Concluido").length,
@@ -1119,7 +1137,7 @@ function dash(){
  rt=TIPOS.map(x=>[x[0],n("tipo",x[0])]),
  re=["Concluido","En proceso","Pendiente","Escalado"].map(x=>[x,n("estatus",x)]),
  rp=PRI.map(x=>[x[0],n("prioridad",x[0])]).concat([["Sin asignar",L.filter(a=>!a.prioridad).length]]),
- per=P.d1||P.d2?(P.d1?ld(P.d1):"…")+" – "+(P.d2?ld(P.d2):"…"):"todas las fechas";
+ per=viewLabel();
  $("#sub").textContent=`Central de Alertas y Monitoreo   |   Periodo: ${per}   |   Actividades en el registro: ${A.length}`;
  const kp=[["Actividades registradas",t,"Total del periodo"],["Actividades concluidas",conc,"Cerradas y validadas"],["Avance de cierre",p(conc)+"%","Concluidas ÷ registradas"],
  ["Pendientes por atender",pend,"Pendiente + En proceso + Escalado"],["Prioridad alta abiertas",alta,"Requieren atención inmediata",alta?"red":""],["Fallas correctivas",p(corr)+"%","% del total que fueron fallas"]];
@@ -1132,7 +1150,7 @@ function dash(){
 /* ---- registro ---- */
 function reg(){
  const q=$("#q").value.toLowerCase(),fe=$("#fe").value,
- L=A.filter(a=>(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
+L=A.filter(a=>(!RF||RF.has(a.folio))&&(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
  $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}">${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" alt="Boceto">`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
 $("#cn2").textContent=L.length+" de "+A.length+" actividades"; cut();
 }
@@ -1392,31 +1410,82 @@ function initCloud(){
 }
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb)cloudPull(false)});
+  /* ---- Periodos: «Actual» y reportes cerrados ---- */
+var VIEW=null,RF=null;
+function rg(a,b){if(!a||!b)return"Sin fechas";const f=d=>{const p=d.split("-");return+p[2]+" "+MES[p[1]-1].slice(0,3)};return a===b?f(a)+" "+b.slice(0,4):"Del "+f(a)+" al "+f(b)+" "+b.slice(0,4)}
+function cSets(c){const p=String(c.folios||"").split("|"),l=s=>(s||"").split(",").map(x=>x.trim()).filter(Boolean);return{closed:l(p[0]),open:l(p[1])}}
+function scope(){
+ if(VIEW){const c=C.find(x=>x.id===VIEW);
+  if(c){const s=cSets(c),ids=new Set(s.closed.concat(s.open)),lim=c.d2||"9999-12-31";return A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim)}
+  VIEW=null}
+ const m={};C.forEach(c=>cSets(c).closed.forEach(f=>{const l=c.d2||"9999-12-31";if(!m[f]||l>m[f])m[f]=l}));
+ return A.filter(a=>!(m[a.folio]&&(a.fecha||"")<=m[a.folio]&&a.estatus==="Concluido"));
+}
+function viewLabel(){
+ if(VIEW){const c=C.find(x=>x.id===VIEW);if(c)return c.folio+" · "+rg(c.d1,c.d2)}
+ const ds=scope().map(a=>a.fecha).filter(Boolean).sort();
+ return "Actual"+(ds.length?" · "+rg(ds[0],ds[ds.length-1]):"");
+}
+function syncBar(){
+ const sel=$("#vRep"),cur=VIEW||"",c=cur&&C.find(x=>x.id===cur),
+ n=C.slice().sort((a,b)=>String(b.folio).localeCompare(String(a.folio),undefined,{numeric:true}));
+ sel.innerHTML=`<option value="">Reportes cerrados${C.length?" ("+C.length+")":""}…</option>`+n.map(x=>`<option value="${x.id}">${esc(x.folio)} · ${esc(rg(x.d1,x.d2))}</option>`).join("");
+ sel.value=cur;sel.classList.toggle("on",!!c);
+ $("#vAct").classList.toggle("pr",!c);$("#vActs").hidden=!c;$("#vClose").hidden=!!c;
+ $("#vInfo").textContent=c?`Reporte ${c.folio} · cerrado el ${fmt(c.creado)}`:`${scope().length} actividad(es) en el periodo actual`;
+}
+function rep(){
+ const H=["Reporte","Periodo","Cerrado el","Actividades","Concluidas","Pendientes","Avance",""],
+ s=C.slice().sort((a,b)=>String(a.folio).localeCompare(String(b.folio),undefined,{numeric:true}));
+ $("#rep").innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(s.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${esc(rg(c.d1,c.d2))}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td class="ac"><button class="bt pr" data-est="${c.id}">Ver estatus</button> <button class="bt" data-act="${c.id}">Ver actividades</button> <button class="bt" data-x="${c.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="8" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. Al terminar tu semana ve a Estatus y pulsa «Cerrar periodo».</td></tr>`)+`</tbody>`;
+ $$("#rep tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.l=H[i]));
+ syncBar();
+}
+function setRF(c){RF=c?new Set(cSets(c).closed.concat(cSets(c).open)):null;const b=$("#rfx");b.hidden=!c;if(c)b.textContent="Mostrando "+c.folio+" · quitar filtro ✕";reg()}
+function cerrarPeriodo(){
+ if(VIEW){alert("Para cerrar un periodo vuelve primero a «Actual».");return}
+ const L=scope();
+ if(!L.length){alert("No hay actividades en el periodo actual para cerrar.");return}
+ const done=L.filter(a=>a.estatus==="Concluido"),open=L.filter(a=>a.estatus!=="Concluido"),ds=L.map(a=>a.fecha).filter(Boolean).sort(),d1=ds[0]||"",d2=ds[ds.length-1]||"";
+ if(!confirm("Se cerrará el periodo "+rg(d1,d2)+" con "+L.length+" actividad(es): "+done.length+" concluida(s) y "+open.length+" pendiente(s)."+(open.length?"\n\nLas pendientes seguirán abiertas en «Actual» para el siguiente periodo.":"")+"\n\n¿Continuar?"))return;
+ const obj={id:uid(),folio:"REP-"+String(Math.max(0,...C.map(x=>parseInt(String(x.folio).slice(4))||0))+1).padStart(3,"0"),d1,d2,creado:hoy(),t:L.length,conc:done.length,pend:open.length,folios:done.map(a=>a.folio).join(", ")+(open.length?" | "+open.map(a=>a.folio).join(", "):"")};
+ C.push(obj);saveC();all();snd("ok");cloudUpsertCorte(obj);
+ toast("✅ Periodo cerrado · "+obj.folio);
+}
+$("#vAct").onclick=()=>{VIEW=null;all();snd("pop")};
+$("#vRep").onchange=e=>{VIEW=e.target.value||null;all();snd("pop")};
+$("#vClose").onclick=cerrarPeriodo;
+$("#vActs").onclick=()=>{const c=C.find(x=>x.id===VIEW);if(c){setRF(c);$$(".tb")[1].click()}};
+$("#rfx").onclick=()=>setRF(null);
+$("#rep").onclick=e=>{const d=e.target.dataset;
+ if(d.est){VIEW=d.est;all();$$(".tb")[0].click()}
+ else if(d.act){const c=C.find(x=>x.id===d.act);if(c){setRF(c);$$(".tb")[1].click()}}
+ else if(d.x&&confirm("¿Eliminar este reporte? Sus actividades concluidas volverán a aparecer en «Actual».")){C=C.filter(c=>c.id!==d.x);if(VIEW===d.x)VIEW=null;if(RF)setRF(null);saveC();all();snd("del");cloudDeleteCorte(d.x)}};
+all();
 initCloud();
-  /* ---- Navidad: nieve + luces (solo decoración; no toca datos ni Supabase) ---- */
+
+ /* ---- Navidad: nieve + luces (del 1 de dic al 7 de ene; solo decoración) ---- */
 (()=>{
- const KX="cctvXmas",btn=$("#xm"),body=document.body,
- auto=()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=6)},
- pref=()=>{try{return localStorage.getItem(KX)}catch(e){return null}},
- reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,
- COL=["#FFE066","#7CFC9A","#FFFFFF","#FF6B6B","#8ECBFF"];
- let on=pref()===null?auto():pref()==="1",w,h,fl=[],raf=0;
- const cv=body.appendChild(document.createElement("canvas")),cx=cv.getContext("2d"),xl=$("header").appendChild(document.createElement("div"));
- cv.id="snow";xl.className="xl";
- const lights=()=>{xl.innerHTML="";const n=Math.max(8,Math.floor(innerWidth/42));for(let i=0;i<n;i++){const b=document.createElement("i");b.style.setProperty("--c",COL[i%COL.length]);b.style.setProperty("--d",((i*.37)%2).toFixed(2)+"s");xl.appendChild(b)}},
- size=()=>{const r=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;cv.width=w*r;cv.height=h*r;cx.setTransform(r,0,0,r,0,0);
-  fl=Array.from({length:Math.round(Math.min(110,Math.max(40,w*h/16000)))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2.4+1,s:Math.random()*.8+.5,a:Math.random()*6.28,v:Math.random()*.02+.005,o:Math.random()*.4+.45}))},
- frame=()=>{if(!on)return;cx.clearRect(0,0,w,h);
+ const d=new Date();
+ if(!(d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=7)))return;
+ const body=document.body,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,COL=["#FFE066","#7CFC9A","#FFFFFF","#FF6B6B","#8ECBFF"];
+ body.classList.add("xmas");
+ const xl=$("header").appendChild(document.createElement("div"));xl.className="xl";
+ const lights=()=>{xl.innerHTML="";const n=Math.max(8,Math.floor(innerWidth/42));for(let i=0;i<n;i++){const b=document.createElement("i");b.style.setProperty("--c",COL[i%COL.length]);b.style.setProperty("--d",((i*.37)%2).toFixed(2)+"s");xl.appendChild(b)}};
+ lights();
+ if(reduce){addEventListener("resize",lights);return}
+ const cv=body.appendChild(document.createElement("canvas")),cx=cv.getContext("2d");cv.id="snow";
+ let w,h,fl=[];
+ const size=()=>{const r=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;cv.width=w*r;cv.height=h*r;cx.setTransform(r,0,0,r,0,0);
+  fl=Array.from({length:Math.round(Math.min(110,Math.max(40,w*h/16000)))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2.4+1,s:Math.random()*.8+.5,a:Math.random()*6.28,v:Math.random()*.02+.005,o:Math.random()*.4+.45}))};
+ const frame=()=>{cx.clearRect(0,0,w,h);
   const dark=body.classList.contains("dark")||!$("#gate").classList.contains("off"),rgb=dark?"255,255,255":"140,185,240";
   for(const f of fl){f.a+=f.v;f.x+=Math.sin(f.a)*.5+.15;f.y+=f.s;if(f.y>h+4){f.y=-4;f.x=Math.random()*w}if(f.x>w+4)f.x=-4;else if(f.x<-4)f.x=w+4;
    cx.fillStyle=`rgba(${rgb},${f.o})`;cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}
-  raf=requestAnimationFrame(frame)},
- apply=()=>{body.classList.toggle("xmas",on);btn.style.opacity=on?1:.5;btn.title=on?"Quitar nieve y decoración":"Poner nieve y decoración";
-  cv.style.display=on&&!reduce?"block":"none";xl.style.display=on?"flex":"none";
-  cancelAnimationFrame(raf);if(on&&!reduce){size();frame()}};
- btn.onclick=()=>{on=!on;try{localStorage.setItem(KX,on?"1":"0")}catch(e){}apply()};
- let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{lights();if(on&&!reduce)size()},200)});
- lights();apply();
+  requestAnimationFrame(frame)};
+ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{lights();size()},200)});
+ size();frame();
+})();
 })();
 </script>
 </body>
