@@ -591,6 +591,19 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
  .r img{width:56px!important;height:40px!important}
  .r select{border:0!important;background:none!important;appearance:none;-webkit-appearance:none;font-weight:700}
 }
+  /* ===== NAVIDAD (solo decoración) ===== */
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:111;pointer-events:none}
+.xl{position:absolute;left:0;right:0;top:0;height:34px;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none;z-index:1}
+.xl::before{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:rgba(25,25,25,.55)}
+.xl i{position:relative;display:block;width:11px;height:16px;margin-top:6px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--c);box-shadow:0 0 12px 2px var(--c);animation:twk 1.8s ease-in-out infinite;animation-delay:var(--d)}
+.xl i::before{content:"";position:absolute;left:50%;top:-5px;width:5px;height:6px;margin-left:-2.5px;background:#222;border-radius:1px}
+.xl i:nth-child(even){margin-top:12px}
+@keyframes twk{0%,100%{opacity:1;filter:brightness(1.25)}50%{opacity:.4;filter:brightness(.7)}}
+.xmas header{padding-top:36px}
+.xmas header::before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:10px;background:radial-gradient(circle at 10px 0,#fff 9px,transparent 10px) 0 0/20px 10px repeat-x;opacity:.92;pointer-events:none;z-index:1}
+.xmas header h1::before{content:"🎄";margin-right:10px}
+.xmas .ft-c::after{content:" · Felices fiestas 🎁"}
+@media print{#snow,.xl{display:none!important}.xmas header::before{display:none}.xmas header h1::before,.xmas .ft-c::after{content:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
