@@ -237,7 +237,7 @@ table{border-collapse:collapse}
   box-shadow:0 2px 8px rgba(0,0,0,.03);
   transition:box-shadow .3s,border-color .3s,background .3s;
 }
-.fl input[type=search]{min-width:240px}
+.fl input[type=search]{min-width:220px}
 .tw{
   overflow-x:auto;background:#fff;border:1px solid var(--ln);border-radius:10px;
   box-shadow:0 6px 24px rgba(0,0,0,.06);
@@ -345,7 +345,7 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 #f input:hover,#f select:hover,#f textarea:hover,#fa input:hover{border-color:#f4a26b}
 #f input:focus,#f select:focus,#f textarea:focus,#fa input:focus{border-color:var(--or);box-shadow:0 0 0 4px rgba(232,89,12,.14);transform:translateY(-1px)}
 #f .w,#fa .w{grid-column:1/-1}
-#pv img{max-height:120px;border-radius:8px;margin-right:10px;vertical-align:middle;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+#pv img,#pv2 img{max-height:120px;border-radius:8px;margin-right:10px;vertical-align:middle;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .ac2{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .cld-info{background:#FFF7F0;border:1px solid #f4a26b;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:var(--ch)}
 #cldToast{position:fixed;right:18px;bottom:18px;z-index:130;background:#1B1E23;color:#fff;border:1px solid var(--or);border-radius:10px;padding:10px 14px;font:700 12.5px Arial;box-shadow:0 12px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .25s,transform .25s var(--ease)}
@@ -736,18 +736,6 @@ body.dark .per select.on{background:#241D18;color:var(--or2)}
   <span class="sp"></span>
   <button class="bt pr" id="vClose" title="Guarda el periodo en Reportes">Cerrar periodo</button>
 </div>
-<div class="fl">
-   <input type="search" id="q" placeholder="Buscar en el registro">
-   <select id="fe"></select>
-   <label>Desde <input type="date" id="d1"></label>
-   <label>Hasta <input type="date" id="d2"></label>
-   <button class="bt" id="d0">Todas</button>
-   <small id="cn2"></small>
-   <span class="vinfo" id="rRng"></span>
-   <button class="bt pr" id="rfx" hidden></button>
-   <span class="sp"></span>
-   <button class="bt pr" id="vClose2" title="Guarda el periodo en Reportes">Cerrar periodo</button>
-  </div>
   <div class="kpis" id="kpis"></div>
   <div class="g3" id="tabs3"></div>
   <div class="g3" id="charts"></div>
@@ -758,11 +746,14 @@ body.dark .per select.on{background:#241D18;color:var(--or2)}
   <div class="fl">
    <input type="search" id="q" placeholder="Buscar en el registro">
    <select id="fe"></select>
+   <label>Desde <input type="date" id="d1"></label>
+   <label>Hasta <input type="date" id="d2"></label>
+   <button class="bt" id="d0">Todas</button>
    <small id="cn2"></small>
-    <span class="vinfo" id="rRng"></span>
-<button class="bt pr" id="rfx" hidden></button>
-<span class="sp"></span>
-<button class="bt pr" id="vClose2" title="Guarda el periodo en Reportes">Cerrar periodo</button>
+   <span class="vinfo" id="rRng"></span>
+   <button class="bt pr" id="rfx" hidden></button>
+   <span class="sp"></span>
+   <button class="bt pr" id="vClose2" title="Guarda el periodo en Reportes">Cerrar periodo</button>
   </div>
   <div class="tw"><table class="r">
    <thead><tr><th>Folio</th><th>Fecha</th><th>Hora</th><th>Tipo de acción</th><th>Ubicación / Área</th><th>ID cámara / equipo</th><th>Falla / necesidad detectada</th><th>Acción realizada</th><th>Técnico</th><th>Justificación</th><th>Prioridad</th><th>Estatus</th><th>Observaciones</th><th>Antes / Después</th><th></th></tr></thead>
@@ -1091,7 +1082,7 @@ function gToast(type,title,msg,dur=3800){
 })();
 
 /* ---- datos de ejemplo (tus actividades de la prueba); se cargan solo la primera vez ---- */
-const mk=(folio,fecha,tipo,ubicacion,equipo,falla,accion,justificacion,prioridad,estatus,obs)=>({id:uid(),folio,fecha,hora:"08:00",tipo,ubicacion,equipo,falla,accion,tecnico:"Cesar y Cristian",justificacion,prioridad,estatus,obs,boceto:""});
+const mk=(folio,fecha,tipo,ubicacion,equipo,falla,accion,justificacion,prioridad,estatus,obs)=>({id:uid(),folio,fecha,hora:"08:00",tipo,ubicacion,equipo,falla,accion,tecnico:"Cesar y Cristian",justificacion,prioridad,estatus,obs,boceto:"",foto2:""});
 const seed=()=>[
 mk("ACT-001","2026-11-30","Implementación","Vialidad OXXO – Caseta 5","Por definir","Falla de conexión","Continuación de canalización.","Uso de escalera","Media","En proceso","1.- Canalización de 2 cámaras: 1 parte trasera del OXXO y 1 al interior del antiguo cajero.\n2.- Canalización de 20 metros, por pared trasera de sindicato y techumbre de call center para rematar en site de C5.\n3.- Se está reutilizando tubería que se encontraba en sitio de diversos calibres."),
 mk("ACT-002","2026-12-01","Implementación","Vialidad OXXO – Caseta 5","Por definir","Falla de conexión","Continuación de canalización.","Uso de escalera","Baja","En proceso","Continúan los trabajos de canalización e instalación de tubería, siguiendo la ruta establecida hacia la oficina de Reclutamiento."),
@@ -1157,9 +1148,9 @@ function dash(){
 /* ---- registro ---- */
 function reg(){
  const q=$("#q").value.toLowerCase(),fe=$("#fe").value,
-L=A.filter(a=>(!RF||RF.has(a.folio))&&(!P.d1||(a.fecha||"")>=P.d1)&&(!P.d2||(a.fecha||"")<=P.d2)&&(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
+ L=A.filter(a=>(!RF||RF.has(a.folio))&&(!P.d1||(a.fecha||"")>=P.d1)&&(!P.d2||(a.fecha||"")<=P.d2)&&(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
  $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}">${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto||a.foto2?`<div style="display:flex;gap:6px;flex-wrap:wrap">${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" data-k="boceto" title="Antes" alt="Antes">`:""}${a.foto2?`<img src="${a.foto2}" data-i="${a.id}" data-k="foto2" title="Después" alt="Después">`:""}</div>`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
-$("#cn2").textContent=L.length+" de "+A.length+" actividades";const ds=L.map(a=>a.fecha).filter(Boolean).sort();$("#rRng").textContent=ds.length?"📅 "+rg(ds[0],ds[ds.length-1]):"";cut();
+ $("#cn2").textContent=L.length+" de "+A.length+" actividades";const ds=L.map(a=>a.fecha).filter(Boolean).sort();$("#rRng").textContent=ds.length?"📅 "+rg(ds[0],ds[ds.length-1]):"";cut();
 }
 const all=()=>{dash();reg();rep()};
 
@@ -1227,19 +1218,7 @@ $("#xx").onclick=()=>{if(confirm("¿Borrar TODAS las actividades? Exporta un res
 $("#cat").innerHTML=[["Tipo de acción","Definición",TIPOS],["Estatus","Criterio",EST],["Prioridad","Criterio",PRI]].map(c=>`<table class="cat"><tr><th>${c[0]}</th><th>${c[1]}</th></tr>${c[2].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`).join("");
 /* ---- reportes (cortes) ---- */
 let C=[];try{C=JSON.parse(localStorage.getItem("registroCCTV.cortes"))||[]}catch(e){}
-const saveC=()=>{try{localStorage.setItem("registroCCTV.cortes",JSON.stringify(C))}catch(e){}},
-RH=["Reporte","Periodo","Registrado","Actividades","Concluidas","Pendientes","Avance","Folios incluidos",""];
-function rep(){$("#rep").innerHTML=`<thead><tr>${RH.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(C.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${c.d1?fmt(c.d1):"…"} – ${c.d2?fmt(c.d2):"…"}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td>${esc(c.folios)}</td><td class="ac"><button class="bt" data-ver="${c.id}">Ver periodo</button> <button class="bt" data-x="${c.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="9" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. En Estatus elige el periodo y pulsa «Registrar corte».</td></tr>`)+`</tbody>`;
- $$("#rep tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.l=RH[i]))}
-$("#rc").onclick=()=>{const L=A.filter(a=>(!P.d1||a.fecha>=P.d1)&&(!P.d2||a.fecha<=P.d2));
- if(!L.length){alert("No hay actividades en el periodo seleccionado.");return}
- if(!confirm("Se registrará un reporte con las "+L.length+" actividades del periodo, en un solo registro. ¿Continuar?"))return;
- const c=L.filter(a=>a.estatus==="Concluido").length,
- obj={id:uid(),folio:"REP-"+String(Math.max(0,...C.map(x=>+x.folio.slice(4)))+1).padStart(3,"0"),d1:P.d1,d2:P.d2,creado:hoy(),t:L.length,conc:c,pend:L.length-c,folios:L.map(a=>a.folio).join(", ")};
- C.push(obj);saveC();rep();snd("ok");$$(".tb")[3].click();cloudUpsertCorte(obj)};
-$("#rep").onclick=e=>{const d=e.target.dataset;
- if(d.ver){const c=C.find(x=>x.id===d.ver);$("#d1").value=c.d1;$("#d2").value=c.d2;setP();$$(".tb")[0].click();snd("tab")}
- else if(d.x&&confirm("¿Eliminar este reporte?")){C=C.filter(c=>c.id!==d.x);saveC();rep();snd("del");cloudDeleteCorte(d.x)}};
+const saveC=()=>{try{localStorage.setItem("registroCCTV.cortes",JSON.stringify(C))}catch(e){}};
 
 /* ---- cambiar usuario/contraseña en la nube (⚙️), bloquear (🔒) y modo nocturno (🌙) ---- */
 $("#dm").onclick=()=>{DARK=!DARK;localStorage.setItem(KDARK,DARK?"1":"0");applyDark();snd("pop")};
@@ -1289,7 +1268,6 @@ $("#f").addEventListener("input",()=>{if(Date.now()-lt>45){lt=Date.now();snd("ke
 $("#charts").addEventListener("mouseover",e=>{const s=e.target.closest(".sg"),v=$("#charts .dv"),l=$("#charts .dl");if(!v)return;if(s){v.textContent=s.dataset.v;l.textContent=s.dataset.n}else{v.textContent=v.dataset.t;l.textContent="actividades"}});
 $("#mu").textContent=MU?"🔇":"🔊";
 $("#mu").onclick=()=>{MU=!MU;localStorage.setItem("cctvMute",MU?"1":"0");$("#mu").textContent=MU?"🔇":"🔊";if(MU&&"speechSynthesis"in window)speechSynthesis.cancel();if(!MU){UN=1;snd("pop")}};
-all();
 const setYr=()=>{$("#yr").textContent=new Date().getFullYear()};setYr();setInterval(setYr,6e4);
 $("#lg3").src=$("header .lg").src;
 $("#ftx").onclick=()=>$("#xj").onclick();
@@ -1330,7 +1308,6 @@ async function cloudPull(notify){
   if(r3.error)throw r3.error;
 
   const cfg=r3.data;
-  /* Primera conexión: si la nube está vacía y nunca se inicializó, sube los datos actuales automáticamente */
   if(!cfg&&(!r1.data||!r1.data.length)){
    const cur=getAuth();
    selfOp=Date.now();
@@ -1424,7 +1401,8 @@ function initCloud(){
 }
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb)cloudPull(false)});
-  /* ---- Periodos: «Actual» y reportes cerrados ---- */
+
+/* ---- Periodos: «Actual» y reportes cerrados ---- */
 var VIEW=null,RF=null;
 function rg(a,b){if(!a||!b)return"Sin fechas";const f=d=>{const p=d.split("-");return+p[2]+" "+MES[p[1]-1].slice(0,3)};return a===b?f(a)+" "+b.slice(0,4):"Del "+f(a)+" al "+f(b)+" "+b.slice(0,4)}
 function cSets(c){const p=String(c.folios||"").split("|"),l=s=>(s||"").split(",").map(x=>x.trim()).filter(Boolean);return{closed:l(p[0]),open:l(p[1])}}
@@ -1461,7 +1439,7 @@ function cerrarPeriodo(){
  if(VIEW){alert("Para cerrar un periodo vuelve primero a «Actual».");return}
  const L=scope();
  if(!L.length){alert("No hay actividades en el periodo actual para cerrar.");return}
- const done=L.filter(a=>a.estatus==="Concluido"),open=L.filter(a=>a.estatus!=="Concluido"),ds=L.map(a=>a.fecha).filter(Boolean).sort(),d1=ds[0]||"",d2=ds[ds.length-1]||"";
+ const done=L.filter(a=>a.estatus==="Concluido"),open=L.filter(a=>a.estatus!=="Concluido"),ds=L.map(a=>a.fecha).filter(Boolean).sort(),d1=P.d1||ds[0]||"",d2=P.d2||ds[ds.length-1]||"";
  if(!confirm("Se cerrará el periodo "+rg(d1,d2)+" con "+L.length+" actividad(es): "+done.length+" concluida(s) y "+open.length+" pendiente(s)."+(open.length?"\n\nLas pendientes seguirán abiertas en «Actual» para el siguiente periodo.":"")+"\n\n¿Continuar?"))return;
  const obj={id:uid(),folio:"REP-"+String(Math.max(0,...C.map(x=>parseInt(String(x.folio).slice(4))||0))+1).padStart(3,"0"),d1,d2,creado:hoy(),t:L.length,conc:done.length,pend:open.length,folios:done.map(a=>a.folio).join(", ")+(open.length?" | "+open.map(a=>a.folio).join(", "):"")};
  C.push(obj);saveC();all();snd("ok");cloudUpsertCorte(obj);
