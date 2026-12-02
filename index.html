@@ -736,13 +736,17 @@ body.dark .per select.on{background:#241D18;color:var(--or2)}
   <span class="sp"></span>
   <button class="bt pr" id="vClose" title="Guarda el periodo en Reportes">Cerrar periodo</button>
 </div>
-  <div class="per" hidden>
-   <b>Periodo del reporte</b>
+<div class="fl">
+   <input type="search" id="q" placeholder="Buscar en el registro">
+   <select id="fe"></select>
    <label>Desde <input type="date" id="d1"></label>
    <label>Hasta <input type="date" id="d2"></label>
-   <button class="bt" id="d0">Todas las fechas</button>
-   <button class="bt pr" id="rc" title="Junta las actividades del periodo en un solo reporte">Registrar corte</button>
-   <small>Con las fechas vacías se cuentan todas las actividades.</small>
+   <button class="bt" id="d0">Todas</button>
+   <small id="cn2"></small>
+   <span class="vinfo" id="rRng"></span>
+   <button class="bt pr" id="rfx" hidden></button>
+   <span class="sp"></span>
+   <button class="bt pr" id="vClose2" title="Guarda el periodo en Reportes">Cerrar periodo</button>
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="g3" id="tabs3"></div>
@@ -761,7 +765,7 @@ body.dark .per select.on{background:#241D18;color:var(--or2)}
 <button class="bt pr" id="vClose2" title="Guarda el periodo en Reportes">Cerrar periodo</button>
   </div>
   <div class="tw"><table class="r">
-   <thead><tr><th>Folio</th><th>Fecha</th><th>Hora</th><th>Tipo de acción</th><th>Ubicación / Área</th><th>ID cámara / equipo</th><th>Falla / necesidad detectada</th><th>Acción realizada</th><th>Técnico</th><th>Justificación</th><th>Prioridad</th><th>Estatus</th><th>Observaciones</th><th>Boceto</th><th></th></tr></thead>
+   <thead><tr><th>Folio</th><th>Fecha</th><th>Hora</th><th>Tipo de acción</th><th>Ubicación / Área</th><th>ID cámara / equipo</th><th>Falla / necesidad detectada</th><th>Acción realizada</th><th>Técnico</th><th>Justificación</th><th>Prioridad</th><th>Estatus</th><th>Observaciones</th><th>Antes / Después</th><th></th></tr></thead>
    <tbody id="rb"></tbody>
   </table></div>
  </section>
@@ -1096,7 +1100,7 @@ mk("ACT-004","2026-12-03","Correctivo","Pasillo inferior 23, SFOR.","192.168.16.
 mk("ACT-005","2026-12-04","Correctivo","Pasillo 1N inferior, RIMP","192.168.15.76","Falla de visión","Validación de equipo CCTV.","","Baja","Pendiente","Se requiere avanzar al equipo utilizando torre alta para validar."),
 mk("ACT-006","2026-12-07","Correctivo","Pasillo C1 superior, RIMP","192.168.15.61","Falla de visión","Validación de equipo CCTV.","","Baja","Pendiente","Se requiere avanzar al equipo, utilizando torre alta para validar.")];
 
-let A=null,P={d1:"",d2:""},eid=null,img="";
+let A=null,P={d1:"",d2:""},eid=null,img="",img2="";
 try{A=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 try{P=Object.assign(P,JSON.parse(localStorage.getItem(KP)))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){alert("No se pudo guardar: el almacenamiento del navegador está lleno. Exporta un respaldo JSON y quita imágenes pesadas.")}};
@@ -1153,8 +1157,8 @@ function dash(){
 /* ---- registro ---- */
 function reg(){
  const q=$("#q").value.toLowerCase(),fe=$("#fe").value,
-L=A.filter(a=>(!RF||RF.has(a.folio))&&(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
- $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}">${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" alt="Boceto">`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
+L=A.filter(a=>(!RF||RF.has(a.folio))&&(!P.d1||(a.fecha||"")>=P.d1)&&(!P.d2||(a.fecha||"")<=P.d2)&&(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||"").toLowerCase().includes(q)))).sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true})||(x.fecha||"").localeCompare(y.fecha||""));
+ $("#rb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.hora)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.falla)}</td><td>${esc(a.accion)}</td><td>${esc(a.tecnico)}</td><td>${esc(a.justificacion)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]}">${esc(a.prioridad)}</span>`:""}</td><td><select data-s="${a.id}" style="color:${EC[a.estatus]}">${EST.map(x=>`<option${x[0]===a.estatus?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(a.obs)}</td><td>${a.boceto||a.foto2?`<div style="display:flex;gap:6px;flex-wrap:wrap">${a.boceto?`<img src="${a.boceto}" data-i="${a.id}" data-k="boceto" title="Antes" alt="Antes">`:""}${a.foto2?`<img src="${a.foto2}" data-i="${a.id}" data-k="foto2" title="Después" alt="Después">`:""}</div>`:""}</td><td class="ac"><button class="bt" data-e="${a.id}">Editar</button> <button class="bt" data-d="${a.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay actividades. Pulsa «+ Nueva actividad» para registrar la primera.</td></tr>`;
 $("#cn2").textContent=L.length+" de "+A.length+" actividades";const ds=L.map(a=>a.fecha).filter(Boolean).sort();$("#rRng").textContent=ds.length?"📅 "+rg(ds[0],ds[ds.length-1]):"";cut();
 }
 const all=()=>{dash();reg();rep()};
@@ -1162,18 +1166,25 @@ const all=()=>{dash();reg();rep()};
 /* ---- formulario ---- */
 $("#f").innerHTML=`<h2 id="ft"></h2>`+F.map(([k,l,t,o])=>{const rq=["folio","fecha","tipo","estatus"].includes(k)?" required":"";
  return `<label${t==="area"?' class="w"':""}>${l}`+(t==="sel"?`<select name="${k}"${rq}>${k==="prioridad"?'<option value="">— Sin asignar —</option>':""}${o.map(x=>`<option>${x[0]}</option>`).join("")}</select>`:t==="area"?`<textarea name="${k}" rows="4"></textarea>`:`<input name="${k}" type="${t}"${rq}>`)+`</label>`}).join("")+
- `<label class="w">Boceto (foto o croquis del área)<input type="file" id="fi" accept="image/*"></label><div class="w" id="pv"></div><div class="w ac2"><button type="button" class="bt" id="cn">Cancelar</button><button class="bt pr">Guardar actividad</button></div>`;
-const pv=()=>{$("#pv").innerHTML=img?`<img src="${img}" alt="Vista previa"><button type="button" class="bt" id="qi">Quitar imagen</button>`:""};
-function openF(id){eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.length-1]||{},f=$("#f"),
+ `<label>Foto Antes / Boceto<input type="file" id="fi" accept="image/*"></label><label>Foto Después (al concluir)<input type="file" id="fi2" accept="image/*"></label><div id="pv"></div><div id="pv2"></div><div class="w ac2"><button type="button" class="bt" id="cn">Cancelar</button><button class="bt pr">Guardar actividad</button></div>`;
+const pv=()=>{
+ $("#pv").innerHTML=img?`<img src="${img}" alt="Antes"><button type="button" class="bt" id="qi">Quitar Antes</button>`:"";
+ $("#pv2").innerHTML=img2?`<img src="${img2}" alt="Después"><button type="button" class="bt" id="qi2">Quitar Después</button>`:"";
+};
+function openF(id,f2){eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.length-1]||{},f=$("#f"),
  d=a||{folio:nf(),fecha:hoy(),hora:"08:00",tipo:TIPOS[0][0],estatus:"Pendiente",tecnico:last.tecnico||"",prioridad:""};
  $("#ft").textContent=a?"Editar actividad":"Nueva actividad";
  K.forEach(k=>f.elements[k].value=d[k]||"");if(!f.elements.obs.value.trim())f.elements.obs.value="1.- ";
- img=a&&a.boceto||"";pv();$("#fi").value="";$("#dlg").showModal();snd("open")}
-$("#fi").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileReader();
- r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);img=c.toDataURL("image/jpeg",.75);pv();snd("img")};i.src=r.result};r.readAsDataURL(fl)};
+ img=a&&a.boceto||"";img2=a&&a.foto2||"";pv();$("#fi").value="";$("#fi2").value="";$("#dlg").showModal();snd("open");
+ if(f2)setTimeout(()=>$("#fi2").focus(),120)}
+const loadImg=(inp,cb)=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();
+ r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.75));pv();snd("img")};i.src=r.result};r.readAsDataURL(fl)};
+$("#fi").onchange=e=>loadImg(e.target,v=>{img=v});
+$("#fi2").onchange=e=>loadImg(e.target,v=>{img2=v});
 $("#pv").onclick=e=>{if(e.target.id==="qi"){img="";pv();$("#fi").value=""}};
+$("#pv2").onclick=e=>{if(e.target.id==="qi2"){img2="";pv();$("#fi2").value=""}};
 $("#cn").onclick=()=>$("#dlg").close();
-$("#f").onsubmit=e=>{e.preventDefault();const f=e.target,o={};K.forEach(k=>o[k]=f.elements[k].value.trim());o.obs=o.obs.split("\n").filter(l=>!/^\d+\.-\s*$/.test(l.trim())).join("\n").trim();o.boceto=img;
+$("#f").onsubmit=e=>{e.preventDefault();const f=e.target,o={};K.forEach(k=>o[k]=f.elements[k].value.trim());o.obs=o.obs.split("\n").filter(l=>!/^\d+\.-\s*$/.test(l.trim())).join("\n").trim();o.boceto=img;o.foto2=img2;
  if(A.some(a=>a.folio===o.folio&&a.id!==eid)&&!confirm("Ya existe una actividad con ese folio. ¿Guardar de todos modos?"))return;
  let item;
  if(eid){item=A.find(a=>a.id===eid);Object.assign(item,o)}else{item=Object.assign({id:uid()},o);A.push(item)}
@@ -1185,8 +1196,8 @@ $("#nw").onclick=()=>openF();
 $("#rb").onclick=e=>{const d=e.target.dataset;
  if(d.e)openF(d.e);
  else if(d.d){if(confirm("¿Eliminar esta actividad?")){A=A.filter(a=>a.id!==d.d);save();all();snd("del");cloudDeleteAct(d.d)}}
- else if(d.i){$("#li").src=A.find(a=>a.id===d.i).boceto;$("#lb").classList.remove("max");$("#lb").showModal();snd("img")}};
-$("#rb").onchange=e=>{const id=e.target.dataset.s;if(id){const v=e.target.value,item=A.find(a=>a.id===id);item.estatus=v;save();all();snd(v==="Concluido"?"done":"pop");cloudUpsertAct(item)}};
+ else if(d.i){const a=A.find(x=>x.id===d.i);$("#li").src=a[d.k||"boceto"];$("#lb").classList.remove("max");$("#lb").showModal();snd("img")}};
+$("#rb").onchange=e=>{const id=e.target.dataset.s;if(id){const v=e.target.value,item=A.find(a=>a.id===id);item.estatus=v;save();all();snd(v==="Concluido"?"done":"pop");cloudUpsertAct(item);if(v==="Concluido"&&!item.foto2&&confirm("Actividad marcada como Concluida.\n\n¿Deseas agregar la foto final (Después)?"))openF(id,1)}};
 const lbOut=()=>{$("#lb").classList.remove("max");if(document.fullscreenElement){const p=document.exitFullscreen();if(p&&p.catch)p.catch(()=>{})}};
 $("#lb").onclick=e=>{if(e.target===$("#lb"))$("#lb").close()};
 $("#lbx").onclick=()=>$("#lb").close();
@@ -1197,7 +1208,7 @@ document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement
 $("#q").oninput=()=>{reg();if(Date.now()-lt>45){lt=Date.now();snd("key")}};
 $("#fe").onchange=()=>{reg();snd("pop")};
 $("#fe").innerHTML=`<option value="">Todos los estatus</option>`+EST.map(x=>`<option>${x[0]}</option>`).join("");
-const setP=()=>{P.d1=$("#d1").value;P.d2=$("#d2").value;try{localStorage.setItem(KP,JSON.stringify(P))}catch(e){}dash()};
+const setP=()=>{P.d1=$("#d1").value;P.d2=$("#d2").value;try{localStorage.setItem(KP,JSON.stringify(P))}catch(e){}all()};
 $("#d1").value=P.d1;$("#d2").value=P.d2;$("#d1").onchange=$("#d2").onchange=()=>{setP();snd("pop")};
 $("#d0").onclick=()=>{$("#d1").value=$("#d2").value="";setP();snd("sweep")};
 $("#pr").onclick=()=>{snd("sweep");print()};
@@ -1297,7 +1308,7 @@ const setCloudUI=(on,msg)=>{
  $("#ftd").classList.toggle("off",!on);
  $("#fts").textContent=msg||(on?"En línea · Tiempo real":"Sin conexión (Modo local)");
 };
-const pickAct=a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";return o};
+const pickAct=a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o};
 const pickCorte=c=>({id:c.id,folio:c.folio||"",d1:c.d1||"",d2:c.d2||"",creado:c.creado||"",t:+c.t||0,conc:+c.conc||0,pend:+c.pend||0,folios:c.folios||""});
 
 async function cloudSaveAuth(obj){
@@ -1336,7 +1347,7 @@ async function cloudPull(notify){
    if(cur.user!==cfg.usr||cur.pass!==cfg.pwd)saveAuth({user:cfg.usr,pass:cfg.pwd});
   }
   if(r1.data){
-   const nextA=r1.data.map(a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";return o});
+   const nextA=r1.data.map(a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o});
    if(JSON.stringify(nextA)!==JSON.stringify(A)&&(nextA.length||(cfg&&cfg.initialized))){A=nextA;save();changed=true}
   }
   if(r2.data){
@@ -1422,10 +1433,11 @@ function scope(){
   if(c){const s=cSets(c),ids=new Set(s.closed.concat(s.open)),lim=c.d2||"9999-12-31";return A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim)}
   VIEW=null}
  const m={};C.forEach(c=>cSets(c).closed.forEach(f=>{const l=c.d2||"9999-12-31";if(!m[f]||l>m[f])m[f]=l}));
- return A.filter(a=>!(m[a.folio]&&(a.fecha||"")<=m[a.folio]&&a.estatus==="Concluido"));
+ return A.filter(a=>!(m[a.folio]&&(a.fecha||"")<=m[a.folio]&&a.estatus==="Concluido")&&(!P.d1||(a.fecha||"")>=P.d1)&&(!P.d2||(a.fecha||"")<=P.d2));
 }
 function viewLabel(){
  if(VIEW){const c=C.find(x=>x.id===VIEW);if(c)return c.folio+" · "+rg(c.d1,c.d2)}
+ if(P.d1||P.d2)return (P.d1&&P.d2)?rg(P.d1,P.d2):(P.d1?"Desde "+fmt(P.d1):"Hasta "+fmt(P.d2));
  const ds=scope().map(a=>a.fecha).filter(Boolean).sort();
  return "Actual"+(ds.length?" · "+rg(ds[0],ds[ds.length-1]):"");
 }
