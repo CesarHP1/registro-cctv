@@ -613,6 +613,25 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 body.dark .per select{background:#13161B;color:#EAECEF;border-color:#323846;color-scheme:dark}
 body.dark .per select.on{background:#241D18;color:var(--or2)}
 @media print{#vbar .bt,#vbar select{display:none!important}}
+ /* ===== ESTILO AETHERIS × LUMEN (Cristal, luz líquida y brillo) ===== */
+@property --border-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes aeSpin{to{--border-angle:360deg}}
+@keyframes aeDrift{to{transform:translate(60px,70px) scale(1.2)}}
+.ambient-blobs{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.blob{position:absolute;width:min(44vw,420px);aspect-ratio:1;border-radius:50%;filter:blur(85px);opacity:.26;animation:aeDrift 18s ease-in-out infinite alternate}
+.b1{background:#E8590C;top:-8%;left:-6%}.b2{background:#F4A26B;bottom:-10%;right:-6%;animation-delay:-7s}
+body.dark .blob{opacity:.22}
+.sub,nav,.wrap,footer{position:relative;z-index:1}
+.per,.fl,.card,.k{background:rgba(255,255,255,.72);backdrop-filter:blur(18px) saturate(1.45);-webkit-backdrop-filter:blur(18px) saturate(1.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 28px -12px rgba(43,47,54,.14)}
+body.dark .per,body.dark .fl,body.dark .card,body.dark .k{background:rgba(27,30,36,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 14px 32px -12px rgba(0,0,0,.55)}
+#avance::before,.k::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;background:conic-gradient(from var(--border-angle),transparent 20%,#E8590C,#F4A26B,#2E9D4F,transparent 80%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:aeSpin 8s linear infinite;pointer-events:none}
+.k::before{opacity:0;transition:opacity .3s}.k:hover::before{opacity:1}
+.cc i,.br i{position:relative;overflow:hidden;box-shadow:0 0 14px rgba(232,89,12,.25)}
+.cc i::after,.br i::after{content:"";position:absolute;inset:2px 15% auto;height:35%;border-radius:99px;background:linear-gradient(rgba(255,255,255,.45),transparent);pointer-events:none}
+.gar{filter:drop-shadow(0 0 8px rgba(46,157,79,.65))}
+.sg{filter:drop-shadow(0 0 5px rgba(0,0,0,.18))}
+.spk{display:block;width:100%;height:34px;margin-top:4px;overflow:visible;opacity:.9}
+@media print{.ambient-blobs,#avance::before,.k::before,.cc i::after,.br i::after{display:none!important}.per,.fl,.card,.k{backdrop-filter:none!important;background:#fff!important}} 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
