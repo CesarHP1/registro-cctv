@@ -1503,7 +1503,7 @@ initCloud();
   if(!document.hidden&&$("#v1").classList.contains("on")){
    tm+=.035;
    $$("#kpis .k-cam").forEach(cam=>{
-    const cv=cam.firstElementChild,w=cam.clientWidth,h=cam.clientHeight;if(!cv||!w||!h)return;
+    const cv=cam.firstElementChild,w=Math.min(600,cam.clientWidth),h=66;if(!cv||!w)return;
     const dpr=Math.min(devicePixelRatio||1,2);
     if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr}
     if(!cam._st)cam._st={pulse:0,nodes:Array.from({length:14},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8}))};
