@@ -1158,16 +1158,16 @@ function dash(){
  rp=PRI.map(x=>[x[0],n("prioridad",x[0])]).concat([["Sin asignar",L.filter(a=>!a.prioridad).length]]),
  per=viewLabel();
  $("#sub").textContent=`Central de Alertas y Monitoreo   |   Periodo: ${per}   |   Actividades en el registro: ${A.length}`;
-const lv=(v,max)=>Math.max(.12,Math.min(1,v/(max||1))),
+const lv=(v,max)=>Math.max(.18,Math.min(1,v/(max||1))),
  kp=[
-  ["Actividades registradas",t,"Total del periodo","","#E8590C",lv(t,Math.max(t,8)),1.1],
-  ["Actividades concluidas",conc,"Cerradas y validadas","","#2E9D4F",conc?lv(conc,t):.08,conc?1.0:.4],
-  ["Avance de cierre",p(conc)+"%","Concluidas ÷ registradas","","#2E9D4F",conc?p(conc)/100:.08,conc?1.2:.4],
-  ["Pendientes por atender",pend,"Pendiente + En proceso + Escalado","","#F2B01E",pend?lv(pend,t):.08,pend?1.4:.4],
-  ["Prioridad alta abiertas",alta,"Requieren atención inmediata",alta?"red":"",alta?"#D64541":"#9AA0AB",alta?Math.min(1,.45+alta*.22):.06,alta?2.3:.35],
-  ["Fallas correctivas",p(corr)+"%","% del total que fueron fallas","","#E8590C",corr?p(corr)/100:.08,1.25]
+  ["Actividades registradas",t,"Total del periodo","",["#FF7A2F","#F4A26B","#FFD166"],lv(t,Math.max(t,8)),1.15,3.2],
+  ["Actividades concluidas",conc,"Cerradas y validadas","",["#2E9D4F","#6FE396","#38BDF8"],conc?lv(conc,t):.2,conc?1.0:.5,2.6],
+  ["Avance de cierre",p(conc)+"%","Concluidas ÷ registradas","",["#5FCE82","#38BDF8","#A78BFA"],conc?p(conc)/100:.2,conc?1.2:.5,3.0],
+  ["Pendientes por atender",pend,"Pendiente + En proceso + Escalado","",["#F2B01E","#FF7A2F","#FDE047"],pend?lv(pend,t):.2,pend?1.45:.5,3.5],
+  ["Prioridad alta abiertas",alta,"Requieren atención inmediata",alta?"red":"",alta?["#FF4D4F","#FF7A2F","#F43F5E"]:["#64748B","#38BDF8","#94A3B8"],alta?Math.min(1,.55+alta*.2):.18,alta?2.35:.45,alta?4.2:2.2],
+  ["Fallas correctivas",p(corr)+"%","% del total que fueron fallas","",["#FF7A2F","#E8590C","#FB7185"],corr?p(corr)/100:.2,1.25,3.4]
  ];
- $("#kpis").innerHTML=kp.map((k,i)=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><canvas class="spkc" data-c="${k[4]}" data-v="${k[5].toFixed(2)}" data-s="${k[6]}" data-p="${i*1.3}"></canvas><div class="kc">${k[2]}</div></div>`).join("");
+ $("#kpis").innerHTML=kp.map((k,i)=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><div class="k-cam"><canvas class="spkc" data-c1="${k[4][0]}" data-c2="${k[4][1]}" data-c3="${k[4][2]}" data-v="${k[5].toFixed(2)}" data-s="${k[6]}" data-f="${k[7]}" data-p="${i*1.4}"></canvas></div><div class="kc">${k[2]}</div></div>`).join("");
  $("#tabs3").innerHTML=tbl("¿Qué tipo de trabajo se hizo?","Tipo de acción",rt)+tbl("¿En qué estado están?","Estatus",re)+tbl("¿Qué tan urgente es?","Prioridad",rp);
  $("#charts").innerHTML=`<div class="card"><h3>Actividades por tipo</h3>${bars(rt)}</div><div class="card"><h3>Estatus de actividades</h3>${donut(re)}</div><div class="card"><h3>Actividades por prioridad</h3>${cols(rp)}</div>`;
  anim();$("#avance").innerHTML=avance(L,conc,t);$("#lect").innerHTML=`<h3>Lectura rápida</h3>`+(t?`<p>• Se registraron ${t} actividad(es); ${conc} concluida(s) (${p(conc)}% de avance).</p><p>• Quedan ${pend} actividad(es) abiertas, de las cuales ${alta} son de prioridad alta.</p><p>• El ${p(corr)}% del trabajo fue correctivo (fallas); ${prev} actividad(es) preventiva(s).</p><p>• ${pend?"Acción: dar cierre a pendientes y actualizar su estatus en la pestaña Registro.":"Sin pendientes: todas las actividades del periodo están concluidas."}</p>`:`<p>No hay actividades en el periodo seleccionado. Agrégalas en la pestaña Registro o cambia las fechas.</p>`);
