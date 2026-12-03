@@ -630,8 +630,9 @@ body.dark .per,body.dark .fl,body.dark .card,body.dark .k{background:rgba(27,30,
 .cc i::after,.br i::after{content:"";position:absolute;inset:2px 15% auto;height:35%;border-radius:99px;background:linear-gradient(rgba(255,255,255,.45),transparent);pointer-events:none}
 .gar{filter:drop-shadow(0 0 8px rgba(46,157,79,.65))}
 .sg{filter:drop-shadow(0 0 5px rgba(0,0,0,.18))}
-.spkc{display:block;width:100%;height:42px;margin-top:2px;pointer-events:none}
-@media print{.spkc{display:none!important}}
+.k-cam{position:relative;height:66px;margin:4px 10px 8px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#1b202c,#0c0e14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 24px rgba(0,0,0,.55);cursor:crosshair}
+.spkc{display:block;width:100%;height:100%;pointer-events:none}
+@media print{.k-cam{display:none!important}}
 @media print{.ambient-blobs,#avance::before,.k::before,.cc i::after,.br i::after{display:none!important}.per,.fl,.card,.k{backdrop-filter:none!important;background:#fff!important}} 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
