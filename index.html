@@ -591,19 +591,6 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
  .r img{width:56px!important;height:40px!important}
  .r select{border:0!important;background:none!important;appearance:none;-webkit-appearance:none;font-weight:700}
 }
-  /* ===== NAVIDAD (solo decoración) ===== */
-#snow{position:fixed;inset:0;width:100%;height:100%;z-index:111;pointer-events:none}
-.xl{position:absolute;left:0;right:0;top:0;height:34px;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none;z-index:1}
-.xl::before{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:rgba(25,25,25,.55)}
-.xl i{position:relative;display:block;width:11px;height:16px;margin-top:6px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--c);box-shadow:0 0 12px 2px var(--c);animation:twk 1.8s ease-in-out infinite;animation-delay:var(--d)}
-.xl i::before{content:"";position:absolute;left:50%;top:-5px;width:5px;height:6px;margin-left:-2.5px;background:#222;border-radius:1px}
-.xl i:nth-child(even){margin-top:12px}
-@keyframes twk{0%,100%{opacity:1;filter:brightness(1.25)}50%{opacity:.4;filter:brightness(.7)}}
-.xmas header{padding-top:36px}
-.xmas header::before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:10px;background:radial-gradient(circle at 10px 0,#fff 9px,transparent 10px) 0 0/20px 10px repeat-x;opacity:.92;pointer-events:none;z-index:1}
-.xmas header h1::before{content:"🎄";margin-right:10px}
-.xmas .ft-c::after{content:" · Felices fiestas 🎁"}
-@media print{#snow,.xl{display:none!important}.xmas header::before{display:none}.xmas header h1::before,.xmas .ft-c::after{content:none}}
   /* ===== BARRA ACTUAL / REPORTES ===== */
 .per select{padding:8px 10px;border:1px solid var(--ln);border-radius:7px;font:inherit;font-weight:700;background:#fff;cursor:pointer;transition:border-color .25s,box-shadow .25s,background .25s}
 .per select:hover{border-color:var(--or)}
@@ -1167,7 +1154,7 @@ const lv=(v,max)=>Math.max(.18,Math.min(1,v/(max||1))),
   ["Prioridad alta abiertas",alta,"Requieren atención inmediata",alta?"red":"",alta?["#FF4D4F","#FF7A2F","#F43F5E"]:["#64748B","#38BDF8","#94A3B8"],alta?Math.min(1,.55+alta*.2):.18,alta?2.35:.45,alta?4.2:2.2],
   ["Fallas correctivas",p(corr)+"%","% del total que fueron fallas","",["#FF7A2F","#E8590C","#FB7185"],corr?p(corr)/100:.2,1.25,3.4]
  ];
- $("#kpis").innerHTML=kp.map((k,i)=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div>$("#kpis").innerHTML=kp.map((k,i)=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><div class="k-cam" style="position:relative;height:66px;margin:4px 10px 8px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#1b202c,#0c0e14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 24px rgba(0,0,0,.55);cursor:crosshair"><canvas class="spkc" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" data-c1="${k[4][0]}" data-c2="${k[4][1]}" data-c3="${k[4][2]}" data-v="${k[5].toFixed(2)}" data-s="${k[6]}" data-f="${k[7]}" data-p="${i*1.4}"></canvas></div><div class="kc">${k[2]}</div></div>`).join(""); data-c1="${k[4][0]}" data-c2="${k[4][1]}" data-c3="${k[4][2]}" data-v="${k[5].toFixed(2)}" data-s="${k[6]}" data-f="${k[7]}" data-p="${i*1.4}"></canvas></div><div class="kc">${k[2]}</div></div>`).join("");
+ $("#kpis").innerHTML=kp.map((k,i)=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><div class="k-cam" style="position:relative;height:66px;margin:4px 10px 8px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#1b202c,#0c0e14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 24px rgba(0,0,0,.55);cursor:crosshair"><canvas class="spkc" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" data-c1="${k[4][0]}" data-c2="${k[4][1]}" data-c3="${k[4][2]}" data-v="${k[5].toFixed(2)}" data-s="${k[6]}" data-f="${k[7]}" data-p="${i*1.4}"></canvas></div><div class="kc">${k[2]}</div></div>`).join("");
  $("#tabs3").innerHTML=tbl("¿Qué tipo de trabajo se hizo?","Tipo de acción",rt)+tbl("¿En qué estado están?","Estatus",re)+tbl("¿Qué tan urgente es?","Prioridad",rp);
  $("#charts").innerHTML=`<div class="card"><h3>Actividades por tipo</h3>${bars(rt)}</div><div class="card"><h3>Estatus de actividades</h3>${donut(re)}</div><div class="card"><h3>Actividades por prioridad</h3>${cols(rp)}</div>`;
  anim();$("#avance").innerHTML=avance(L,conc,t);$("#lect").innerHTML=`<h3>Lectura rápida</h3>`+(t?`<p>• Se registraron ${t} actividad(es); ${conc} concluida(s) (${p(conc)}% de avance).</p><p>• Quedan ${pend} actividad(es) abiertas, de las cuales ${alta} son de prioridad alta.</p><p>• El ${p(corr)}% del trabajo fue correctivo (fallas); ${prev} actividad(es) preventiva(s).</p><p>• ${pend?"Acción: dar cierre a pendientes y actualizar su estatus en la pestaña Registro.":"Sin pendientes: todas las actividades del periodo están concluidas."}</p>`:`<p>No hay actividades en el periodo seleccionado. Agrégalas en la pestaña Registro o cambia las fechas.</p>`);
@@ -1540,29 +1527,6 @@ initCloud();
   }
   requestAnimationFrame(loop);
  })();
-})();
-
- /* ---- Navidad: nieve + luces (del 1 de dic al 7 de ene; solo decoración) ---- */
-(()=>{
- const d=new Date();
- if(!(d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=7)))return;
- const body=document.body,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,COL=["#FFE066","#7CFC9A","#FFFFFF","#FF6B6B","#8ECBFF"];
- body.classList.add("xmas");
- const xl=$("header").appendChild(document.createElement("div"));xl.className="xl";
- const lights=()=>{xl.innerHTML="";const n=Math.max(8,Math.floor(innerWidth/42));for(let i=0;i<n;i++){const b=document.createElement("i");b.style.setProperty("--c",COL[i%COL.length]);b.style.setProperty("--d",((i*.37)%2).toFixed(2)+"s");xl.appendChild(b)}};
- lights();
- if(reduce){addEventListener("resize",lights);return}
- const cv=body.appendChild(document.createElement("canvas")),cx=cv.getContext("2d");cv.id="snow";
- let w,h,fl=[];
- const size=()=>{const r=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;cv.width=w*r;cv.height=h*r;cx.setTransform(r,0,0,r,0,0);
-  fl=Array.from({length:Math.round(Math.min(110,Math.max(40,w*h/16000)))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2.4+1,s:Math.random()*.8+.5,a:Math.random()*6.28,v:Math.random()*.02+.005,o:Math.random()*.4+.45}))};
- const frame=()=>{cx.clearRect(0,0,w,h);
-  const dark=body.classList.contains("dark")||!$("#gate").classList.contains("off"),rgb=dark?"255,255,255":"140,185,240";
-  for(const f of fl){f.a+=f.v;f.x+=Math.sin(f.a)*.5+.15;f.y+=f.s;if(f.y>h+4){f.y=-4;f.x=Math.random()*w}if(f.x>w+4)f.x=-4;else if(f.x<-4)f.x=w+4;
-   cx.fillStyle=`rgba(${rgb},${f.o})`;cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}
-  requestAnimationFrame(frame)};
- let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{lights();size()},200)});
- size();frame();
 })();
 </script>
 </body>
