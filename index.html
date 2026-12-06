@@ -521,7 +521,6 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 @media(max-width:900px){.kpis,.g3{grid-template-columns:repeat(2,1fr)}#f,#fa{grid-template-columns:1fr}}
 @media(max-width:620px){.kpis,.g3{grid-template-columns:1fr}.wrap,nav,header,.sub{padding-left:14px;padding-right:14px}header h1{font-size:19px}.tb{padding:8px 11px}nav .bt{flex:1 1 44%}.kn{font-size:36px}.hud{width:320px;height:320px}.g-lg{height:48px}}
 @media(max-width:760px){.r{min-width:0}.r thead{display:none}.r tbody tr{display:block;border-bottom:8px solid var(--bg);padding:6px 0}.r td{display:grid;grid-template-columns:105px 1fr;gap:8px;border:0;padding:5px 10px;background:none!important}.r td::before{content:attr(data-l);font-weight:700;color:var(--sl)}.r td:empty{display:none}.ob{min-width:0}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.hud{display:none}}
 @page{size:landscape;margin:10mm}
 @media print{
  body,body.dark{background:#fff!important;color:#2B2F36!important}
@@ -1531,7 +1530,6 @@ all();
 initCloud();
  /* ---- Mini-cámaras Aetheris en cada KPI (3 ondas + partículas + cursor) ---- */
 (()=>{
- if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  let tm=0,ptr={el:null,x:0,y:0};
  $("#kpis").addEventListener("pointermove",e=>{
   const cam=e.target.closest(".k-cam");
