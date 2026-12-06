@@ -645,10 +645,19 @@ body.dark .rim__base{stroke:rgba(255,255,255,.09)}
 .light__core{fill:none;stroke:var(--acc,#E8590C);stroke-width:calc(2px + var(--speed,0)*.6px);stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px var(--acc,#E8590C))}
 body.dark .light__core{stroke:#fff}
 .tablist{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);height:100%;width:100%;padding:0 8px}
-#arcBar .tb{position:relative;border:0;background:none!important;border-radius:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sl);font:700 11.5px Arial;cursor:pointer;transform:none!important}
+#arcBar:hover{box-shadow:0 18px 36px -12px rgba(43,47,54,.24),inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px color-mix(in srgb,var(--acc,#E8590C) 32%,transparent)}
+body.dark #arcBar:hover{box-shadow:0 24px 48px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.14),0 0 22px -6px color-mix(in srgb,var(--acc,#E8590C) 30%,transparent)}
+#arcBar .tb{position:relative;border:0;background:none!important;border-radius:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sl);font:700 11.5px Arial;cursor:pointer;transform:none!important;transition:color .25s}
+#arcBar .tb::before{content:"";position:absolute;inset:6px 4px;border-radius:22px;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--acc,#E8590C) 20%,transparent),color-mix(in srgb,var(--acc,#E8590C) 6%,transparent) 70%,transparent);border:1px solid color-mix(in srgb,var(--acc,#E8590C) 38%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--acc,#E8590C) 24%,transparent);opacity:0;transform:scale(.88);transition:opacity .25s var(--ease),transform .25s var(--ease);pointer-events:none}
 #arcBar .tb::after{display:none}
 body.dark #arcBar .tb{color:color-mix(in srgb,#fff calc(45% + var(--g,0)*45%),transparent)}
-#arcBar .tb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 calc(var(--g,0)*8px) var(--acc,#E8590C));transition:color .25s,transform .25s}
+#arcBar .tb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 calc(var(--g,0)*8px) var(--acc,#E8590C));transition:color .25s,transform .25s var(--ease),filter .25s}
+#arcBar .tb span{transition:color .25s,transform .25s var(--ease),text-shadow .25s}
+#arcBar .tb:not(.on):hover::before{opacity:1;transform:scale(1)}
+#arcBar .tb:hover{color:var(--acc,#E8590C)}
+body.dark #arcBar .tb:hover{color:#fff}
+#arcBar .tb:hover svg{color:var(--acc,#E8590C);transform:translateY(-2px) scale(1.16);filter:drop-shadow(0 0 10px var(--acc,#E8590C))}
+#arcBar .tb:hover span{transform:translateY(-1px);text-shadow:0 0 10px color-mix(in srgb,var(--acc,#E8590C) 65%,transparent)}
 #arcBar .tb.on{color:var(--acc,#E8590C)}
 body.dark #arcBar .tb.on{color:#f5f3ff}
 body.dark #arcBar .tb.on svg{color:var(--acc,#E8590C)}
