@@ -659,6 +659,7 @@ body.dark .nav-pill{background:rgba(27,30,36,.8);border-color:#343A46;box-shadow
 .nav-pill .bt+.bt{border-left:1px solid var(--ln)}
 body.dark .nav-pill .bt+.bt{border-color:#2E3440}
 @media(max-width:900px){#arcBar{flex:1 1 100%}}
+#arcMotes{position:absolute;left:-30px;top:-46px;width:calc(100% + 60px);height:calc(100% + 56px);pointer-events:none;z-index:0}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -765,6 +766,9 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
    <rect class="rim__lit" x=".75" y=".75" rx="19.5" ry="19.5"/>
   </svg>
   <div class="ripples" id="ripples"></div>
+  <canvas id="arcMotes" aria-hidden="true"></canvas>
+  <canvas id="arcMotes" aria-hidden="true"></canvas>
+  <canvas id="arcMotes" aria-hidden="true"></canvas>
   <svg class="light" aria-hidden="true">
    <path id="lLumen" class="light__lumen"/><path id="lHalo" class="light__halo"/><path id="lBloom" class="light__bloom"/><path id="lCore" class="light__core"/>
   </svg>
@@ -1325,7 +1329,7 @@ const unlock=()=>{if(UN)return;UN=1;try{au();if(!$("#gate").classList.contains("
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="mu")snd(b.classList.contains("tb")?"tab":"tap")});
 document.addEventListener("mouseover",e=>{
  const t=e.target.closest("button,input,select,.k,.card,tbody tr,.sg,.cc,.br,.per,.cat tr,#lect p,.how li");
- if(t&&t!==lh&&Date.now()-lt>75){
+ if(t&&!t.closest("#arcBar")&&t!==lh&&Date.now()-lt>75){
   lh=t;lt=Date.now();
   if(t.matches(".per"))snd("sweep");
   else if(t.matches("tbody tr"))snd("rowHover");
