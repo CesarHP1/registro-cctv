@@ -412,19 +412,21 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 
 @keyframes gCardIn{from{opacity:0;translate:0 16px;scale:.97}to{opacity:1;translate:0 0;scale:1}}
 .g-card{
-  --dt-c:#E8590C;--dt-g1:rgba(255,255,255,.14);--dt-g2:rgba(255,255,255,.03);--dt-hi:rgba(255,255,255,.55);--dt-lo:rgba(255,255,255,.09);
-  position:relative;overflow:hidden;width:min(410px,94vw);
-  background:linear-gradient(165deg,rgba(36,41,50,.72),rgba(18,21,27,.84));
-  backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
-  border:1px solid rgba(255,255,255,.15);border-top:3px solid var(--dt-c);border-radius:22px;padding:24px;
-  box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.22);
+  --gx:0;--gy:0;--mx:50%;--my:0%;
+  position:relative;overflow:hidden;width:min(400px,94vw);
+  background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.03) 45%,rgba(18,21,27,.65));
+  backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.18);border-top:3px solid #E8590C;border-radius:22px;padding:24px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.06);
   animation:gCardIn .45s var(--ease);
-  transform:perspective(900px) rotateX(calc(var(--py,0)*-4deg)) rotateY(calc(var(--px,0)*5deg));
-  transition:opacity .4s var(--ease),border-color .4s,--dt-c .5s;
+  transform:perspective(900px) rotateX(calc(var(--gy)*-4deg)) rotateY(calc(var(--gx)*5deg));
+  transition:opacity .4s var(--ease),box-shadow .3s;
 }
-.g-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(110% 55% at calc(50% + var(--px,0)*30%) calc(var(--py,0)*8%),color-mix(in srgb,var(--dt-c) 22%,transparent),transparent 68%)}
-.g-card[data-state=ok]{--dt-c:#2E9D4F}
-.g-card[data-state=err]{--dt-c:#D64541}
+.g-card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(240px circle at var(--mx) var(--my),rgba(232,89,12,.22),transparent 70%),
+             radial-gradient(110% 55% at calc(50% + var(--gx)*28%) 0%,rgba(255,122,47,.16),transparent 65%);
+}
 .g-card.off{opacity:0;transform:translateY(10px) scale(.97);pointer-events:none}
 .g-card.shake{animation:gShake .5s ease}
 @keyframes gShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
@@ -437,8 +439,8 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 .g-field{position:relative;margin-bottom:14px}
 .g-field input{
   display:block;width:100%;height:50px;padding:20px 40px 6px;font:14px Arial;color:#fff;
-  background:#14161b;border:1px solid rgba(255,255,255,.14);border-radius:8px;
-  transition:border-color .2s,box-shadow .2s;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;
+  backdrop-filter:blur(8px);transition:border-color .2s,box-shadow .2s,background .2s;
 }
 .g-field input:focus{outline:none;border-color:#E8590C;box-shadow:0 0 0 4px rgba(232,89,12,.15)}
 .g-field input:-webkit-autofill{-webkit-box-shadow:0 0 0 60px #14161b inset;-webkit-text-fill-color:#fff;caret-color:#fff}
@@ -508,54 +510,6 @@ dialog::backdrop{background:rgba(15,18,24,.65);backdrop-filter:blur(4px);animati
 .g-meta>div{padding:10px 12px;border-radius:8px;background:#14161b;border:1px solid rgba(255,255,255,.14)}
 .g-meta dt{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#6E7891;margin-bottom:4px}
 .g-meta dd{margin:0;font:700 13px Arial;color:#F4A26B}
-  .dt-view{position:relative;width:100%;transition:opacity .5s ease,filter .5s ease,translate .65s var(--ease)}
-.dt-view[hidden]{display:none}
-.dt-view.out{opacity:0;filter:blur(8px);translate:0 -18px;pointer-events:none}
-.dt-view.in-start{opacity:0;filter:blur(8px);translate:0 18px}
-.dt-wrap{position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center}
-#gOtp{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;font-size:16px}
-.dt-row{position:relative;flex:none;width:270px;height:94px;display:flex;scale:var(--sc,1);translate:var(--rs,0px) 0;transition:translate .95s cubic-bezier(.3,1.15,.4,1);user-select:none;-webkit-user-select:none;margin:14px 0 22px;--i:0}
-.dt-lumen{position:absolute;left:-26px;top:-18px;width:130px;height:130px;border-radius:50%;pointer-events:none;filter:blur(10px);opacity:.9;background:radial-gradient(circle,color-mix(in srgb,var(--dt-c) 75%,transparent),transparent 68%);transform:translateX(calc(var(--i)*64px));transition:transform .8s cubic-bezier(.2,.9,.2,1)}
-.dt-piece{--amp:6px;--tx:24px;position:relative;z-index:1;flex:none;width:78px;height:94px;margin-left:-14px;translate:var(--tx) 0;rotate:calc((var(--k) - 1.5)*2deg);transition:translate .95s cubic-bezier(.3,1.15,.4,1) var(--td,0s),rotate .95s ease var(--td,0s)}
-.dt-piece:first-child{margin-left:0}
-.dt-piece.docked{--amp:0px;translate:0 0;rotate:0deg}
-.dt-bob{position:absolute;inset:0;display:grid;place-items:center;translate:calc(var(--px,0)*(-7px - var(--k)*2px)) calc(var(--py,0)*-6px);animation:dtFloat calc(3.6s + var(--k)*.5s) ease-in-out calc(var(--k)*-.9s) infinite}
-.dt-glass{position:absolute;inset:0;background:linear-gradient(150deg,var(--dt-g1),var(--dt-g2)),color-mix(in srgb,var(--dt-c) 8%,transparent);backdrop-filter:blur(10px)}
-.dt-core{position:absolute;inset:0;opacity:0;transition:opacity .7s;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--dt-c) 65%,transparent),color-mix(in srgb,var(--dt-c) 18%,transparent) 55%,transparent 82%)}
-.dt-row.full .dt-core,.dt-piece.active .dt-core,.g-card[data-state=ok] .dt-core,.g-card[data-state=err] .dt-core{opacity:1}
-.dt-glass::before{content:"";position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .35s;background:radial-gradient(150px circle at var(--mx,50%) var(--my,0%),rgba(232,89,12,.62),rgba(255,140,40,.22) 45%,transparent 72%)}
-.dt-row.tap .dt-glass::before{animation:dtTap .8s ease-out}
-.dt-row.hot .dt-glass::before{opacity:1}
-.dt-glass::after{content:"";position:absolute;inset:0;opacity:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%) 120% 0/300% 100% no-repeat}
-.dt-bob svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.dt-bob path{fill:none;stroke:url(#dtEg);stroke-width:1.4;transition:filter .3s}
-.dt-piece.active path,.g-card[data-state=ok] .dt-piece path,.g-card[data-state=err] .dt-piece path{stroke:var(--dt-c);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--dt-c) 65%,transparent))}
-.dt-val,.dt-caret{grid-area:1/1;position:relative;z-index:2}
-.dt-val{font:700 28px Arial;color:#fff;font-variant-numeric:tabular-nums}
-.dt-caret{width:2px;height:28px;border-radius:2px;background:var(--dt-c);opacity:0}
-.dt-row.f .active .dt-caret{animation:dtBlink 1s steps(1) infinite}
-.dt-piece.pop{animation:dtLand .6s calc(.45s + var(--d,0s)) ease-in-out}
-.dt-piece.pop .dt-glass{animation:dtFlash .7s calc(.4s + var(--d,0s)) ease-out}
-.dt-piece.pop .dt-val{animation:dtValIn .5s calc(.28s + var(--d,0s)) both}
-.dt-piece.snap path{animation:dtSnap .9s calc(.4s + var(--sd,0s))}
-.g-card[data-state=ok] .dt-piece{animation:dtRise .7s calc(var(--k)*110ms) both}
-.g-card[data-state=ok] .dt-glass::after{animation:dtSweep .9s ease-out calc(var(--k)*110ms) both}
-.dt-row.shake{animation:gShake .5s}
-.dt-status{min-height:20px;margin:0 0 14px;text-align:center;font-size:13px;color:#9aa0ab;opacity:0;transition:opacity .3s}
-.dt-status.on{opacity:1}
-.g-card[data-state=ok] .dt-status,.g-card[data-state=err] .dt-status{color:var(--dt-c)}
-.dt-back{margin:0 auto;display:block;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cfd3da;padding:8px 16px;border-radius:99px;font:700 12px Arial;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
-.dt-back:hover{border-color:#F4A26B;color:#fff;background:rgba(232,89,12,.18)}
-@keyframes dtFloat{50%{transform:translateY(calc(var(--amp)*-1))}}
-@keyframes dtBlink{50%{opacity:1}0%,100%{opacity:0}}
-@keyframes dtLand{40%{transform:scale(.96)}}
-@keyframes dtFlash{from{background-color:color-mix(in srgb,var(--dt-c) 45%,transparent)}to{background-color:transparent}}
-@keyframes dtValIn{from{opacity:0;transform:translateY(6px)}}
-@keyframes dtSnap{40%{filter:drop-shadow(0 0 8px var(--dt-c)) brightness(1.7)}}
-@keyframes dtRise{40%{transform:translateY(-7px) scale(1.06)}}
-@keyframes dtSweep{from{background-position:120% 0;opacity:1}to{background-position:-20% 0;opacity:1}}
-@keyframes dtTap{0%{opacity:1;filter:brightness(2) saturate(1.5)}100%{opacity:1;filter:none}}
-
 .g-toasts{position:fixed;top:16px;right:16px;z-index:140;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 32px));pointer-events:none}
 .g-toast{position:relative;display:flex;gap:11px;padding:12px 13px 14px;border-radius:10px;overflow:hidden;pointer-events:auto;background:rgba(20,22,26,.94);border:1px solid rgba(255,255,255,.14);border-left:3px solid var(--tc);backdrop-filter:blur(8px);box-shadow:0 16px 40px rgba(0,0,0,.5);color:#fff;animation:gToastIn .4s var(--ease) both}
 .g-toast.is-leaving{animation:gToastOut .26s ease both}
@@ -752,9 +706,7 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
       <small>Iniciando módulos del sistema… toca para sonido</small>
     </div>
 
-  <section class="g-card" id="gCard" hidden>
-      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="dtEg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.65)"/><stop offset=".5" stop-color="rgba(255,255,255,.12)"/><stop offset="1" stop-color="rgba(244,162,107,.55)"/></linearGradient></defs></svg>
-      <div class="dt-view" id="gLoginView">
+<section class="g-card" id="gCard" hidden>
       <div class="g-head">
         <span class="g-badge"><svg class="g-ic g-ic--20"><use href="#i-cam"/></svg></span>
         <div><h2>Acceso al registro</h2><p>Ingrese sus credenciales de operador.</p></div>
@@ -795,21 +747,7 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
         <p class="g-notice" id="gNotice" aria-live="polite"></p>
       </form>
 
-      <div class="g-foot">Acceso restringido · Personal autorizado</div>
-      </div>
-
-      <div class="dt-view" id="gOtpView" hidden>
-        <div class="g-head">
-          <span class="g-badge"><svg class="g-ic g-ic--20"><use href="#i-lock"/></svg></span>
-          <div><h2>Código de verificación</h2><p>Ingrese el PIN de 4 dígitos.</p></div>
-        </div>
-        <div class="dt-wrap" id="dtWrap">
-          <input id="gOtp" type="text" inputmode="numeric" autocomplete="one-time-code" aria-label="Código de verificación">
-          <div class="dt-row" id="dtRow"><i class="dt-lumen" aria-hidden="true"></i></div>
-        </div>
-        <div class="dt-status" id="dtStatus" role="status" aria-live="polite"></div>
-        <button type="button" class="dt-back" id="dtBack">← Cambiar operador</button>
-      </div>
+<div class="g-foot">Acceso restringido · Personal autorizado</div>
     </section>
 
     <section class="g-card g-done" id="gDone" hidden>
@@ -1153,130 +1091,29 @@ function gToast(type,title,msg,dur=3800){
   bar.hidden=false;bar.className="g-bar";barI.style.width="0";
   requestAnimationFrame(()=>requestAnimationFrame(()=>{barI.style.width="100%"}));
   setNotice("","Verificando credenciales…");
- authT=setTimeout(()=>{
+authT=setTimeout(()=>{
    const auth=getAuth(),u=GF.user.i.value.trim();
-   if(u.toLowerCase()===auth.user.trim().toLowerCase()&&passI.value===auth.pass)dtShowOtp(u);else fail();
+   if(u.toLowerCase()===auth.user.trim().toLowerCase()&&passI.value===auth.pass)succeed(u);else fail();
   },750);
  });
 
- /* ---- Dovetail glass 4 piezas (paso 2, independiente de usuario/contraseña) ---- */
- const DOVE_PIN="5072",GAP=24,NOTES=[196,247,294,392],
- D_PATH=[
-  "M16,3H54C62,3 64,8 64,15V31L74,27C76,26 77,28 77,31V63C77,66 76,68 74,67L64,63V79C64,86 62,91 54,91H16C8,91 3,86 3,79V15C3,8 8,3 16,3Z",
-  "M16,3H54C62,3 64,8 64,15V31L74,27C76,26 77,28 77,31V63C77,66 76,68 74,67L64,63V79C64,86 62,91 54,91H16C8,91 3,86 3,79V63L13,67C15,68 16,66 16,63V31C16,28 15,26 13,27L3,31V15C3,8 8,3 16,3Z",
-  "M16,3H54C62,3 67,8 67,15V79C67,86 62,91 54,91H16C8,91 3,86 3,79V63L13,67C15,68 16,66 16,63V31C16,28 15,26 13,27L3,31V15C3,8 8,3 16,3Z"
- ];
- const loginView=$("#gLoginView"),otpView=$("#gOtpView"),dtRow=$("#dtRow"),otpInp=$("#gOtp"),dtStatus=$("#dtStatus");
- const pcs=[0,1,2,3].map(i=>{
-  const d=D_PATH[i===0?0:i===3?2:1],p=document.createElement("div");
-  p.className="dt-piece";p.style.setProperty("--k",i);
-  p.innerHTML=`<div class="dt-bob"><div class="dt-glass"><i class="dt-core"></i></div><svg viewBox="0 0 78 94" aria-hidden="true"><path d="${d}"/></svg><span class="dt-val"></span><i class="dt-caret"></i></div>`;
-  const g=p.querySelector(".dt-glass");g.style.clipPath=g.style.webkitClipPath=`path('${d}')`;
-  dtRow.append(p);return p;
- });
- function dtTone(f,vol,dur,type="sine",delay=0){
-  if(MU||!UN)return;try{const c=au(),t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
-  o.type=type;o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.05)}catch(e){}
+ /* ---- Efecto glass + inclinación 3D en la misma ventana ---- */
+ let gx=0,gy=0,tx=0,ty=0,gRaf=0;
+ function gLoop(){
+  gx+=(tx-gx)*.08;gy+=(ty-gy)*.08;
+  card.style.setProperty("--gx",gx.toFixed(3));
+  card.style.setProperty("--gy",gy.toFixed(3));
+  gRaf=(!gate.classList.contains("off")&&(Math.abs(tx-gx)>.001||Math.abs(ty-gy)>.001))?requestAnimationFrame(gLoop):0;
  }
- function dtClick(vol){
-  if(MU||!UN)return;try{const c=au(),n=Math.floor(c.sampleRate*.035),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
-  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
-  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();f.type="bandpass";f.frequency.value=2200;g.gain.value=vol;
-  s.buffer=b;s.connect(f).connect(g).connect(c.destination);s.start()}catch(e){}
- }
- let dtHt,aimX=0,aimY=0,curX=0,curY=0,gl=0,dtState="idle",dtT=null,dtPrev=0,pendingUser="";
- function dtGlide(){
-  curX+=(aimX-curX)*.08;curY+=(aimY-curY)*.08;
-  card.style.setProperty("--px",curX.toFixed(3));card.style.setProperty("--py",curY.toFixed(3));
-  gl=(!gate.classList.contains("off")&&(Math.abs(aimX-curX)>.001||Math.abs(aimY-curY)>.001))?requestAnimationFrame(dtGlide):0;
- }
- function dtAim(e){aimX=(e.clientX/innerWidth)*2-1;aimY=(e.clientY/innerHeight)*2-1;if(!gl)gl=requestAnimationFrame(dtGlide)}
- function dtRest(){aimX=aimY=0;if(!gl)gl=requestAnimationFrame(dtGlide)}
- function dtRetrigger(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
- function dtStim(e,tap){
+ gate.addEventListener("pointermove",e=>{
   if(gate.classList.contains("off"))return;
-  dtAim(e);
-  if(otpView.hidden)return;
-  const r=dtRow.getBoundingClientRect(),k=r.width/dtRow.offsetWidth||1;
-  pcs.forEach(p=>{const pr=p.getBoundingClientRect(),g=p.querySelector(".dt-glass");g.style.setProperty("--mx",((e.clientX-pr.left)/k)+"px");g.style.setProperty("--my",((e.clientY-pr.top)/k)+"px")});
-  dtRow.classList.add("hot");if(tap)dtRetrigger(dtRow,"tap");
-  clearTimeout(dtHt);dtHt=setTimeout(()=>dtRow.classList.remove("hot"),e.pointerType==="mouse"?1800:700);
- }
- gate.addEventListener("pointermove",dtStim);
- gate.addEventListener("pointerdown",e=>dtStim(e,true));
- gate.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")dtRest()});
- gate.addEventListener("mouseleave",dtRest);
- gate.addEventListener("click",e=>{if(!otpView.hidden&&!e.target.closest("button"))otpInp.focus()});
- function dtFit(){card.style.setProperty("--sc",Math.min(1,(card.clientWidth-36)/342).toFixed(3))}
- addEventListener("resize",dtFit);
- $("#dtWrap").addEventListener("click",()=>otpInp.focus());
- otpInp.addEventListener("focus",()=>dtRow.classList.add("f"));
- otpInp.addEventListener("blur",()=>dtRow.classList.remove("f"));
- const DT_MSG={idle:"",check:"Verificando código…",ok:"Código verificado",err:"Código incorrecto. Intenta de nuevo."};
- function dtSetState(s){dtState=s;card.dataset.state=s;otpInp.readOnly=(s==="check"||s==="ok"||s==="err");dtStatus.textContent=DT_MSG[s];dtStatus.classList.toggle("on",s!=="idle")}
- function dtRender(v,silent){
-  const n=v.length;
-  pcs.forEach((p,i)=>{
-   const was=i<dtPrev,now=i<n,val=p.querySelector(".dt-val");
-   p.style.setProperty("--td","0s");p.style.setProperty("--tx",((i-n+1)*GAP)+"px");
-   if(now&&!was){
-    const d=((i-dtPrev)*.14)+"s";val.textContent=v[i];
-    p.style.setProperty("--d",d);p.style.setProperty("--td",d);p.style.setProperty("--sd",d);
-    if(i>0){pcs[i-1].style.setProperty("--sd",d);dtRetrigger(pcs[i-1],"snap")}
-    dtRetrigger(p,"pop");dtRetrigger(p,"snap");
-    setTimeout(()=>{dtTone(NOTES[i],.14,.5);dtClick(.05);if(navigator.vibrate)navigator.vibrate(6)},420+(i-dtPrev)*140);
-   }else if(!now){
-    if(was)p.style.setProperty("--td",((dtPrev-1-i)*.09)+"s");
-    val.textContent="";p.classList.remove("pop","snap");
-   }
-   p.classList.toggle("docked",now);p.classList.toggle("active",i===n);
-  });
-  if(n<dtPrev&&!silent)dtTone(180,.07,.22);
-  const a=Math.min(n,3);
-  dtRow.style.setProperty("--i",n===4?1.5:a+(a-1.5)*GAP/64);
-  dtRow.classList.toggle("full",n===4);
-  dtRow.style.setProperty("--rs",(-(n===0?2.5:(4-n)/2)*GAP)+"px");
-  dtPrev=n;
- }
- function dtVerify(v){
-  dtSetState("check");clearTimeout(dtT);
-  dtT=setTimeout(()=>{
-   if(v===DOVE_PIN){
-    dtSetState("ok");NOTES.forEach((f,k)=>dtTone(f*2,.1,.9,"sine",k*.11));
-    setTimeout(()=>succeed(pendingUser),850);return;
-   }
-   dtSetState("err");dtTone(110,.18,.35,"triangle");dtRow.classList.add("shake");
-   setTimeout(()=>{dtRow.classList.remove("shake");otpInp.value="";dtRender("",true);otpInp.readOnly=false;otpInp.focus()},650);
-  },650);
- }
- otpInp.addEventListener("input",()=>{
-  if(dtState==="err")dtSetState("idle");
-  const v=otpInp.value.replace(/\D/g,"").slice(0,4);
-  otpInp.value=v;dtRender(v);if(v.length===4)dtVerify(v);
+  tx=(e.clientX/innerWidth)*2-1;ty=(e.clientY/innerHeight)*2-1;
+  const r=card.getBoundingClientRect();
+  card.style.setProperty("--mx",(e.clientX-r.left)+"px");
+  card.style.setProperty("--my",(e.clientY-r.top)+"px");
+  if(!gRaf)gRaf=requestAnimationFrame(gLoop);
  });
- function dtShowOtp(u){
-  pendingUser=u;bar.classList.add("ok");
-  try{if(rem.checked)localStorage.setItem("cctvUser",u);else localStorage.removeItem("cctvUser")}catch(e){}
-  [392,494,587].forEach((f,k)=>dtTone(f,.1,.6,"sine",k*.1));
-  hablar("Credenciales válidas. Ingrese el código.");
-  setTimeout(()=>{
-   setBusy(false);loginView.classList.add("out");
-   setTimeout(()=>{
-    loginView.hidden=true;loginView.classList.remove("out");
-    card.dataset.state="idle";otpView.classList.add("in-start");otpView.hidden=false;
-    void otpView.offsetWidth;otpView.classList.remove("in-start");
-    dtFit();otpInp.value="";dtRender("",true);dtSetState("idle");otpInp.focus();
-   },450);
-  },350);
- }
- function dtReset(){
-  clearTimeout(dtT);pendingUser="";otpInp.value="";dtPrev=0;
-  dtRender("",true);dtSetState("idle");card.removeAttribute("data-state");
-  otpView.hidden=true;loginView.hidden=false;loginView.classList.remove("out");
- }
- $("#dtBack").onclick=()=>{dtReset();bar.hidden=true;bar.className="g-bar";barI.style.width="0";setNotice("","");passI.focus();snd("tap")};
+ gate.addEventListener("mouseleave",()=>{tx=ty=0;if(!gRaf)gRaf=requestAnimationFrame(gLoop)});
 
  function fail(){
   setBusy(false);bar.classList.add("err");
@@ -1328,7 +1165,6 @@ function gToast(type,title,msg,dur=3800){
  window.lockGate=()=>{
   try{sessionStorage.removeItem(KSESS)}catch(e){}
   clearTimeout(authT);clearTimeout(denyT);
-  dtReset();
   busy=false;
   go.classList.remove("is-loading","is-deny");go.disabled=false;
   busyEls.forEach(el=>{el.disabled=false});
