@@ -802,7 +802,6 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
   <button class="bt" id="dm" title="Modo nocturno">🌙</button>
   <button class="bt" id="cfgAuth" title="Cambiar usuario y contraseña">⚙️</button>
   <button class="bt" id="lockBtn" title="Bloquear acceso">🔒</button>
-  <button class="bt" id="mu" title="Sonido">🔊</button>
  </div>
  <button class="bt" id="pr">Imprimir / PDF</button>
  <button class="bt pr" id="nw">+ Nueva actividad</button>
@@ -907,7 +906,7 @@ const applyDark=()=>{document.body.classList.toggle("dark",DARK);$("#dm").textCo
 applyDark();
 
 /* ---- sonidos ASMR + motor de Activity Log (Web Audio + Voz, sin archivos) ---- */
-let AC,UN=0,MU=localStorage.getItem("cctvMute")==="1",vozSistema=null;
+let AC,UN=0,MU=0,vozSistema=null;
 const au=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC},
 env=(g,t,v,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d)},
 tone=(f,f2,d,v,ty="sine",at=0)=>{const c=au(),t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);env(g,t,v,d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)},
@@ -1376,8 +1375,6 @@ document.addEventListener("mouseover",e=>{
 document.addEventListener("focusin",e=>{if(e.target.matches("input,select,textarea")&&Date.now()-lt>70){lt=Date.now();snd("focus")}});
 $("#f").addEventListener("input",()=>{if(Date.now()-lt>45){lt=Date.now();snd("key")}});
 $("#charts").addEventListener("mouseover",e=>{const s=e.target.closest(".sg"),v=$("#charts .dv"),l=$("#charts .dl");if(!v)return;if(s){v.textContent=s.dataset.v;l.textContent=s.dataset.n}else{v.textContent=v.dataset.t;l.textContent="actividades"}});
-$("#mu").textContent=MU?"🔇":"🔊";
-$("#mu").onclick=()=>{MU=!MU;localStorage.setItem("cctvMute",MU?"1":"0");$("#mu").textContent=MU?"🔇":"🔊";if(MU&&"speechSynthesis"in window)speechSynthesis.cancel();if(!MU){UN=1;snd("pop")}};
 const setYr=()=>{$("#yr").textContent=new Date().getFullYear()};setYr();setInterval(setYr,6e4);
 $("#lg3").src=$("header .lg").src;
 $("#ftx").onclick=()=>$("#xj").onclick();
@@ -1681,7 +1678,6 @@ initCloud();
  SND.pop=()=>Sfx.tap(3);
  SND.ok=()=>{Sfx.tap(2);setTimeout(()=>Sfx.settle(3),90)};
  SND.done=()=>{[0,1,2,3].forEach((n,i)=>setTimeout(()=>Sfx.tap(n,.75),i*85))};
- $("#mu").addEventListener("click",()=>Sfx.mute(MU));
  ["pointerdown","keydown"].forEach(ev=>addEventListener(ev,()=>Sfx.wake(),true));
 
  let activeIdx=0,centers=[],barWidth=0,ringW=78,iconY=31,ax=0,av=0,bx=0,bv=0,to=0,trip=1,minDist=0;
