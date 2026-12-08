@@ -904,6 +904,7 @@ body.dark .log-hd{border-color:#2E3440}
 <footer><div class="ft"><div class="ft-l"><img class="lg" id="lg3" alt="Grupo Truper"><div><b>Registro de actividades técnicas · CCTV</b><span>Central de Alertas y Monitoreo</span></div></div><div class="ft-c">© <span id="yr">2026</span></div><div class="ft-r"><span class="dot off" id="ftd"></span><span id="fts">Conectando con la nube…</span><button type="button" class="ft-b" id="ftx">Respaldar (JSON)</button></div></div></footer>
 <dialog id="dlg"><form id="f"></form></dialog>
 <dialog id="dlgInv"><form id="fiInv"></form></dialog>
+<dialog id="dlgLog"><div class="log-box"><div class="log-hd"><h2>🕒 Historial de inicios de sesión</h2><span class="vinfo" id="logCnt"></span></div><div class="log-tw"><table><thead><tr><th>Folio de acceso</th><th>Usuario</th><th>Fecha</th><th>Hora de entrada</th><th>Dispositivo / Navegador</th></tr></thead><tbody id="logTb"></tbody></table></div><div class="ac2"><button type="button" class="bt" id="logClr">Limpiar historial</button><button type="button" class="bt pr" id="logCls">Cerrar</button></div></div></dialog>
 <dialog id="dlgAuth"><form id="fa">
  <h2>⚙️ Seguridad y cambio de contraseña</h2>
  <div class="w cld-info">Al cambiar el usuario o contraseña aquí, se guarda <b>en la nube para todos</b>. (Por defecto: usuario <b>CCTV</b> · contraseña <b>Cesar2106</b>).</div>
@@ -1180,6 +1181,7 @@ authT=setTimeout(()=>{
   $("#gWho").textContent=u.toUpperCase();
   $("#gFolio").textContent=folio;
   $("#gHora").textContent=hora+" h";
+  if(typeof logAccess==="function")logAccess({id:uid(),folio,usuario:u.toUpperCase(),fecha:hoy(),hora:hora+" h",ts:now.toISOString(),equipo:(()=>{const ua=navigator.userAgent,os=/Windows/i.test(ua)?"Windows":/Android/i.test(ua)?"Android":/iPhone|iPad/i.test(ua)?"iOS":/Mac/i.test(ua)?"Mac":/Linux/i.test(ua)?"Linux":"Otro",br=/Edg/i.test(ua)?"Edge":/Chrome/i.test(ua)?"Chrome":/Firefox/i.test(ua)?"Firefox":/Safari/i.test(ua)?"Safari":"Navegador";return os+" · "+br})()});
   setTimeout(()=>{
    setBusy(false);card.classList.add("off");
    setTimeout(()=>{
@@ -1379,6 +1381,32 @@ const saveC=()=>{try{localStorage.setItem("registroCCTV.cortes",JSON.stringify(C
 
 /* ---- cambiar usuario/contraseña en la nube (⚙️), bloquear (🔒) y modo nocturno (🌙) ---- */
 $("#dm").onclick=()=>{DARK=!DARK;localStorage.setItem(KDARK,DARK?"1":"0");applyDark();snd("pop")};
+const KLOG="registroCCTV.accesos";
+var LOG=[];try{LOG=JSON.parse(localStorage.getItem(KLOG))||[]}catch(e){}
+const saveLog=()=>{try{localStorage.setItem(KLOG,JSON.stringify(LOG.slice(0,200)))}catch(e){}};
+function renderLog(){
+ $("#logTb").innerHTML=LOG.map(x=>`<tr><td><b>${esc(x.folio)}</b></td><td>${esc(x.usuario)}</td><td>${fmt(x.fecha)}</td><td>${esc(x.hora)}</td><td>${esc(x.equipo||"—")}</td></tr>`).join("")||`<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--sl)">Aún no hay inicios de sesión registrados.</td></tr>`;
+ $("#logCnt").textContent=LOG.length+" acceso(s) registrado(s)";
+}
+async function cloudPullLog(){
+ if(!sb)return;
+ try{
+  const {data,error}=await sb.from("cctv_accesos").select("*").order("ts",{ascending:false}).limit(200);
+  if(!error&&Array.isArray(data)){LOG=data;saveLog();renderLog()}
+ }catch(e){}
+}
+async function logAccess(entry){
+ LOG.unshift(entry);if(LOG.length>200)LOG.length=200;saveLog();
+ if(sb){try{await sb.from("cctv_accesos").upsert(entry)}catch(e){}}
+}
+$("#logBtn").onclick=()=>{renderLog();$("#dlgLog").showModal();snd("open");cloudPullLog()};
+$("#logCls").onclick=()=>$("#dlgLog").close();
+$("#dlgLog").onclick=e=>{if(e.target===$("#dlgLog"))$("#dlgLog").close()};
+$("#logClr").onclick=async()=>{
+ if(!confirm("¿Borrar el historial de inicios de sesión?"))return;
+ LOG=[];saveLog();renderLog();snd("del");
+ if(sb){try{await sb.from("cctv_accesos").delete().neq("id","__none__")}catch(e){}}
+};
 $("#lockBtn").onclick=()=>window.lockGate();
 $("#cfgAuth").onclick=()=>{
  const cur=getAuth();
