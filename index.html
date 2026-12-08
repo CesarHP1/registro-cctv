@@ -696,6 +696,7 @@ body.dark #fiInv label{color:#cfd3da}@media(max-width:900px){#fiInv{grid-templat
 .est-pop i{width:9px;height:9px;border-radius:50%;margin-top:4px;flex:none}
 @media(max-width:760px){.est-pop{display:none}}
 @media print{.est-q{display:none!important}}
+.est-pop.l{right:auto;left:-12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -858,7 +859,7 @@ body.dark #fiInv label{color:#cfd3da}@media(max-width:900px){#fiInv{grid-templat
    <button class="bt pr" id="vClose2" title="Guarda el periodo en Reportes">Cerrar periodo</button>
   </div>
   <div class="tw"><table class="r">
-   <thead><tr><th>Folio</th><th>Fecha</th><th>Hora</th><th>Tipo de acción</th><th>Ubicación / Área</th><th>ID cámara / equipo</th><th>Falla / necesidad detectada</th><th>Acción realizada</th><th>Técnico</th><th>Justificación</th><th>Prioridad</th><th>Estatus</th><th>Observaciones</th><th>Antes / Después</th><th></th></tr></thead>
+   <thead><tr><th>Folio</th><th>Fecha</th><th>Hora</th><th>Tipo de acción <span class="est-q" tabindex="0" aria-label="Ayuda sobre tipo de acción">?<div class="est-pop l"><b>Tipo de acción</b><div><i style="background:#FF7A2F"></i><span><strong>Correctivo:</strong> Falla CCTV, fallas técnicas de hardware y/o software.</span></div><div><i style="background:#FF7A2F"></i><span><strong>Ajuste Operativo:</strong> Reenfoques, reubicaciones y/o cambios de ángulo.</span></div><div><i style="background:#FF7A2F"></i><span><strong>Preventivo:</strong> Mantenimiento y limpieza de dispositivos.</span></div><div><i style="background:#FF7A2F"></i><span><strong>Implementación:</strong> Instalación, canalización o ampliación de infraestructura CCTV.</span></div></div></span></th><th>Ubicación / Área</th><th>ID cámara / equipo</th><th>Falla / necesidad detectada</th><th>Acción realizada</th><th>Técnico</th><th>Justificación</th><th>Prioridad <span class="est-q" tabindex="0" aria-label="Ayuda sobre prioridad">?<div class="est-pop"><b>Criterio de prioridad</b><div><i style="background:#D64541"></i><span><strong>Alta:</strong> Zona crítica o sin visibilidad.</span></div><div><i style="background:#E8590C"></i><span><strong>Media:</strong> Visibilidad parcial / degradada.</span></div><div><i style="background:#4CAF50"></i><span><strong>Baja:</strong> Mejora o mantenimiento programado.</span></div></div></span></th><th>Estatus <span class="est-q" tabindex="0" aria-label="Ayuda sobre estatus">?<div class="est-pop"><b>Criterio de estatus</b><div><i style="background:#D64541"></i><span><strong>Pendiente:</strong> Registrada, sin atender.</span></div><div><i style="background:#F2B01E"></i><span><strong>En proceso:</strong> En atención por el técnico.</span></div><div><i style="background:#2E9D4F"></i><span><strong>Concluido:</strong> Validada y cerrada.</span></div><div><i style="background:#2F80ED"></i><span><strong>Escalado:</strong> Requiere proveedor u otra área.</span></div></div></span></th><th>Observaciones</th><th>Antes / Después</th><th></th></tr></thead>
    <tbody id="rb"></tbody>
   </table></div>
  </section>
