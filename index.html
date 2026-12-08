@@ -686,6 +686,16 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
 #fiInv .w{grid-column:1/-1}#ipv img{max-height:120px;border-radius:8px;margin-right:10px;vertical-align:middle;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 body.dark #fiInv input,body.dark #fiInv select,body.dark #fiInv textarea{background:#13161B;color:#EAECEF;border-color:#323846;color-scheme:dark}
 body.dark #fiInv label{color:#cfd3da}@media(max-width:900px){#fiInv{grid-template-columns:1fr}}
+  .est-q{position:relative;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;margin-left:6px;border-radius:50%;background:rgba(232,89,12,.22);border:1px solid #F4A26B;color:#FF7A2F;font:700 11px/1 Arial;cursor:help;vertical-align:middle;transition:transform .2s var(--ease),background .2s,color .2s}
+.est-q:hover,.est-q:focus-visible{background:var(--or);color:#fff;transform:scale(1.12);outline:none}
+.r th:has(.est-q:hover),.r th:has(.est-q:focus-within){z-index:10}
+.est-pop{position:absolute;top:calc(100% + 10px);right:-12px;width:315px;padding:12px 14px;border-radius:12px;background:rgba(24,27,34,.96);backdrop-filter:blur(12px);border:1px solid var(--or);box-shadow:0 16px 38px rgba(0,0,0,.45),0 0 0 3px rgba(232,89,12,.15);color:#EAECEF;font:400 12px/1.45 Arial;text-align:left;white-space:normal;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.96);transition:opacity .2s var(--ease),transform .2s var(--ease),visibility .2s;pointer-events:none;z-index:30}
+.est-q:hover .est-pop,.est-q:focus-within .est-pop{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+.est-pop b{display:block;margin-bottom:8px;color:#F4A26B;font-size:12.5px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:5px}
+.est-pop div{display:flex;gap:7px;align-items:flex-start;margin:6px 0}
+.est-pop i{width:9px;height:9px;border-radius:50%;margin-top:4px;flex:none}
+@media(max-width:760px){.est-pop{display:none}}
+@media print{.est-q{display:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -873,7 +883,7 @@ body.dark #fiInv label{color:#cfd3da}@media(max-width:900px){#fiInv{grid-templat
   <button class="bt pr" id="inw">+ Nueva herramienta</button>
  </div>
  <div class="tw"><table class="r">
-  <thead><tr><th>Código</th><th>Herramienta</th><th>Marca / Modelo</th><th>Núm. Serie</th><th>Categoría</th><th>Cant.</th><th>Ubicación / Resguardo</th><th>Responsable / Uso actual</th><th>Fecha</th><th>Estado</th><th>Observaciones</th><th>Imagen ilustrativa</th><th></th></tr></thead>
+  <thead><tr><th>Código</th><th>Herramienta</th><th>Marca / Modelo</th><th>Núm. Serie</th><th>Categoría</th><th>Cant.</th><th>Ubicación / Resguardo</th><th>Responsable / Uso actual</th><th>Fecha</th><th>Estado <span class="est-q" tabindex="0" aria-label="Ayuda sobre los estados">?<div class="est-pop"><b>Estados de herramienta</b><div><i style="background:#2E9D4F"></i><span><strong>Disponible:</strong> Completa, funciona bien y guardada, lista para usarse.</span></div><div><i style="background:#2F80ED"></i><span><strong>En uso:</strong> Asignada a un técnico o trabajo en campo.</span></div><div><i style="background:#F2B01E"></i><span><strong>Mantenimiento:</strong> En servicio, limpieza, calibración o espera de refacción.</span></div><div><i style="background:#D64541"></i><span><strong>Dañada:</strong> Con falla o rotura; requiere reparación o cambio.</span></div><div><i style="background:#5B6270"></i><span><strong>Baja:</strong> Fuera de servicio definitivo; queda solo como historial.</span></div></div></span></th><th>Observaciones</th><th>Imagen ilustrativa</th><th></th></tr></thead>
   <tbody id="ib"></tbody>
  </table></div>
 </section>
