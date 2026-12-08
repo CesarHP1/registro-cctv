@@ -1598,7 +1598,7 @@ IEC={"Disponible":"#2E9D4F","En uso":"#2F80ED","Mantenimiento":"#F2B01E","Dañad
 IF=[["codigo","Código / ID","text"],["herramienta","Herramienta","text"],["modelo","Marca / Modelo","text"],["serie","Núm. Serie","text"],["categoria","Categoría","sel",ICAT],["cantidad","Cantidad","number"],["ubicacion","Ubicación / Resguardo","text"],["responsable","Responsable / Uso actual","text"],["fecha","Fecha","date"],["estado","Estado","sel",IEST],["obs","Observaciones / Uso","area"]],
 IK=IF.map(x=>x[0]);
 
-let INV=null,ieid=null,iimg="";
+var INV=null,ieid=null,iimg="";
 try{INV=JSON.parse(localStorage.getItem(KINV))}catch(e){}
 const saveInv=()=>{try{localStorage.setItem(KINV,JSON.stringify(INV))}catch(e){alert("Almacenamiento lleno. Quita imágenes pesadas.")}};
 if(!Array.isArray(INV)){
