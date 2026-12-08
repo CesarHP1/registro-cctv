@@ -698,6 +698,16 @@ body.dark #fiInv label{color:#cfd3da}@media(max-width:900px){#fiInv{grid-templat
 @media print{.est-q{display:none!important}}
 .est-pop.l{right:auto;left:-12px}
 .r th:has(.est-q){white-space:nowrap;padding-inline:14px}@media print{.r th:has(.est-q){white-space:normal;padding-inline:4px}}
+  #dlgLog{width:min(880px,95vw)}
+.log-box{padding:20px;display:grid;gap:12px}
+.log-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid #FFE4D1;padding-bottom:10px}
+.log-hd h2{margin:0;color:var(--or);font-size:19px}
+.log-tw{max-height:55vh;overflow:auto;border:1px solid var(--ln);border-radius:10px}
+.log-tw table{width:100%;min-width:620px;font-size:12.5px}
+.log-tw th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,var(--ch),var(--ch2));color:#fff;padding:10px;text-align:left;border-bottom:3px solid var(--or)}
+.log-tw td{padding:9px 10px;border-bottom:1px solid var(--ln)}
+.log-tw tbody tr:nth-child(even) td{background:var(--ze)}
+body.dark .log-hd{border-color:#2E3440}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -820,7 +830,8 @@ body.dark #fiInv label{color:#cfd3da}@media(max-width:900px){#fiInv{grid-templat
  </div>
  <span class="sp"></span>
  <div class="nav-pill">
-  <button class="bt" id="dm" title="Modo nocturno">🌙</button>
+ <button class="bt" id="dm" title="Modo nocturno">🌙</button>
+  <button class="bt" id="logBtn" title="Historial de inicios de sesión">🕒</button>
   <button class="bt" id="cfgAuth" title="Cambiar usuario y contraseña">⚙️</button>
   <button class="bt" id="lockBtn" title="Bloquear acceso">🔒</button>
  </div>
