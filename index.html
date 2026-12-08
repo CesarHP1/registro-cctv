@@ -632,7 +632,7 @@ body.dark .per,body.dark .fl,body.dark .card,body.dark .k{background:rgba(27,30,
 @media print{.ambient-blobs,#avance::before,.k::before,.cc i::after,.br i::after{display:none!important}.per,.fl,.card,.k{backdrop-filter:none!important;background:#fff!important}} 
   /* ===== DOCK ARC (Liquid Día / Neón Noche) + BARRA LIMPIA ===== */
 nav{gap:10px;padding:14px 28px 4px;z-index:25}
-#arcBar{position:relative;flex:0 1 460px;min-width:300px;height:62px;border-radius:20px;touch-action:none;cursor:pointer;user-select:none;
+#arcBar{position:relative;flex:0 1 560px;min-width:300px;height:62px;border-radius:20px;touch-action:none;cursor:pointer;user-select:none;
  background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(244,247,252,.72));
  backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
  box-shadow:0 14px 30px -12px rgba(43,47,54,.18),inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(232,89,12,.14);
@@ -654,7 +654,7 @@ body.dark .rim__base{stroke:rgba(255,255,255,.09)}
 .light__bloom{fill:none;stroke:var(--acc,#E8590C);stroke-width:calc(3px + var(--speed,0)*.8px);stroke-linecap:round;stroke-linejoin:round;opacity:.85;filter:blur(2px)}
 .light__core{fill:none;stroke:var(--acc,#E8590C);stroke-width:calc(2px + var(--speed,0)*.6px);stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px var(--acc,#E8590C))}
 body.dark .light__core{stroke:#fff}
-.tablist{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);height:100%;width:100%;padding:0 8px}
+.tablist{position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,1fr);height:100%;width:100%;padding:0 8px}
 #arcBar:hover{box-shadow:0 18px 36px -12px rgba(43,47,54,.24),inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px color-mix(in srgb,var(--acc,#E8590C) 32%,transparent)}
 body.dark #arcBar:hover{box-shadow:0 24px 48px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.14),0 0 22px -6px color-mix(in srgb,var(--acc,#E8590C) 30%,transparent)}
 #arcBar .tb{position:relative;border:0;background:none!important;border-radius:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sl);font:700 11.5px Arial;cursor:pointer;transform:none!important;transition:color .25s}
@@ -678,6 +678,14 @@ body.dark .nav-pill{background:rgba(27,30,36,.8);border-color:#343A46;box-shadow
 body.dark .nav-pill .bt+.bt{border-color:#2E3440}
 @media(max-width:900px){#arcBar{flex:1 1 100%}}
 #arcMotes{position:absolute;left:-30px;top:-46px;width:calc(100% + 60px);height:calc(100% + 56px);pointer-events:none;z-index:0}
+  #fiInv{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#fiInv h2{grid-column:1/-1;margin:0;color:var(--or);font-size:19px;border-bottom:2px solid #FFE4D1;padding-bottom:8px}
+#fiInv label{font-size:12.5px;font-weight:700;color:var(--sl);display:grid;gap:4px;align-content:start}
+#fiInv input,#fiInv select,#fiInv textarea{padding:9px;border:1px solid var(--ln);border-radius:7px;font:13px Arial;width:100%;color:var(--ch);transition:border-color .2s,box-shadow .2s,transform .18s var(--ease)}
+#fiInv input:focus,#fiInv select:focus,#fiInv textarea:focus{border-color:var(--or);box-shadow:0 0 0 4px rgba(232,89,12,.14);transform:translateY(-1px)}
+#fiInv .w{grid-column:1/-1}#ipv img{max-height:120px;border-radius:8px;margin-right:10px;vertical-align:middle;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+body.dark #fiInv input,body.dark #fiInv select,body.dark #fiInv textarea{background:#13161B;color:#EAECEF;border-color:#323846;color-scheme:dark}
+body.dark #fiInv label{color:#cfd3da}@media(max-width:900px){#fiInv{grid-template-columns:1fr}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -795,6 +803,7 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
    <button class="tb" data-v="v2" role="tab" aria-selected="false" style="--acc:#38BDF8"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Registro</span></button>
    <button class="tb" data-v="v3" role="tab" aria-selected="false" style="--acc:#5EEAD4"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M8 7h8M8 11h6"/></svg><span>Catálogo</span></button>
    <button class="tb" data-v="v4" role="tab" aria-selected="false" style="--acc:#C4B5FD"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Reportes</span></button>
+    <button class="tb" data-v="v5" role="tab" aria-selected="false" style="--acc:#F59E0B"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Inventarios</span></button>
   </div>
  </div>
  <span class="sp"></span>
@@ -854,9 +863,24 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
   </ol></div>
  </section>
 <section class="sec" id="v4"><div class="card"><h3>Reportes registrados</h3><p class="hint">Cada corte junta en un solo registro las actividades de un periodo: totales, avance y folios incluidos.</p><div class="tw"><table class="r rp" id="rep"></table></div></div></section>
+  <section class="sec" id="v5">
+ <div class="fl">
+  <input type="search" id="iq" placeholder="Buscar herramienta, modelo, serie, uso...">
+  <select id="ife"></select>
+  <select id="ifc"></select>
+  <small id="icn"></small>
+  <span class="sp"></span>
+  <button class="bt pr" id="inw">+ Nueva herramienta</button>
+ </div>
+ <div class="tw"><table class="r">
+  <thead><tr><th>Código</th><th>Herramienta</th><th>Marca / Modelo</th><th>Núm. Serie</th><th>Categoría</th><th>Cant.</th><th>Ubicación / Resguardo</th><th>Responsable / Uso actual</th><th>Fecha</th><th>Estado</th><th>Observaciones</th><th>Imagen ilustrativa</th><th></th></tr></thead>
+  <tbody id="ib"></tbody>
+ </table></div>
+</section>
 </div>
 <footer><div class="ft"><div class="ft-l"><img class="lg" id="lg3" alt="Grupo Truper"><div><b>Registro de actividades técnicas · CCTV</b><span>Central de Alertas y Monitoreo</span></div></div><div class="ft-c">© <span id="yr">2026</span></div><div class="ft-r"><span class="dot off" id="ftd"></span><span id="fts">Conectando con la nube…</span><button type="button" class="ft-b" id="ftx">Respaldar (JSON)</button></div></div></footer>
 <dialog id="dlg"><form id="f"></form></dialog>
+<dialog id="dlgInv"><form id="fiInv"></form></dialog>
 <dialog id="dlgAuth"><form id="fa">
  <h2>⚙️ Seguridad y cambio de contraseña</h2>
  <div class="w cld-info">Al cambiar el usuario o contraseña aquí, se guarda <b>en la nube para todos</b>. (Por defecto: usuario <b>CCTV</b> · contraseña <b>Cesar2106</b>).</div>
@@ -1229,6 +1253,7 @@ document.addEventListener("mouseover",e=>{const c=e.target.closest(".cut");
  tip.style.left=Math.min(Math.max(10,r.left),innerWidth-w-10)+"px";tip.style.top=y+"px"});
 addEventListener("scroll",tipHide,true);
 function dash(){
+ if(VIEW==="__INV__")return dashInv();
  const L=scope(),t=L.length,
  n=(k,v)=>L.filter(a=>a[k]===v).length,p=x=>t?Math.round(x*100/t):0,
  conc=n("estatus","Concluido"),pend=n("estatus","Pendiente")+n("estatus","En proceso")+n("estatus","Escalado"),
@@ -1527,12 +1552,14 @@ function viewLabel(){
  return "Actual"+(ds.length?" · "+rg(ds[0],ds[ds.length-1]):"");
 }
 function syncBar(){
- const sel=$("#vRep"),cur=VIEW||"",c=cur&&C.find(x=>x.id===cur),
+ const sel=$("#vRep"),cur=VIEW||"",c=cur&&C.find(x=>x.id===cur),isInv=cur==="__INV__",
  n=C.slice().sort((a,b)=>String(b.folio).localeCompare(String(a.folio),undefined,{numeric:true}));
- sel.innerHTML=`<option value="">Reportes cerrados${C.length?" ("+C.length+")":""}…</option>`+n.map(x=>`<option value="${x.id}">${esc(x.folio)} · ${esc(rg(x.d1,x.d2))}</option>`).join("");
- sel.value=cur;sel.classList.toggle("on",!!c);
- $("#vAct").classList.toggle("pr",!c);$("#vActs").hidden=!c;$("#vClose").hidden=$("#vClose2").hidden=!!c;
- $("#vInfo").textContent=c?`Reporte ${c.folio} · cerrado el ${fmt(c.creado)}`:`${scope().length} actividad(es) en el periodo actual`;
+ sel.innerHTML=`<option value="">Reportes cerrados${C.length?" ("+C.length+")":""}…</option><option value="__INV__">🔧 Inventarios (${typeof INV!=="undefined"?INV.length:0})</option>`+n.map(x=>`<option value="${x.id}">${esc(x.folio)} · ${esc(rg(x.d1,x.d2))}</option>`).join("");
+ sel.value=cur;sel.classList.toggle("on",!!c||isInv);
+ $("#vAct").classList.toggle("pr",!c&&!isInv);$("#vActs").hidden=!c&&!isInv;
+ $("#vActs").textContent=isInv?"Ver inventarios":"Ver actividades";
+ $("#vClose").hidden=$("#vClose2").hidden=!!c||isInv;
+ $("#vInfo").textContent=isInv?`Inventario de herramientas · ${INV.length} registro(s)`:(c?`Reporte ${c.folio} · cerrado el ${fmt(c.creado)}`:`${scope().length} actividad(es) en el periodo actual`);
 }
 function rep(){
  const H=["Reporte","Periodo","Cerrado el","Actividades","Concluidas","Pendientes","Avance",""],
@@ -1555,7 +1582,7 @@ function cerrarPeriodo(){
 $("#vAct").onclick=()=>{VIEW=null;all();snd("pop")};
 $("#vRep").onchange=e=>{VIEW=e.target.value||null;all();snd("pop")};
 $("#vClose").onclick=$("#vClose2").onclick=cerrarPeriodo;
-$("#vActs").onclick=()=>{const c=C.find(x=>x.id===VIEW);if(c){setRF(c);$$(".tb")[1].click()}};
+$("#vActs").onclick=()=>{if(VIEW==="__INV__"){$$(".tb")[4].click();return}const c=C.find(x=>x.id===VIEW);if(c){setRF(c);$$(".tb")[1].click()}};
 $("#rfx").onclick=()=>setRF(null);
 $("#rep").onclick=e=>{const d=e.target.dataset;
  if(d.est){VIEW=d.est;all();$$(".tb")[0].click()}
@@ -1563,6 +1590,119 @@ $("#rep").onclick=e=>{const d=e.target.dataset;
  else if(d.x&&confirm("¿Eliminar este reporte? Sus actividades concluidas volverán a aparecer en «Actual».")){C=C.filter(c=>c.id!==d.x);if(VIEW===d.x)VIEW=null;if(RF)setRF(null);saveC();all();snd("del");cloudDeleteCorte(d.x)}};
 all();
 initCloud();
+  /* ---- MÓDULO DE INVENTARIOS (HERRAMIENTA) ---- */
+const KINV="registroCCTV.inv",
+ICAT=[["Eléctrica","Taladros, esmeriles, rotomartillos, sierras."],["Manual","Desarmadores, pinzas, llaves, cintas, guías."],["Medición y Red","Probadores, ponchadoras, multímetros, monitores."],["Alturas","Escaleras, arnés, torre, montacargas."],["Seguridad","Casco, chaleco, lentes, guantes, señalización."],["Otra","Consumibles y equipo general."]],
+IEST=[["Disponible","Lista para usarse en resguardo."],["En uso","Asignada actualmente a una actividad."],["Mantenimiento","En revisión o calibración."],["Dañada","Requiere reparación o reemplazo."],["Baja","Fuera de servicio definitivo."]],
+IEC={"Disponible":"#2E9D4F","En uso":"#2F80ED","Mantenimiento":"#F2B01E","Dañada":"#D64541","Baja":"#5B6270"},
+IF=[["codigo","Código / ID","text"],["herramienta","Herramienta","text"],["modelo","Marca / Modelo","text"],["serie","Núm. Serie","text"],["categoria","Categoría","sel",ICAT],["cantidad","Cantidad","number"],["ubicacion","Ubicación / Resguardo","text"],["responsable","Responsable / Uso actual","text"],["fecha","Fecha","date"],["estado","Estado","sel",IEST],["obs","Observaciones / Uso","area"]],
+IK=IF.map(x=>x[0]);
+
+let INV=null,ieid=null,iimg="";
+try{INV=JSON.parse(localStorage.getItem(KINV))}catch(e){}
+const saveInv=()=>{try{localStorage.setItem(KINV,JSON.stringify(INV))}catch(e){alert("Almacenamiento lleno. Quita imágenes pesadas.")}};
+if(!Array.isArray(INV)){
+ INV=[
+  {id:uid(),codigo:"HER-001",herramienta:"Escalera de tijera 8 peldaños",modelo:"Truper ESC-8",serie:"S/N",categoria:"Alturas",cantidad:"1",ubicacion:"Site C5",responsable:"Cesar y Cristian · Canalización OXXO",fecha:hoy(),estado:"En uso",obs:"1.- Revisada de gomas antiderrapantes y peldaños.",img:""},
+  {id:uid(),codigo:"HER-002",herramienta:"Ponchadora RJ45 / Tester de red",modelo:"Klein Tools VDV226",serie:"KT-4821",categoria:"Medición y Red",cantidad:"1",ubicacion:"Maleta técnica",responsable:"Resguardo CCTV",fecha:hoy(),estado:"Disponible",obs:"1.- Con baterías nuevas y cuchilla en buen estado.",img:""}
+ ];
+ saveInv();
+}
+const nInv=()=>"HER-"+String(Math.max(0,...INV.map(x=>+((x.codigo||"").match(/\d+/)||[0])[0]))+1).padStart(3,"0");
+
+async function cloudPullInv(){
+ if(!sb)return;
+ try{
+  const {data,error}=await sb.from("cctv_inventarios").select("*");
+  if(error||!data)return;
+  if(data.length&&JSON.stringify(data)!==JSON.stringify(INV)){
+   INV=data.map(x=>{const o={id:x.id};IK.forEach(k=>o[k]=x[k]||"");o.img=x.img||"";return o});
+   saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar();
+  }
+ }catch(e){}
+}
+async function cloudUpsertInv(it){
+ if(!sb||!it)return;
+ try{
+  const o={id:it.id};IK.forEach(k=>o[k]=it[k]||"");o.img=it.img||"";
+  const {error}=await sb.from("cctv_inventarios").upsert(o);
+  if(!error)toast("☁️ Herramienta guardada en la nube");
+ }catch(e){}
+}
+async function cloudDeleteInv(id){
+ if(!sb||!id)return;
+ try{await sb.from("cctv_inventarios").delete().eq("id",id)}catch(e){}
+}
+
+function renderInv(){
+ const q=($("#iq").value||"").toLowerCase(),fe=$("#ife").value,fc=$("#ifc").value,
+ L=INV.filter(it=>(!fe||it.estado===fe)&&(!fc||it.categoria===fc)&&(!q||IK.some(k=>String(it[k]||"").toLowerCase().includes(q))))
+  .sort((a,b)=>(a.codigo||"").localeCompare(b.codigo||"",undefined,{numeric:true}));
+ $("#ib").innerHTML=L.map(it=>`<tr><td><b>${esc(it.codigo)}</b></td><td>${esc(it.herramienta)}</td><td>${esc(it.modelo)}</td><td>${esc(it.serie)}</td><td>${esc(it.categoria)}</td><td style="text-align:center"><b>${esc(it.cantidad||"1")}</b></td><td>${esc(it.ubicacion)}</td><td>${esc(it.responsable)}</td><td>${fmt(it.fecha)}</td><td><select data-is="${it.id}" style="color:${IEC[it.estado]||"#2B2F36"}">${IEST.map(x=>`<option${x[0]===it.estado?" selected":""}>${x[0]}</option>`).join("")}</select></td><td class="ob">${esc(it.obs)}</td><td>${it.img?`<img src="${it.img}" data-ii="${it.id}" title="Ver imagen" alt="${esc(it.herramienta)}">`:""}</td><td class="ac"><button class="bt" data-ie="${it.id}">Editar</button> <button class="bt" data-id="${it.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="13" style="text-align:center;padding:30px;color:var(--sl)">Aún no hay herramientas. Pulsa «+ Nueva herramienta» para registrar la primera.</td></tr>`;
+ $("#icn").textContent=L.length+" de "+INV.length+" herramientas";
+ $$("#ib td").forEach(td=>{if(td.firstElementChild||td.textContent.trim().length<18)return;td.innerHTML=`<div class="cut">${td.innerHTML}</div>`});
+}
+
+function dashInv(){
+ const t=INV.length,n=(k,v)=>INV.filter(x=>x[k]===v).length,p=x=>t?Math.round(x*100/t):0,
+ disp=n("estado","Disponible"),uso=n("estado","En uso"),prob=n("estado","Mantenimiento")+n("estado","Dañada")+n("estado","Baja"),
+ rc=ICAT.map(x=>[x[0],n("categoria",x[0])]),re=IEST.map(x=>[x[0],n("estado",x[0])]),
+ uTot=INV.reduce((s,x)=>s+(parseInt(x.cantidad)||1),0);
+ $("#sub").textContent=`Central de Alertas y Monitoreo   |   Vista: Inventarios (Herramienta)   |   Registros: ${t} (${uTot} pzas)`;
+ const lv=(v,m)=>Math.max(.18,Math.min(1,v/(m||1))),
+ kp=[
+  ["Herramientas registradas",t,`Total (${uTot} unidades)`,"",["#FF7A2F","#F4A26B","#FFD166"],lv(t,Math.max(t,8)),1.15,3.2],
+  ["Disponibles en resguardo",disp,"Listas para asignarse","",["#2E9D4F","#6FE396","#38BDF8"],disp?lv(disp,t):.2,disp?1.0:.5,2.6],
+  ["% Disponibilidad",p(disp)+"%","Disponibles ÷ registradas","",["#5FCE82","#38BDF8","#A78BFA"],disp?p(disp)/100:.2,disp?1.2:.5,3.0],
+  ["En uso actualmente",uso,"Asignadas a técnicos/obras","",["#2F80ED","#38BDF8","#93C5FD"],uso?lv(uso,t):.2,uso?1.35:.5,3.2],
+  ["Mantenimiento / Dañadas",prob,"Requieren atención o baja",prob?"red":"",prob?["#FF4D4F","#FF7A2F","#F43F5E"]:["#64748B","#38BDF8","#94A3B8"],prob?Math.min(1,.55+prob*.2):.18,prob?2.2:.45,prob?4.0:2.2],
+  ["Categorías activas",rc.filter(x=>x[1]>0).length,"Tipos de herramienta","",["#F59E0B","#FF7A2F","#FDE047"],lv(rc.filter(x=>x[1]>0).length,6),1.15,3.0]
+ ];
+ $("#kpis").innerHTML=kp.map((k,i)=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><div class="k-cam" style="position:relative;height:66px;margin:4px 10px 8px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#1b202c,#0c0e14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 24px rgba(0,0,0,.55);cursor:crosshair"><canvas class="spkc" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" data-c1="${k[4][0]}" data-c2="${k[4][1]}" data-c3="${k[4][2]}" data-v="${k[5].toFixed(2)}" data-s="${k[6]}" data-f="${k[7]}" data-p="${i*1.4}"></canvas></div><div class="kc">${k[2]}</div></div>`).join("");
+ $("#tabs3").innerHTML=tbl("Por categoría","Categoría",rc)+tbl("Por estado","Estado",re)+tbl("Resumen rápido","Indicador",[["Total registros",t],["Piezas totales",uTot],["En uso",uso],["Disponibles",disp]]);
+ const R=54,C2=2*Math.PI*R;let o=0;
+ const sg=re.filter(r=>r[1]).map(r=>{const l=r[1]*C2/t,e=`<circle class="sg" data-n="${r[0]}" data-v="${r[1]}" data-d="${Math.max(l-2,.1)} ${C2}" cx="70" cy="70" r="${R}" fill="none" stroke="${IEC[r[0]]}" stroke-width="18" style="stroke-dasharray:0 ${C2};stroke-dashoffset:${-o}" transform="rotate(-90 70 70)"/>`;o+=l;return e}).join("");
+ const dnt=`<div class="dn"><svg viewBox="0 0 140 140" width="180" height="180"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#EEF0F3" stroke-width="18"/>${sg}<text x="70" y="70" text-anchor="middle" class="dv" data-t="${t}">${t}</text><text x="70" y="88" text-anchor="middle" class="dl">herramientas</text></svg><ul>${re.map(r=>`<li><i style="background:${IEC[r[0]]}"></i>${r[0]} <b>${r[1]}</b></li>`).join("")}</ul></div>`;
+ $("#charts").innerHTML=`<div class="card"><h3>Herramientas por categoría</h3>${bars(rc)}</div><div class="card"><h3>Estado del inventario</h3>${dnt}</div><div class="card"><h3>Disponibilidad vs Uso</h3>${bars([["Disponible",disp],["En uso",uso],["Con incidencia",prob]])}</div>`;
+ anim();
+ const Ra=60,Ca=2*Math.PI*Ra,fa=t?disp/t:0;
+ $("#avance").innerHTML=`<h3>Disponibilidad del inventario · ${t} herramienta(s)</h3><div class="gg"><svg viewBox="0 0 160 160" width="170" height="170"><circle cx="80" cy="80" r="${Ra}" fill="none" stroke="rgba(154,160,171,.22)" stroke-width="16"/><circle class="gar" cx="80" cy="80" r="${Ra}" fill="none" stroke="#2E9D4F" stroke-width="16" stroke-linecap="${fa>0?"round":"butt"}" data-d="${fa*Ca} ${Ca}" style="stroke-dasharray:0 ${Ca}" transform="rotate(-90 80 80)"/><text x="80" y="84" text-anchor="middle" class="dv">${Math.round(fa*100)}%</text><text x="80" y="102" text-anchor="middle" class="dl">disponible</text></svg><div class="gt"><div class="gb">Disponibles: <b>${disp}</b> · En uso: <b>${uso}</b> · Atención: <b>${prob}</b></div><div class="gs">${INV.map(x=>`<i title="${esc(x.codigo)} · ${esc(x.herramienta)} (${esc(x.estado)})" style="background:${IEC[x.estado]||"#9AA0AB"}"></i>`).join("")}</div><div class="gl">${IEST.map(s=>`<span><i style="background:${IEC[s[0]]}"></i>${s[0]}</span>`).join("")}</div></div></div>`;
+ $("#lect").innerHTML=`<h3>Lectura rápida del inventario</h3>`+(t?`<p>• Hay ${t} herramienta(s) registrada(s) (${uTot} unidad(es) en total).</p><p>• ${disp} disponible(s) en resguardo y ${uso} asignada(s) en campo.</p><p>• ${prob?`Atención: ${prob} herramienta(s) en mantenimiento, dañada(s) o baja.`:`Todo el equipo se encuentra operativo.`}</p>`:`<p>Aún no hay herramientas registradas en Inventarios.</p>`);
+ syncBar();
+}
+
+$("#fiInv").innerHTML=`<h2 id="ift"></h2>`+IF.map(([k,l,t,o])=>{const rq=["codigo","herramienta","estado"].includes(k)?" required":"";
+ return `<label${t==="area"?' class="w"':""}>${l}`+(t==="sel"?`<select name="${k}"${rq}>${o.map(x=>`<option>${x[0]}</option>`).join("")}</select>`:t==="area"?`<textarea name="${k}" rows="3"></textarea>`:`<input name="${k}" type="${t}"${t==="number"?' min="1"':""}${rq}>`)+`</label>`}).join("")+
+ `<label class="w">Imagen ilustrativa<input type="file" id="ifi" accept="image/*"></label><div id="ipv" class="w"></div><div class="w ac2"><button type="button" class="bt" id="icnBtn">Cancelar</button><button class="bt pr">Guardar herramienta</button></div>`;
+const ipv=()=>{$("#ipv").innerHTML=iimg?`<img src="${iimg}" alt="Herramienta"><button type="button" class="bt" id="iqi">Quitar imagen</button>`:""};
+function openInvF(id){
+ ieid=id||null;const it=id&&INV.find(x=>x.id===id),f=$("#fiInv"),
+ d=it||{codigo:nInv(),herramienta:"",modelo:"",serie:"",categoria:ICAT[0][0],cantidad:"1",ubicacion:"",responsable:"",fecha:hoy(),estado:"Disponible",obs:""};
+ $("#ift").textContent=it?"Editar herramienta":"Nueva herramienta";
+ IK.forEach(k=>f.elements[k].value=d[k]||"");
+ iimg=it&&it.img||"";ipv();$("#ifi").value="";$("#dlgInv").showModal();snd("open");
+}
+$("#ifi").onchange=e=>loadImg(e.target,v=>{iimg=v;ipv()});
+$("#ipv").onclick=e=>{if(e.target.id==="iqi"){iimg="";ipv();$("#ifi").value=""}};
+$("#icnBtn").onclick=()=>$("#dlgInv").close();
+$("#fiInv").onsubmit=e=>{
+ e.preventDefault();const f=e.target,o={};IK.forEach(k=>o[k]=f.elements[k].value.trim());o.img=iimg;
+ let item;
+ if(ieid){item=INV.find(x=>x.id===ieid);Object.assign(item,o)}else{item=Object.assign({id:uid()},o);INV.push(item)}
+ saveInv();$("#dlgInv").close();renderInv();if(VIEW==="__INV__")dashInv();syncBar();snd("ok");cloudUpsertInv(item);
+};
+$("#inw").onclick=()=>openInvF();
+$("#ife").innerHTML=`<option value="">Todos los estados</option>`+IEST.map(x=>`<option>${x[0]}</option>`).join("");
+$("#ifc").innerHTML=`<option value="">Todas las categorías</option>`+ICAT.map(x=>`<option>${x[0]}</option>`).join("");
+$("#iq").oninput=()=>{renderInv();if(Date.now()-lt>45){lt=Date.now();snd("key")}};
+$("#ife").onchange=$("#ifc").onchange=()=>{renderInv();snd("pop")};
+$("#ib").onclick=e=>{const d=e.target.dataset;
+ if(d.ie)openInvF(d.ie);
+ else if(d.id&&confirm("¿Eliminar esta herramienta del inventario?")){INV=INV.filter(x=>x.id!==d.id);saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar();snd("del");cloudDeleteInv(d.id)}
+ else if(d.ii){const it=INV.find(x=>x.id===d.ii);if(it&&it.img){$("#li").src=it.img;$("#lb").classList.remove("max");$("#lb").showModal();snd("img")}}
+};
+$("#ib").onchange=e=>{const id=e.target.dataset.is;if(id){const it=INV.find(x=>x.id===id);it.estado=e.target.value;saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar();snd("pop");cloudUpsertInv(it)}};
+renderInv();syncBar();cloudPullInv();
 /* ---- Mini-cámaras Aetheris en cada KPI (3 ondas + partículas + cursor) ---- */
 (()=>{
  let tm=0,ltm=0,ptr={el:null,x:0,y:0};
@@ -1629,7 +1769,7 @@ initCloud();
  const bar=$("#arcBar"),tabs=[...$$("#arcBar .tb")];
  if(!bar||!tabs.length)return;
  const lCore=$("#lCore"),lBloom=$("#lBloom"),lHalo=$("#lHalo"),lLumen=$("#lLumen"),litGrad=$("#lit"),
- rimRects=$$("#arcBar .rim rect"),ripples=$("#ripples"),NOTES=[523.25,587.33,659.25,783.99];
+ rimRects=$$("#arcBar .rim rect"),ripples=$("#ripples"),NOTES=[523.25,587.33,659.25,783.99,880];
 
  /* Sonidos ASMR de agua + reverb + gotas pentatónicas + campanita */
  const Sfx=(()=>{
@@ -1686,7 +1826,7 @@ initCloud();
  function ripple(x,s=1){const r=document.createElement("i");r.className="ripple";r.style.left=x+"px";r.style.top=iconY+"px";r.style.setProperty("--s",s);r.addEventListener("animationend",()=>r.remove());ripples.appendChild(r)}
  function measure(){
   const br=bar.getBoundingClientRect();if(!br.width)return;
-  barWidth=br.width;ringW=Math.min(86,Math.max(58,barWidth/4-10));iconY=br.height/2;
+  barWidth=br.width;ringW=Math.min(86,Math.max(58,barWidth/5-10));iconY=br.height/2;
   rimRects.forEach(r=>{r.setAttribute("width",Math.max(0,barWidth-1.5));r.setAttribute("height",Math.max(0,br.height-1.5))});
   centers=tabs.map(t=>{const r=t.getBoundingClientRect();return r.left-br.left+r.width/2});
   if(!ax&&!bx){ax=bx=to=centers[activeIdx];renderPath(0)}else to=centers[activeIdx];
