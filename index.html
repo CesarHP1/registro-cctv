@@ -1527,6 +1527,7 @@ async function cloudUpsertAct(a){
  selfOp=Date.now();
  const {error}=await sb.from("cctv_actividades").upsert(pickAct(a));
  if(!error)toast("☁️ Guardado en la nube");
+ else toast("⚠️ Error al guardar en la nube");
 }
 async function cloudDeleteAct(id){
  if(!sb||!id)return;
@@ -1589,10 +1590,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb)cloudP
 /* ---- Periodos: «Actual» y reportes cerrados ---- */
 var VIEW=null,RF=null;
 function rg(a,b){if(!a||!b)return"Sin fechas";const f=d=>{const p=d.split("-");return+p[2]+" "+MES[p[1]-1].slice(0,3)};return a===b?f(a)+" "+b.slice(0,4):"Del "+f(a)+" al "+f(b)+" "+b.slice(0,4)}
-function cSets(c){const p=String(c.folios||"").split("|"),l=s=>(s||"").split(",").map(x=>x.trim()).filter(Boolean);return{closed:l(p[0]),open:l(p[1])}}
+function cSets(c){const raw=String(c.folios||"").split("\n@@JSON@@")[0],p=raw.split("|"),l=s=>(s||"").split(",").map(x=>x.trim()).filter(Boolean);return{closed:l(p[0]),open:l(p[1])}}
+function cSnap(c){const parts=String(c&&c.folios||"").split("\n@@JSON@@");if(parts.length<2)return null;try{const d=JSON.parse(parts[1]);return Array.isArray(d)?d:null}catch(e){return null}}
 function scope(){
  if(VIEW){const c=C.find(x=>x.id===VIEW);
-  if(c){const s=cSets(c),ids=new Set(s.closed.concat(s.open)),lim=c.d2||"9999-12-31";return A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim)}
+  if(c){const sn=cSnap(c);if(sn)return sn;const s=cSets(c),ids=new Set(s.closed.concat(s.open)),lim=c.d2||"9999-12-31";return A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim)}
   VIEW=null}
  const m={};C.forEach(c=>cSets(c).closed.forEach(f=>{const l=c.d2||"9999-12-31";if(!m[f]||l>m[f])m[f]=l}));
  return A.filter(a=>!(m[a.folio]&&(a.fecha||"")<=m[a.folio]&&a.estatus==="Concluido")&&(!P.d1||(a.fecha||"")>=P.d1)&&(!P.d2||(a.fecha||"")<=P.d2));
@@ -1621,24 +1623,36 @@ function rep(){
  syncBar();
 }
 function setRF(c){RF=c?new Set(cSets(c).closed.concat(cSets(c).open)):null;const b=$("#rfx");b.hidden=!c;if(c)b.textContent="Mostrando "+c.folio+" · quitar filtro ✕";reg()}
+function openRepModal(c){
+ if(!c)return;
+ const sn=cSnap(c),s=cSets(c),ids=new Set(s.closed.concat(s.open)),lim=c.d2||"9999-12-31",
+ L=(sn||A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim)).slice().sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true}));
+ $("#repTtl").textContent=`📁 ${c.folio} · ${rg(c.d1,c.d2)}`;
+ $("#repSub").textContent=`Cerrado: ${fmt(c.creado)} · ${c.t} act. (${c.conc} concluidas, ${c.pend} pendientes)`;
+ $("#repTb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.accion||a.falla)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]||"#9AA0AB"}">${esc(a.prioridad)}</span>`:""}</td><td><span class="pill" style="background:${EC[a.estatus]||"#5B6270"}">${esc(a.estatus)}</span></td></tr>`).join("")||`<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--sl)">No se encontraron actividades guardadas para este corte.</td></tr>`;
+ $("#dlgRep").showModal();snd("open");
+}
+$("#repCls").onclick=()=>$("#dlgRep").close();
+$("#dlgRep").onclick=e=>{if(e.target===$("#dlgRep"))$("#dlgRep").close()};
 function cerrarPeriodo(){
  if(VIEW){alert("Para cerrar un periodo vuelve primero a «Actual».");return}
  const L=scope();
  if(!L.length){alert("No hay actividades en el periodo actual para cerrar.");return}
  const done=L.filter(a=>a.estatus==="Concluido"),open=L.filter(a=>a.estatus!=="Concluido"),ds=L.map(a=>a.fecha).filter(Boolean).sort(),d1=P.d1||ds[0]||"",d2=P.d2||ds[ds.length-1]||"";
  if(!confirm("Se cerrará el periodo "+rg(d1,d2)+" con "+L.length+" actividad(es): "+done.length+" concluida(s) y "+open.length+" pendiente(s)."+(open.length?"\n\nLas pendientes seguirán abiertas en «Actual» para el siguiente periodo.":"")+"\n\n¿Continuar?"))return;
- const obj={id:uid(),folio:"REP-"+String(Math.max(0,...C.map(x=>parseInt(String(x.folio).slice(4))||0))+1).padStart(3,"0"),d1,d2,creado:hoy(),t:L.length,conc:done.length,pend:open.length,folios:done.map(a=>a.folio).join(", ")+(open.length?" | "+open.map(a=>a.folio).join(", "):"")};
+ const snap=L.map(a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");return o});
+ const obj={id:uid(),folio:"REP-"+String(Math.max(0,...C.map(x=>parseInt(String(x.folio).slice(4))||0))+1).padStart(3,"0"),d1,d2,creado:hoy(),t:L.length,conc:done.length,pend:open.length,folios:done.map(a=>a.folio).join(", ")+(open.length?" | "+open.map(a=>a.folio).join(", "):"")+"\n@@JSON@@"+JSON.stringify(snap)};
  C.push(obj);saveC();all();snd("ok");cloudUpsertCorte(obj);
  toast("✅ Periodo cerrado · "+obj.folio);
 }
 $("#vAct").onclick=()=>{VIEW=null;all();snd("pop")};
 $("#vRep").onchange=e=>{VIEW=e.target.value||null;all();snd("pop")};
 $("#vClose").onclick=$("#vClose2").onclick=cerrarPeriodo;
-$("#vActs").onclick=()=>{if(VIEW==="__INV__"){$$(".tb")[4].click();return}const c=C.find(x=>x.id===VIEW);if(c){setRF(c);$$(".tb")[1].click()}};
+$("#vActs").onclick=()=>{if(VIEW==="__INV__"){$$(".tb")[4].click();return}const c=C.find(x=>x.id===VIEW);if(c)openRepModal(c)};
 $("#rfx").onclick=()=>setRF(null);
 $("#rep").onclick=e=>{const d=e.target.dataset;
  if(d.est){VIEW=d.est;all();$$(".tb")[0].click()}
- else if(d.act){const c=C.find(x=>x.id===d.act);if(c){setRF(c);$$(".tb")[1].click()}}
+ else if(d.act){openRepModal(C.find(x=>x.id===d.act))}
  else if(d.x&&confirm("¿Eliminar este reporte? Sus actividades concluidas volverán a aparecer en «Actual».")){C=C.filter(c=>c.id!==d.x);if(VIEW===d.x)VIEW=null;if(RF)setRF(null);saveC();all();snd("del");cloudDeleteCorte(d.x)}};
 all();
 initCloud();
