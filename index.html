@@ -1581,7 +1581,7 @@ function initCloud(){
     clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(false),250);
    })
    .subscribe(st=>{if(st==="SUBSCRIBED")setCloudUI(true)});
-  setInterval(()=>{if(!document.hidden&&sb)cloudPull(true)},12000);
+  setInterval(()=>{if(!document.hidden&&sb){cloudPull(true);if(typeof cloudPullInv==="function")cloudPullInv()}},12000);
  }catch(e){setCloudUI(false)}
 }
 
@@ -1608,7 +1608,7 @@ function viewLabel(){
 function syncBar(){
  const sel=$("#vRep"),cur=VIEW||"",c=cur&&C.find(x=>x.id===cur),isInv=cur==="__INV__",
  n=C.slice().sort((a,b)=>String(b.folio).localeCompare(String(a.folio),undefined,{numeric:true}));
- sel.innerHTML=`<option value="">Reportes cerrados${C.length?" ("+C.length+")":""}…</option><option value="__INV__">🔧 Inventarios (${typeof INV!=="undefined"?INV.length:0})</option>`+n.map(x=>`<option value="${x.id}">${esc(x.folio)} · ${esc(rg(x.d1,x.d2))}</option>`).join("");
+ sel.innerHTML=`<option value="">Actividades actuales</option><option value="__INV__">🔧 Inventarios (${typeof INV!=="undefined"?INV.length:0})</option>`+n.map(x=>`<option value="${x.id}">${esc(x.folio)} · ${esc(rg(x.d1,x.d2))}</option>`).join("");
  sel.value=cur;sel.classList.toggle("on",!!c||isInv);
  $("#vAct").classList.toggle("pr",!c&&!isInv);$("#vActs").hidden=!c&&!isInv;
  $("#vActs").textContent=isInv?"Ver inventarios":"Ver actividades";
@@ -1681,6 +1681,15 @@ async function cloudPullInv(){
  try{
   const {data,error}=await sb.from("cctv_inventarios").select("*");
   if(error||!data)return;
+  if(data.length<=2&&INV.length>2){
+   const cods=new Set(INV.map(x=>x.codigo));
+   for(const d of data){if(cods.has(d.codigo)&&!INV.some(x=>x.id===d.id))await sb.from("cctv_inventarios").delete().eq("id",d.id)}
+   const rows=INV.map(it=>{const o={id:it.id};IK.forEach(k=>o[k]=it[k]||"");o.img=it.img||"";return o});
+   const {error:e2}=await sb.from("cctv_inventarios").upsert(rows);
+   if(!e2)toast("☁️ "+rows.length+" herramientas subidas a la nube");
+   else toast("⚠️ Error al subir inventario a la nube");
+   return;
+  }
   if(data.length&&JSON.stringify(data)!==JSON.stringify(INV)){
    INV=data.map(x=>{const o={id:x.id};IK.forEach(k=>o[k]=x[k]||"");o.img=x.img||"";return o});
    saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar();
@@ -1693,7 +1702,8 @@ async function cloudUpsertInv(it){
   const o={id:it.id};IK.forEach(k=>o[k]=it[k]||"");o.img=it.img||"";
   const {error}=await sb.from("cctv_inventarios").upsert(o);
   if(!error)toast("☁️ Herramienta guardada en la nube");
- }catch(e){}
+  else toast("⚠️ Error al guardar herramienta en la nube");
+ }catch(e){toast("⚠️ Error de conexión en Inventarios")}
 }
 async function cloudDeleteInv(id){
  if(!sb||!id)return;
