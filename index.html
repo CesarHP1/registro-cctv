@@ -905,9 +905,7 @@ body.dark .ah-det b{color:#EAECEF}
    <rect class="rim__lit" x=".75" y=".75" rx="19.5" ry="19.5"/>
   </svg>
   <div class="ripples" id="ripples"></div>
-  <canvas id="arcMotes" aria-hidden="true"></canvas>
-  <canvas id="arcMotes" aria-hidden="true"></canvas>
-  <canvas id="arcMotes" aria-hidden="true"></canvas>
+ <canvas id="arcMotes" aria-hidden="true"></canvas>
   <svg class="light" aria-hidden="true">
    <path id="lLumen" class="light__lumen"/><path id="lHalo" class="light__halo"/><path id="lBloom" class="light__bloom"/><path id="lCore" class="light__core"/>
   </svg>
@@ -992,7 +990,7 @@ body.dark .ah-det b{color:#EAECEF}
  </table></div>
 </section>
 </div>
-<footer><div class="ft"><div class="ft-l"><img class="lg" id="lg3" alt="Grupo Truper"><div><b>Registro de actividades técnicas · CCTV</b><span>Central de Alertas y Monitoreo</span></div></div><div class="ft-c">© <span id="yr">2026</span></div><div class="ft-r"><span class="dot off" id="ftd"></span><span id="fts">Conectando con la nube…</span><button type="button" class="ft-b" id="ftx">Respaldar (JSON)</button></div></div></footer>
+<footer><div class="ft"><div class="ft-l"><img class="lg" id="lg3" alt="Grupo Truper"><div><b>Registro de actividades técnicas · CCTV</b><span>Central de Alertas y Monitoreo</span></div></div><div class="ft-c">© <span id="yr">2026</span></div><div class="ft-r"><span class="dot off" id="ftd"></span><span id="fts">Conectando con la nube…</span><button type="button" class="ft-b" id="ftx">Respaldar (JSON)</button><button type="button" class="ft-b" id="fti">Restaurar</button></div></div></footer>
 <dialog id="dlg"><form id="f"></form></dialog>
 <dialog id="dlgInv"><form id="fiInv"></form></dialog>
 <dialog id="dlgLog"><div class="log-box"><div class="log-hd"><h2>🕒 Historial de inicios de sesión</h2><span class="vinfo" id="logCnt"></span></div><div class="log-tw"><table><thead><tr><th>Folio de acceso</th><th>Usuario</th><th>Fecha</th><th>Hora de entrada</th><th>Dispositivo / Navegador</th></tr></thead><tbody id="logTb"></tbody></table></div><div class="ac2"><button type="button" class="bt" id="logClr">Limpiar historial</button><button type="button" class="bt pr" id="logCls">Cerrar</button></div></div></dialog>
@@ -1435,7 +1433,7 @@ function openF(id,f2){eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.len
  img=a&&a.boceto||"";img2=a&&a.foto2||"";pv();$("#fi").value="";$("#fi2").value="";$("#dlg").showModal();snd("open");
  if(f2)setTimeout(()=>$("#fi2").focus(),120)}
 const loadImg=(inp,cb)=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();
- r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,720/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.6));pv();snd("img")};i.src=r.result};r.readAsDataURL(fl)};
+ r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,480/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.45));pv();snd("img")};i.src=r.result};r.readAsDataURL(fl)};
 $("#fi").onchange=e=>loadImg(e.target,v=>{img=v});
 $("#fi2").onchange=e=>loadImg(e.target,v=>{img2=v});
 $("#pv").onclick=e=>{if(e.target.id==="qi"){img="";pv();$("#fi").value=""}};
@@ -1571,7 +1569,7 @@ $("#f").addEventListener("input",()=>{if(Date.now()-lt>45){lt=Date.now();snd("ke
 $("#charts").addEventListener("mouseover",e=>{const s=e.target.closest(".sg"),v=$("#charts .dv"),l=$("#charts .dl");if(!v)return;if(s){v.textContent=s.dataset.v;l.textContent=s.dataset.n}else{v.textContent=v.dataset.t;l.textContent="actividades"}});
 const setYr=()=>{$("#yr").textContent=new Date().getFullYear()};setYr();setInterval(setYr,6e4);
 $("#lg3").src=$("header .lg").src;
-$("#ftx").onclick=()=>$("#xj").onclick();
+$("#ftx").onclick=()=>$("#xj").onclick();$("#fti").onclick=()=>$("#ij").onclick();
 
 /* ---- Observaciones con numeración automática ---- */
 (()=>{const t=$("#f").elements.obs,sig=s=>{const m=[...s.matchAll(/^(\d+)\.- /gm)];return m.length?+m[m.length-1][1]+1:1};
@@ -1674,10 +1672,14 @@ async function cloudDeleteCorte(id){
 async function cloudReplaceAll(){
  if(!sb)return;
  selfOp=Date.now();
+ const cur=getAuth();
+ await sb.from("cctv_config").upsert({id:"main",usr:cur.user,pwd:cur.pass,initialized:true});
  await sb.from("cctv_actividades").delete().neq("id","__none__");
  if(A.length)await sb.from("cctv_actividades").upsert(A.map(pickAct));
  await sb.from("cctv_cortes").delete().neq("id","__none__");
  if(C.length)await sb.from("cctv_cortes").upsert(C.map(pickCorte));
+ await sb.from("cctv_inventarios").delete().neq("id","__none__");
+ if(INV.length)await sb.from("cctv_inventarios").upsert(INV.map(it=>{const o={id:it.id};IK.forEach(k=>o[k]=it[k]||"");o.img=it.img||"";return o}));
  toast("☁️ Todo sincronizado con la nube");
 }
 function rtMerge(list,keys,p){
