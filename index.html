@@ -1434,7 +1434,7 @@ $("#xj").onclick=()=>dl("registro-cctv-"+hoy()+".json",JSON.stringify({actividad
 $("#xc").onclick=()=>dl("registro-cctv-"+hoy()+".csv","\ufeff"+[F.map(x=>x[1]).join(","),...A.map(a=>K.map(k=>'"'+String(a[k]||"").replace(/"/g,'""')+'"').join(","))].join("\r\n"),"text/csv;charset=utf-8");
 $("#ij").onclick=()=>$("#fj").click();
 $("#fj").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileReader();
- r.onload=()=>{try{let d=JSON.parse(r.result);if(d&&d.actividades){C=d.reportes||[];saveC();d=d.actividades}if(!Array.isArray(d))throw 0;
+ r.onload=()=>{try{let d=JSON.parse(r.result);if(d&&d.actividades){C=d.reportes||[];saveC();if(Array.isArray(d.inventarios)){INV=d.inventarios;saveInv();renderInv()}d=d.actividades}if(!Array.isArray(d))throw 0;
   if(!confirm("Esto reemplaza las "+A.length+" actividades actuales por las "+d.length+" del archivo. ¿Continuar?"))return;
   A=d.map(a=>Object.assign({id:uid(),folio:"",fecha:""},a));save();all();snd("ok");cloudReplaceAll()}catch(x){alert("El archivo no es un respaldo válido de este registro.")}};
  r.readAsText(fl);e.target.value=""};
