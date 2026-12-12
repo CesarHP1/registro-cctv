@@ -777,6 +777,8 @@ body.dark #ahorroBox:hover{border-color:rgba(242,184,62,.6);box-shadow:inset 0 1
 body.dark .ah-lbl{color:#E4C87E}
 .ah-val{font:700 30px/1.08 Arial,Helvetica,sans-serif;letter-spacing:-.3px;background:linear-gradient(180deg,#F5A623,#E08A12 40%,#D97706 62%,#B45309);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 2px 10px rgba(242,184,62,.4))}
 body.dark .ah-val{background:linear-gradient(180deg,#FDE79A,#F2B83E 52%,#F08C1F);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 14px rgba(242,184,62,.5))}
+.ah-rng{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:4px 9px;border-radius:999px;font:700 11px/1.2 Arial,Helvetica,sans-serif;color:#B45309;background:rgba(242,184,62,.16);border:1px solid rgba(242,184,62,.35)}
+body.dark .ah-rng{color:#FDE79A;background:rgba(242,184,62,.12);border-color:rgba(242,184,62,.3)}
 .ah-det{display:grid;gap:4px;margin-top:6px;padding-top:10px;border-top:1px solid rgba(242,184,62,.35);font-size:12px;color:var(--sl)}
 .ah-det span{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 -9px;padding:4.5px 9px;border-radius:8px;background:rgba(242,184,62,.09);transition:background .25s ease}
 .ah-det span:hover{background:rgba(242,184,62,.17)}
@@ -1396,8 +1398,8 @@ const lv=(v,max)=>Math.max(.18,Math.min(1,v/(max||1))),
  $("#tabs3").innerHTML=tbl("¿Qué tipo de trabajo se hizo?","Tipo de acción",rt)+tbl("¿En qué estado están?","Estatus",re)+tbl("¿Qué tan urgente es?","Prioridad",rp);
  $("#charts").innerHTML=`<div class="card"><h3>Actividades por tipo</h3>${bars(rt)}</div><div class="card"><h3>Estatus de actividades</h3>${donut(re)}</div><div class="card"><h3>Actividades por prioridad</h3>${cols(rp)}</div>`;
  anim();$("#avance").innerHTML=avance(L,conc,t);
- const totAh=L.reduce((s,a)=>s+numA(a),0),concAh=L.filter(a=>a.estatus==="Concluido").reduce((s,a)=>s+numA(a),0),pendAh=totAh-concAh,conM=L.filter(a=>numA(a)>0).length;
- $("#ahorroBox").innerHTML=`<div class="ah-lbl">💰 Ahorro a la empresa</div><div class="ah-val">${mxn(totAh)}</div><div class="ah-det"><span>Concluidas <b style="color:#2E9D4F">${mxn(concAh)}</b></span><span>En curso / pend. <b>${mxn(pendAh)}</b></span><span>Con costo reg. <b>${conM} de ${t}</b></span></div>`;
+ const totAh=L.reduce((s,a)=>s+numA(a),0),concAh=L.filter(a=>a.estatus==="Concluido").reduce((s,a)=>s+numA(a),0),pendAh=totAh-concAh,conM=L.filter(a=>numA(a)>0).length,dsAh=L.map(a=>a.fecha).filter(Boolean).sort(),rngAh=dsAh.length?rg(dsAh[0],dsAh[dsAh.length-1]):"Sin fechas";
+ $("#ahorroBox").innerHTML=`<div class="ah-lbl">💰 Ahorro a la empresa</div><div class="ah-val">${mxn(totAh)}</div><div class="ah-rng">📅 ${esc(rngAh)}</div><div class="ah-det"><span>Concluidas <b style="color:#2E9D4F">${mxn(concAh)}</b></span><span>En curso / pend. <b>${mxn(pendAh)}</b></span><span>Con costo reg. <b>${conM} de ${t}</b></span></div>`;
  const plL=L.filter(a=>!isExt(a)),exL=L.filter(isExt),plC=plL.filter(a=>a.estatus==="Concluido").length,exC=exL.filter(a=>a.estatus==="Concluido").length;
  $("#lect").innerHTML=`<h3>Lectura rápida</h3>`+(t?`<p>• Se registraron ${t} actividad(es) en total: <b>${plL.length}</b> planeada(s) (${plC} concluida(s), ${plL.length?Math.round(plC*100/plL.length):0}% del plan) y <b>${exL.length}</b> extraordinaria(s) (${exC} concluida(s)).</p><p>• Quedan ${pend} actividad(es) abiertas, de las cuales ${alta} son de prioridad alta.</p><p>• El ${p(corr)}% del trabajo fue correctivo (fallas); ${prev} actividad(es) preventiva(s).</p><p>• ${pend?"Acción: dar cierre a pendientes y actualizar su estatus en la pestaña Registro.":"Sin pendientes: todas las actividades del periodo están concluidas."}</p>`:`<p>No hay actividades en el periodo seleccionado. Agrégalas en la pestaña Registro o cambia las fechas.</p>`);
 }
@@ -1484,20 +1486,31 @@ $("#dm").onclick=()=>{DARK=!DARK;localStorage.setItem(KDARK,DARK?"1":"0");applyD
 const KLOG="registroCCTV.accesos";
 var LOG=[];try{LOG=JSON.parse(localStorage.getItem(KLOG))||[]}catch(e){}
 const saveLog=()=>{try{localStorage.setItem(KLOG,JSON.stringify(LOG.slice(0,200)))}catch(e){}};
-function renderLog(){
+function renderLog(note=""){
  $("#logTb").innerHTML=LOG.map(x=>`<tr><td><b>${esc(x.folio)}</b></td><td>${esc(x.usuario)}</td><td>${fmt(x.fecha)}</td><td>${esc(x.hora)}</td><td>${esc(x.equipo||"—")}</td></tr>`).join("")||`<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--sl)">Aún no hay inicios de sesión registrados.</td></tr>`;
- $("#logCnt").textContent=LOG.length+" acceso(s) registrado(s)";
+ $("#logCnt").textContent=LOG.length+" acceso(s) registrado(s)"+(note?" · "+note:"");
 }
 async function cloudPullLog(){
- if(!sb)return;
+ if(!sb){renderLog("Modo local");return}
  try{
-  const {data,error}=await sb.from("cctv_accesos").select("*").order("ts",{ascending:false}).limit(200);
-  if(!error&&Array.isArray(data)){LOG=data;saveLog();renderLog()}
- }catch(e){}
+  let res=await sb.from("cctv_accesos").select("*").order("ts",{ascending:false}).limit(200);
+  if(res.error)res=await sb.from("cctv_accesos").select("*").limit(200);
+  if(res.error){renderLog("⚠️ Sin nube ("+(res.error.code||"error")+")");return}
+  if(Array.isArray(res.data)){
+   const byId=new Map();
+   res.data.concat(LOG).forEach(x=>{if(x&&x.id&&!byId.has(x.id))byId.set(x.id,x)});
+   LOG=[...byId.values()].sort((a,b)=>String(b.ts||b.fecha||"").localeCompare(String(a.ts||a.fecha||""))).slice(0,200);
+   saveLog();renderLog("☁️ Nube conectada");
+  }
+ }catch(e){renderLog("⚠️ Error de red")}
 }
 async function logAccess(entry){
  LOG.unshift(entry);if(LOG.length>200)LOG.length=200;saveLog();
- if(sb){try{await sb.from("cctv_accesos").upsert(entry)}catch(e){}}
+ if(!sb)return;
+ try{
+  let {error}=await sb.from("cctv_accesos").upsert(entry);
+  if(error){const basic={id:entry.id,folio:entry.folio,usuario:entry.usuario,fecha:entry.fecha,hora:entry.hora};await sb.from("cctv_accesos").upsert(basic)}
+ }catch(e){}
 }
 $("#logBtn").onclick=()=>{renderLog();$("#dlgLog").showModal();snd("open");cloudPullLog()};
 $("#logCls").onclick=()=>$("#dlgLog").close();
@@ -1907,8 +1920,8 @@ function dashInv(){
  anim();
  const Ra=60,Ca=2*Math.PI*Ra,fa=t?disp/t:0;
  $("#avance").innerHTML=`<h3>Disponibilidad del inventario · ${t} herramienta(s)</h3><div class="gg"><svg viewBox="0 0 160 160" width="170" height="170"><circle cx="80" cy="80" r="${Ra}" fill="none" stroke="rgba(154,160,171,.22)" stroke-width="16"/><circle class="gar" cx="80" cy="80" r="${Ra}" fill="none" stroke="#2E9D4F" stroke-width="16" stroke-linecap="${fa>0?"round":"butt"}" data-d="${fa*Ca} ${Ca}" style="stroke-dasharray:0 ${Ca}" transform="rotate(-90 80 80)"/><text x="80" y="84" text-anchor="middle" class="dv">${Math.round(fa*100)}%</text><text x="80" y="102" text-anchor="middle" class="dl">disponible</text></svg><div class="gt"><div class="gb">Disponibles: <b>${disp}</b> · En uso: <b>${uso}</b> · Atención: <b>${prob}</b></div><div class="gs">${INV.map(x=>`<i title="${esc(x.codigo)} · ${esc(x.herramienta)} (${esc(x.estado)})" style="background:${IEC[x.estado]||"#9AA0AB"}"></i>`).join("")}</div><div class="gl">${IEST.map(s=>`<span><i style="background:${IEC[s[0]]}"></i>${s[0]}</span>`).join("")}</div></div></div>`;
- const totAll=A.reduce((s,a)=>s+numA(a),0);
- $("#ahorroBox").innerHTML=`<div class="ah-lbl">💰 Ahorro acumulado</div><div class="ah-val">${mxn(totAll)}</div><div class="ah-det"><span>Actividades reg. <b>${A.length}</b></span><span>Herramientas <b>${t} (${uTot} pzas)</b></span></div>`;
+ const totAll=A.reduce((s,a)=>s+numA(a),0),dsAll=A.map(a=>a.fecha).filter(Boolean).sort(),rngAll=dsAll.length?rg(dsAll[0],dsAll[dsAll.length-1]):"Sin fechas";
+ $("#ahorroBox").innerHTML=`<div class="ah-lbl">💰 Ahorro acumulado</div><div class="ah-val">${mxn(totAll)}</div><div class="ah-rng">📅 ${esc(rngAll)}</div><div class="ah-det"><span>Actividades reg. <b>${A.length}</b></span><span>Herramientas <b>${t} (${uTot} pzas)</b></span></div>`;
  $("#lect").innerHTML=`<h3>Lectura rápida del inventario</h3>`+(t?`<p>• Hay ${t} herramienta(s) registrada(s) (${uTot} unidad(es) en total).</p><p>• ${disp} disponible(s) en resguardo y ${uso} asignada(s) en campo.</p><p>• ${prob?`Atención: ${prob} herramienta(s) en mantenimiento, dañada(s) o baja.`:`Todo el equipo se encuentra operativo.`}</p>`:`<p>Aún no hay herramientas registradas en Inventarios.</p>`);
  syncBar();
 }
@@ -2429,44 +2442,63 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
 (()=>{
  const box=document.getElementById("ahorroBox");
  if(!box)return;
- let ctx=null,out=null,echo=null,lastHover=0;
+ let ctx=null,dry=null,wet=null,noiseBuf=null,lastHover=0;
  function ensure(){
   if(ctx)return true;
   const ACx=window.AudioContext||window.webkitAudioContext;
   if(!ACx)return false;
   ctx=new ACx();
-  out=ctx.createGain();out.gain.value=.9;out.connect(ctx.destination);
-  echo=ctx.createDelay(1.5);echo.delayTime.value=.29;
-  const fb=ctx.createGain();fb.gain.value=.34;
-  const damp=ctx.createBiquadFilter();damp.type="lowpass";damp.frequency.value=3600;
-  const wet=ctx.createGain();wet.gain.value=.4;
-  echo.connect(damp);damp.connect(fb);fb.connect(echo);
-  echo.connect(wet);wet.connect(out);
+  const comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-18;comp.ratio.value=4;comp.connect(ctx.destination);
+  dry=ctx.createGain();dry.gain.value=.75;dry.connect(comp);
+  const n=Math.floor(ctx.sampleRate*1.7),ir=ctx.createBuffer(2,n,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.8)}
+  const rev=ctx.createConvolver();rev.buffer=ir;
+  wet=ctx.createGain();wet.gain.value=.48;wet.connect(rev);rev.connect(comp);
+  const nb=Math.floor(ctx.sampleRate*.14);noiseBuf=ctx.createBuffer(1,nb,ctx.sampleRate);
+  const nd=noiseBuf.getChannelData(0);for(let i=0;i<nb;i++)nd[i]=(Math.random()*2-1)*Math.pow(1-i/nb,1.8);
   return true;
  }
- function bell(freq,at,vol,dur){
+ function harpNote(freq,at,vol,dur,panVal){
   const g=ctx.createGain();
   g.gain.setValueAtTime(.0001,at);
-  g.gain.exponentialRampToValueAtTime(vol,at+.015);
+  g.gain.exponentialRampToValueAtTime(vol,at+.018);
   g.gain.exponentialRampToValueAtTime(.0001,at+dur);
-  g.connect(out);g.connect(echo);
-  [[1,1],[2.74,.28],[5.4,.09]].forEach(([m,a])=>{
+  let dst=g;
+  if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=panVal;g.connect(p);dst=p}
+  dst.connect(dry);dst.connect(wet);
+  [[1,"sine",1],[2,"triangle",.24],[3,"sine",.08]].forEach(([m,ty,a],idx)=>{
    const o=ctx.createOscillator(),og=ctx.createGain();
-   o.type="sine";o.frequency.value=freq*m;og.gain.value=a;
-   o.connect(og);og.connect(g);o.start(at);o.stop(at+dur+.05);
+   o.type=ty;o.frequency.setValueAtTime(freq*m*(idx===1?1.002:1),at);
+   og.gain.value=a;o.connect(og);og.connect(g);o.start(at);o.stop(at+dur+.04);
   });
+ }
+ function silkAir(at,vol){
+  const s=ctx.createBufferSource();s.buffer=noiseBuf;
+  const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.setValueAtTime(2200,at);f.frequency.exponentialRampToValueAtTime(4800,at+.12);f.Q.value=2.4;
+  const g=ctx.createGain();g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+.14);
+  s.connect(f);f.connect(g);g.connect(wet);s.start(at);
  }
  function flash(){box.classList.remove("ah-chime");void box.offsetWidth;box.classList.add("ah-chime")}
  box.addEventListener("animationend",e=>{if(e.animationName==="ahChimeBox")box.classList.remove("ah-chime")});
  function chime(){
   if((typeof MU!=="undefined"&&MU)||!ensure())return;
-  const play=()=>{const t=ctx.currentTime;bell(523.25,t,.12,2.4);bell(659.25,t+.09,.10,2.4);bell(783.99,t+.18,.09,2.6);flash()};
+  const play=()=>{
+   const t=ctx.currentTime,notes=[370,466.16,554.37,698.46,830.61,1108.73];
+   harpNote(185,t,.055,1.8,0);
+   notes.forEach((f,i)=>harpNote(f,t+i*.052,.075-.006*i,1.9-i*.1,-0.45+i*.18));
+   silkAir(t,.028);
+   flash();
+  };
   if(ctx.state==="suspended")ctx.resume().then(play).catch(()=>{});else play();
  }
  function shimmer(){
   if((typeof MU!=="undefined"&&MU)||!ensure()||ctx.state!=="running")return;
-  const now=performance.now();if(now-lastHover<1600)return;lastHover=now;
-  bell(1318.51,ctx.currentTime,.035,1.3);
+  const now=performance.now();if(now-lastHover<1400)return;lastHover=now;
+  const t=ctx.currentTime;
+  harpNote(830.61,t,.022,1.1,-.2);
+  harpNote(1108.73,t+.06,.018,1.2,.2);
+  silkAir(t,.012);
  }
  box.addEventListener("click",chime);
  box.addEventListener("pointerenter",shimmer);
