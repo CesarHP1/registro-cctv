@@ -2442,52 +2442,54 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
 (()=>{
  const box=document.getElementById("ahorroBox");
  if(!box)return;
- let ctx=null,dry=null,wet=null,noiseBuf=null,lastHover=0;
+ let ctx=null,dry=null,wet=null,noiseBuf=null,activeBus=null,lastHover=0,lastClick=0;
  function ensure(){
   if(ctx)return true;
   const ACx=window.AudioContext||window.webkitAudioContext;
   if(!ACx)return false;
   ctx=new ACx();
   const comp=ctx.createDynamicsCompressor();
-  comp.threshold.value=-18;comp.ratio.value=4;comp.connect(ctx.destination);
+  comp.threshold.value=-16;comp.ratio.value=3;comp.connect(ctx.destination);
   dry=ctx.createGain();dry.gain.value=.75;dry.connect(comp);
-  const n=Math.floor(ctx.sampleRate*1.7),ir=ctx.createBuffer(2,n,ctx.sampleRate);
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.8)}
+  const n=Math.floor(ctx.sampleRate*1.4),ir=ctx.createBuffer(2,n,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
   const rev=ctx.createConvolver();rev.buffer=ir;
-  wet=ctx.createGain();wet.gain.value=.48;wet.connect(rev);rev.connect(comp);
-  const nb=Math.floor(ctx.sampleRate*.14);noiseBuf=ctx.createBuffer(1,nb,ctx.sampleRate);
-  const nd=noiseBuf.getChannelData(0);for(let i=0;i<nb;i++)nd[i]=(Math.random()*2-1)*Math.pow(1-i/nb,1.8);
+  wet=ctx.createGain();wet.gain.value=.36;wet.connect(rev);rev.connect(comp);
+  const nb=Math.floor(ctx.sampleRate*.1);noiseBuf=ctx.createBuffer(1,nb,ctx.sampleRate);
+  const nd=noiseBuf.getChannelData(0);for(let i=0;i<nb;i++)nd[i]=(Math.random()*2-1)*Math.pow(1-i/nb,2);
   return true;
  }
- function harpNote(freq,at,vol,dur,panVal){
+ function harpNote(freq,at,vol,dur,panVal,bus){
   const g=ctx.createGain();
   g.gain.setValueAtTime(.0001,at);
-  g.gain.exponentialRampToValueAtTime(vol,at+.018);
+  g.gain.exponentialRampToValueAtTime(vol,at+.016);
   g.gain.exponentialRampToValueAtTime(.0001,at+dur);
-  let dst=g;
-  if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=panVal;g.connect(p);dst=p}
-  dst.connect(dry);dst.connect(wet);
-  [[1,"sine",1],[2,"triangle",.24],[3,"sine",.08]].forEach(([m,ty,a],idx)=>{
+  if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=panVal;g.connect(p);p.connect(bus)}
+  else g.connect(bus);
+  [[1,"sine",1],[2,"sine",.22]].forEach(([m,ty,a])=>{
    const o=ctx.createOscillator(),og=ctx.createGain();
-   o.type=ty;o.frequency.setValueAtTime(freq*m*(idx===1?1.002:1),at);
-   og.gain.value=a;o.connect(og);og.connect(g);o.start(at);o.stop(at+dur+.04);
+   o.type=ty;o.frequency.value=freq*m;og.gain.value=a;
+   o.connect(og);og.connect(g);o.start(at);o.stop(at+dur+.04);
   });
  }
- function silkAir(at,vol){
+ function silkAir(at,vol,bus){
   const s=ctx.createBufferSource();s.buffer=noiseBuf;
-  const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.setValueAtTime(2200,at);f.frequency.exponentialRampToValueAtTime(4800,at+.12);f.Q.value=2.4;
-  const g=ctx.createGain();g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+.14);
-  s.connect(f);f.connect(g);g.connect(wet);s.start(at);
+  const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.setValueAtTime(2400,at);f.frequency.exponentialRampToValueAtTime(4600,at+.09);f.Q.value=2.2;
+  const g=ctx.createGain();g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.01);g.gain.exponentialRampToValueAtTime(.0001,at+.1);
+  s.connect(f);f.connect(g);g.connect(bus);s.start(at);
  }
  function flash(){box.classList.remove("ah-chime");void box.offsetWidth;box.classList.add("ah-chime")}
  box.addEventListener("animationend",e=>{if(e.animationName==="ahChimeBox")box.classList.remove("ah-chime")});
  function chime(){
   if((typeof MU!=="undefined"&&MU)||!ensure())return;
+  const now=performance.now();if(now-lastClick<240)return;lastClick=now;
   const play=()=>{
-   const t=ctx.currentTime,notes=[370,466.16,554.37,698.46,830.61,1108.73];
-   harpNote(185,t,.055,1.8,0);
-   notes.forEach((f,i)=>harpNote(f,t+i*.052,.075-.006*i,1.9-i*.1,-0.45+i*.18));
-   silkAir(t,.028);
+   const t=ctx.currentTime;
+   if(activeBus){const old=activeBus;old.gain.setTargetAtTime(.0001,t,.035);setTimeout(()=>{try{old.disconnect()}catch(e){}},260)}
+   const bus=ctx.createGain();bus.gain.value=1;bus.connect(dry);bus.connect(wet);activeBus=bus;
+   [392,493.88,587.33,783.99].forEach((f,i)=>harpNote(f,t+i*.055,.048-.005*i,1.45-i*.08,-0.35+i*.22,bus));
+   silkAir(t,.018,bus);
+   setTimeout(()=>{if(activeBus===bus)activeBus=null;try{bus.disconnect()}catch(e){}},1800);
    flash();
   };
   if(ctx.state==="suspended")ctx.resume().then(play).catch(()=>{});else play();
@@ -2495,10 +2497,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  function shimmer(){
   if((typeof MU!=="undefined"&&MU)||!ensure()||ctx.state!=="running")return;
   const now=performance.now();if(now-lastHover<1400)return;lastHover=now;
-  const t=ctx.currentTime;
-  harpNote(830.61,t,.022,1.1,-.2);
-  harpNote(1108.73,t+.06,.018,1.2,.2);
-  silkAir(t,.012);
+  const t=ctx.currentTime,bus=ctx.createGain();bus.gain.value=1;bus.connect(dry);bus.connect(wet);
+  harpNote(783.99,t,.018,.9,-.18,bus);
+  harpNote(1174.66,t+.06,.014,1,.18,bus);
+  setTimeout(()=>{try{bus.disconnect()}catch(e){}},1300);
  }
  box.addEventListener("click",chime);
  box.addEventListener("pointerenter",shimmer);
