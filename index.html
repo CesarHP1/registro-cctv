@@ -1549,7 +1549,9 @@ const setCloudUI=(on,msg)=>{
  $("#ftd").classList.toggle("off",!on);
  $("#fts").textContent=msg||(on?"En línea · Tiempo real":"Sin conexión (Modo local)");
 };
-const pickAct=a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o};
+const packObs=a=>{const clean=String(a.obs||"").replace(/\n?@@AHORRO:[^@\n]*@@/g,"").trim(),v=String(a.ahorro||"").trim();return v?(clean?clean+"\n":"")+"@@AHORRO:"+v+"@@":clean};
+const unpackAct=a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");const m=String(o.obs||"").match(/\n?@@AHORRO:([^@\n]*)@@/);if(m){if(!o.ahorro)o.ahorro=m[1];o.obs=o.obs.replace(/\n?@@AHORRO:[^@\n]*@@/g,"").trim()}o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o};
+const pickAct=a=>{const o={id:a.id};K.forEach(k=>{if(k!=="ahorro")o[k]=a[k]||""});o.obs=packObs(a);o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o};
 const pickCorte=c=>({id:c.id,folio:c.folio||"",d1:c.d1||"",d2:c.d2||"",creado:c.creado||"",t:+c.t||0,conc:+c.conc||0,pend:+c.pend||0,folios:c.folios||""});
 
 async function cloudSaveAuth(obj){
