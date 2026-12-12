@@ -762,12 +762,21 @@ body.dark dialog:not(#lb) input:focus,body.dark dialog:not(#lb) select:focus,bod
 }
 body.dark dialog:not(#lb) .bt:not(.pr){background:rgba(255,255,255,.08)!important;border-color:rgba(223,241,255,.22)!important;color:#f2f6ff!important}
 body.dark dialog:not(#lb) .bt:not(.pr):hover{border-color:#67e8f9!important;color:#67e8f9!important}
-  .av-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-#avance{flex:1 1 540px;min-width:260px}
-#pesoBox{flex:0 0 220px;height:210px;margin-left:auto;position:relative;z-index:2}
+.av-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+#avance{flex:1 1 440px;min-width:260px}
+#ahorroBox{flex:0 1 260px;min-width:215px;padding:14px 16px;border-radius:14px;background:linear-gradient(145deg,rgba(242,184,62,.14),rgba(232,89,12,.06));border:1px solid rgba(242,184,62,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 22px -10px rgba(242,184,62,.28);display:grid;gap:6px}
+body.dark #ahorroBox{background:linear-gradient(145deg,rgba(242,184,62,.12),rgba(20,24,32,.75));border-color:rgba(242,184,62,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 26px -10px rgba(0,0,0,.55)}
+.ah-lbl{font:700 11.5px Arial;text-transform:uppercase;letter-spacing:.7px;color:var(--sl)}
+.ah-val{font:700 28px/1.1 Arial;color:#D97706;text-shadow:0 2px 12px rgba(242,184,62,.25)}
+body.dark .ah-val{color:#F2B83E}
+.ah-det{display:grid;gap:4px;margin-top:4px;padding-top:8px;border-top:1px solid rgba(242,184,62,.25);font-size:12px;color:var(--sl)}
+.ah-det span{display:flex;justify-content:space-between;gap:10px}
+.ah-det b{color:var(--ch)}
+body.dark .ah-det b{color:#EAECEF}
+#pesoBox{flex:0 0 210px;height:210px;margin-left:auto;position:relative;z-index:2}
 #pesoFrame{width:100%;height:100%;border:0;background:transparent;display:block}
-@media(max-width:900px){#pesoBox{margin:0 auto}}
-@media print{#pesoBox{display:none!important}}
+@media(max-width:900px){#pesoBox{margin:0 auto}#ahorroBox{flex:1 1 100%;max-width:360px;margin:0 auto}}
+@media print{#pesoBox{display:none!important}#ahorroBox{break-inside:avoid}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
