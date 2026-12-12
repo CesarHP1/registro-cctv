@@ -1395,7 +1395,7 @@ function openF(id,f2){eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.len
  img=a&&a.boceto||"";img2=a&&a.foto2||"";pv();$("#fi").value="";$("#fi2").value="";$("#dlg").showModal();snd("open");
  if(f2)setTimeout(()=>$("#fi2").focus(),120)}
 const loadImg=(inp,cb)=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();
- r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.75));pv();snd("img")};i.src=r.result};r.readAsDataURL(fl)};
+ r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,720/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.6));pv();snd("img")};i.src=r.result};r.readAsDataURL(fl)};
 $("#fi").onchange=e=>loadImg(e.target,v=>{img=v});
 $("#fi2").onchange=e=>loadImg(e.target,v=>{img2=v});
 $("#pv").onclick=e=>{if(e.target.id==="qi"){img="";pv();$("#fi").value=""}};
@@ -1430,7 +1430,7 @@ $("#d1").value=P.d1;$("#d2").value=P.d2;$("#d1").onchange=$("#d2").onchange=()=>
 $("#d0").onclick=()=>{$("#d1").value=$("#d2").value="";setP();snd("sweep")};
 $("#pr").onclick=()=>{snd("sweep");print()};
 const dl=(name,txt,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-$("#xj").onclick=()=>dl("registro-cctv-"+hoy()+".json",JSON.stringify({actividades:A,reportes:C}),"application/json");
+$("#xj").onclick=()=>dl("registro-cctv-"+hoy()+".json",JSON.stringify({actividades:A,reportes:C,inventarios:INV}),"application/json");
 $("#xc").onclick=()=>dl("registro-cctv-"+hoy()+".csv","\ufeff"+[F.map(x=>x[1]).join(","),...A.map(a=>K.map(k=>'"'+String(a[k]||"").replace(/"/g,'""')+'"').join(","))].join("\r\n"),"text/csv;charset=utf-8");
 $("#ij").onclick=()=>$("#fj").click();
 $("#fj").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileReader();
@@ -1633,7 +1633,7 @@ function initCloud(){
  try{
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   cloudPull(false);
-  sbCh=sb.channel("cctv-live")
+sbCh=sb.channel("cctv-live")
    .on("postgres_changes",{event:"*",schema:"public",table:"cctv_actividades"},()=>{
     if(Date.now()-selfOp<1200)return;
     clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(true),250);
@@ -1646,12 +1646,16 @@ function initCloud(){
     if(Date.now()-selfOp<1200)return;
     clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(false),250);
    })
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_inventarios"},()=>{
+    if(Date.now()-selfOp<1200)return;
+    clearTimeout(rtTimer);rtTimer=setTimeout(()=>{if(typeof cloudPullInv==="function")cloudPullInv()},300);
+   })
    .subscribe(st=>{if(st==="SUBSCRIBED")setCloudUI(true)});
-  setInterval(()=>{if(!document.hidden&&sb){cloudPull(true);if(typeof cloudPullInv==="function")cloudPullInv()}},12000);
  }catch(e){setCloudUI(false)}
 }
 
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb)cloudPull(false)});
+let lastVis=Date.now();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb&&Date.now()-lastVis>300000){lastVis=Date.now();cloudPull(false);if(typeof cloudPullInv==="function")cloudPullInv()}});
 
 /* ---- Periodos: «Actual» y reportes cerrados ---- */
 var VIEW=null,RF=null;
