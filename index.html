@@ -1589,7 +1589,7 @@ async function cloudPull(notify){
    if(cur.user!==cfg.usr||cur.pass!==cfg.pwd)saveAuth({user:cfg.usr,pass:cfg.pwd});
   }
   if(r1.data){
-   const nextA=r1.data.map(a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o});
+   const nextA=r1.data.map(unpackAct);
    if(JSON.stringify(nextA)!==JSON.stringify(A)&&(nextA.length||(cfg&&cfg.initialized))){A=nextA;save();changed=true}
   }
   if(r2.data){
@@ -1661,7 +1661,7 @@ function initCloud(){
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   cloudPull(false);
 sbCh=sb.channel("cctv-live")
-   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_actividades"},p=>{A=rtMerge(A,[...K,"boceto","foto2"],p);save();all()})
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_actividades"},p=>{const pp=p.new?Object.assign({},p,{new:unpackAct(p.new)}):p;A=rtMerge(A,[...K,"boceto","foto2"],pp);save();all()})
    .on("postgres_changes",{event:"*",schema:"public",table:"cctv_cortes"},p=>{C=rtMerge(C,["folio","d1","d2","creado","t","conc","pend","folios"],p);saveC();all()})
    .on("postgres_changes",{event:"*",schema:"public",table:"cctv_inventarios"},p=>{INV=rtMerge(INV,[...IK,"img"],p);saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar()})
    .on("postgres_changes",{event:"*",schema:"public",table:"cctv_config"},()=>{if(Date.now()-selfOp<1200)return;cloudPullCfg()})
