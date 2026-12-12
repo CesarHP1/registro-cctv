@@ -1751,8 +1751,8 @@ async function cloudPullInv(){
    const cods=new Set(INV.map(x=>x.codigo));
    for(const d of data){if(cods.has(d.codigo)&&!INV.some(x=>x.id===d.id))await sb.from("cctv_inventarios").delete().eq("id",d.id)}
    const rows=INV.map(it=>{const o={id:it.id};IK.forEach(k=>o[k]=it[k]||"");o.img=it.img||"";return o});
-   const {error:e2}=await sb.from("cctv_inventarios").upsert(rows);
-   if(!e2)toast("☁️ "+rows.length+" herramientas subidas a la nube");
+   let ok=0;for(const r of rows){const {error:e2}=await sb.from("cctv_inventarios").upsert(r);if(!e2)ok++}
+   if(ok)toast("☁️ "+ok+" herramientas subidas a la nube");
    else toast("⚠️ Error al subir inventario a la nube");
    return;
   }
