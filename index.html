@@ -1627,35 +1627,35 @@ async function cloudReplaceAll(){
  if(C.length)await sb.from("cctv_cortes").upsert(C.map(pickCorte));
  toast("☁️ Todo sincronizado con la nube");
 }
-
+function rtMerge(list,keys,p){
+ if(p.eventType==="DELETE"){const id=p.old&&p.old.id;return id?list.filter(x=>x.id!==id):list}
+ const r=p.new;if(!r||!r.id)return list;
+ const i=list.findIndex(x=>x.id===r.id),prev=i>=0?list[i]:{},o={id:r.id};
+ keys.forEach(k=>{const v=r[k]!==undefined?r[k]:prev[k];o[k]=v==null?"":v});
+ if(i<0)return list.concat([o]);
+ const n=list.slice();n[i]=o;return n;
+}
+async function cloudPullCfg(){
+ if(!sb)return;
+ try{const {data}=await sb.from("cctv_config").select("*").eq("id","main").maybeSingle();
+  if(data&&data.usr&&data.pwd)saveAuth({user:data.usr,pass:data.pwd})}catch(e){}
+}
 function initCloud(){
  if(!SB_URL||!SB_KEY||!window.supabase){setCloudUI(false);return}
  try{
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   cloudPull(false);
 sbCh=sb.channel("cctv-live")
-   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_actividades"},()=>{
-    if(Date.now()-selfOp<1200)return;
-    clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(true),250);
-   })
-   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_cortes"},()=>{
-    if(Date.now()-selfOp<1200)return;
-    clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(true),250);
-   })
-   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_config"},()=>{
-    if(Date.now()-selfOp<1200)return;
-    clearTimeout(rtTimer);rtTimer=setTimeout(()=>cloudPull(false),250);
-   })
-   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_inventarios"},()=>{
-    if(Date.now()-selfOp<1200)return;
-    clearTimeout(rtTimer);rtTimer=setTimeout(()=>{if(typeof cloudPullInv==="function")cloudPullInv()},300);
-   })
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_actividades"},p=>{A=rtMerge(A,[...K,"boceto","foto2"],p);save();all()})
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_cortes"},p=>{C=rtMerge(C,["folio","d1","d2","creado","t","conc","pend","folios"],p);saveC();all()})
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_inventarios"},p=>{INV=rtMerge(INV,[...IK,"img"],p);saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar()})
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_config"},()=>{if(Date.now()-selfOp<1200)return;cloudPullCfg()})
    .subscribe(st=>{if(st==="SUBSCRIBED")setCloudUI(true)});
  }catch(e){setCloudUI(false)}
 }
 
 let lastVis=Date.now();
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb&&Date.now()-lastVis>300000){lastVis=Date.now();cloudPull(false);if(typeof cloudPullInv==="function")cloudPullInv()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sb&&Date.now()-lastVis>1800000){lastVis=Date.now();cloudPull(false);if(typeof cloudPullInv==="function")cloudPullInv()}});
 
 /* ---- Periodos: «Actual» y reportes cerrados ---- */
 var VIEW=null,RF=null;
@@ -1725,6 +1725,65 @@ $("#rep").onclick=e=>{const d=e.target.dataset;
  else if(d.act){openRepModal(C.find(x=>x.id===d.act))}
  else if(d.x&&confirm("¿Eliminar este reporte? Sus actividades concluidas volverán a aparecer en «Actual».")){C=C.filter(c=>c.id!==d.x);if(VIEW===d.x)VIEW=null;if(RF)setRF(null);saveC();all();snd("del");cloudDeleteCorte(d.x)}};
 all();
+  /* ---- COLA DE PENDIENTES: guarda en el equipo y sube cuando vuelva la nube ---- */
+const KPEND="registroCCTV.pend";
+let PEND=[];try{PEND=JSON.parse(localStorage.getItem(KPEND))||[]}catch(e){}
+const savePend=()=>{try{localStorage.setItem(KPEND,JSON.stringify(PEND))}catch(e){}};
+const TBL={act:"cctv_actividades",corte:"cctv_cortes",inv:"cctv_inventarios"};
+const FIND={act:id=>A.find(x=>x.id===id),corte:id=>C.find(x=>x.id===id),inv:id=>INV.find(x=>x.id===id)};
+const PICK={act:pickAct,corte:pickCorte,inv:it=>{const o={id:it.id};IK.forEach(k=>o[k]=it[k]||"");o.img=it.img||"";return o}};
+let flushing=false,again=false;
+async function flushPend(){
+ if(!sb)return false;
+ if(flushing){again=true;return null}
+ flushing=true;let ok=true;
+ try{
+  do{
+   again=false;
+   for(const p of PEND.slice()){
+    let bad=false;
+    try{
+     let r;
+     if(p.op==="del")r=await sb.from(TBL[p.t]).delete().eq("id",p.id);
+     else{const o=FIND[p.t](p.id);if(o)r=await sb.from(TBL[p.t]).upsert(PICK[p.t](o))}
+     bad=!!(r&&r.error);
+    }catch(e){bad=true}
+    if(bad){ok=false;break}
+    PEND=PEND.filter(x=>x.s!==p.s);savePend();
+   }
+  }while(again&&ok);
+ }finally{flushing=false}
+ return ok&&!PEND.length;
+}
+async function pendAdd(t,op,id){
+ PEND=PEND.filter(x=>!(x.t===t&&x.id===id));
+ PEND.push({t,op,id,s:Date.now()+Math.random()});savePend();
+ selfOp=Date.now();
+ const ok=await flushPend();
+ if(ok===null)return;
+ if(ok){setCloudUI(true);toast(op==="del"?"☁️ Eliminado en la nube":"☁️ Guardado en la nube")}
+ else{setCloudUI(false,"Sin nube · "+PEND.length+" cambio(s) pendiente(s)");toast("📦 Guardado en este equipo; se enviará solo cuando vuelva la nube")}
+}
+cloudUpsertAct=a=>a&&pendAdd("act","up",a.id);
+cloudDeleteAct=id=>id&&pendAdd("act","del",id);
+cloudUpsertCorte=c=>c&&pendAdd("corte","up",c.id);
+cloudDeleteCorte=id=>id&&pendAdd("corte","del",id);
+cloudUpsertInv=it=>it&&pendAdd("inv","up",it.id);
+cloudDeleteInv=id=>id&&pendAdd("inv","del",id);
+const _pull=cloudPull,_pullInv=cloudPullInv;
+cloudPull=async function(n){
+ if(!sb)return;
+ const ok=await flushPend();
+ if(ok===null)return;
+ if(!ok){setCloudUI(false,"Sin nube · "+PEND.length+" cambio(s) pendiente(s)");return}
+ return _pull(n);
+};
+cloudPullInv=async function(){
+ if(!sb)return;
+ if(PEND.some(x=>x.t==="inv")){const ok=await flushPend();if(!ok)return}
+ return _pullInv();
+};
+setInterval(()=>{if(sb&&(PEND.length||$("#ftd").classList.contains("off"))){cloudPull(false);cloudPullInv()}},180000);
 initCloud();
   /* ---- MÓDULO DE INVENTARIOS (HERRAMIENTA) ---- */
 const KINV="registroCCTV.inv",
