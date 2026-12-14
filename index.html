@@ -1373,7 +1373,9 @@ document.addEventListener("mouseover",e=>{const c=e.target.closest(".cut");
 addEventListener("scroll",tipHide,true);
 function dash(){
  if(VIEW==="__INV__")return dashInv();
- const L=scope(),t=L.length,
+ const L0=scope(),repC=VIEW&&C.find(x=>x.id===VIEW),hist=!L0.length&&repC&&+repC.t>0,cs=hist?cSets(repC):null,
+ L=hist?[...Array.from({length:+repC.conc||0},(_,i)=>({folio:cs.closed[i]||"Concluida #"+(i+1),estatus:"Concluido",fecha:repC.d1||""})),...Array.from({length:+repC.pend||Math.max(0,(+repC.t||0)-(+repC.conc||0))},(_,i)=>({folio:cs.open[i]||"Pendiente #"+(i+1),estatus:"Pendiente",fecha:repC.d2||repC.d1||""}))]:L0,
+ t=hist?(+repC.t||L.length):L.length,
  n=(k,v)=>L.filter(a=>a[k]===v).length,p=x=>t?Math.round(x*100/t):0,
  conc=n("estatus","Concluido"),pend=n("estatus","Pendiente")+n("estatus","En proceso")+n("estatus","Escalado"),
  alta=L.filter(a=>a.prioridad==="Alta"&&a.estatus!=="Concluido").length,
