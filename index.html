@@ -1008,7 +1008,7 @@ body.dark .ah-det b{color:#EAECEF}
   <button class="bt pr">Guardar clave</button>
  </div>
 </form></dialog>
-<dialog id="lb"><img id="li" alt="Boceto"><div class="lbt"><button type="button" class="lbb" id="lbf" title="Pantalla completa" aria-label="Pantalla completa">⛶</button><button type="button" class="lbb" id="lbx" title="Cerrar (Esc)" aria-label="Cerrar">✕</button></div></dialog>
+<dialog id="lb"><img id="li" alt="Boceto"><div class="lbt"><button type="button" class="lbb" id="lbx" title="Cerrar (Esc)" aria-label="Cerrar">✕</button></div></dialog>
 <div id="cldToast"></div>
 <script>
 /* ==== SUPABASE AUTOMÁTICO EN LÍNEA ==== */
@@ -1453,13 +1453,8 @@ $("#rb").onclick=e=>{const d=e.target.dataset;
  else if(d.d){if(confirm("¿Eliminar esta actividad?")){A=A.filter(a=>a.id!==d.d);save();all();snd("del");cloudDeleteAct(d.d)}}
  else if(d.i){const a=A.find(x=>x.id===d.i);$("#li").src=a[d.k||"boceto"];$("#lb").classList.remove("max");$("#lb").showModal();snd("img")}};
 $("#rb").onchange=e=>{const id=e.target.dataset.s;if(id){const v=e.target.value,item=A.find(a=>a.id===id);item.estatus=v;save();all();snd(v==="Concluido"?"done":"pop");cloudUpsertAct(item);if(v==="Concluido"&&!item.foto2&&confirm("Actividad marcada como Concluida.\n\n¿Deseas agregar la foto final (Después)?"))openF(id,1)}};
-const lbOut=()=>{$("#lb").classList.remove("max");if(document.fullscreenElement){const p=document.exitFullscreen();if(p&&p.catch)p.catch(()=>{})}};
 $("#lb").onclick=e=>{if(e.target===$("#lb"))$("#lb").close()};
 $("#lbx").onclick=()=>$("#lb").close();
-$("#lbf").onclick=()=>{const d=$("#lb"),on=d.classList.toggle("max");$("#lbf").textContent=on?"⤡":"⛶";
- try{if(on){const p=d.requestFullscreen&&d.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}else lbOut()}catch(e){}};
-$("#lb").addEventListener("close",()=>{lbOut();$("#lbf").textContent="⛶"});
-document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&$("#lb").open){$("#lb").classList.remove("max");$("#lbf").textContent="⛶"}});
 $("#q").oninput=()=>{reg();if(Date.now()-lt>45){lt=Date.now();snd("key")}};
 $("#fe").onchange=()=>{reg();snd("pop")};
 $("#fe").innerHTML=`<option value="">Todos los estatus</option>`+EST.map(x=>`<option>${x[0]}</option>`).join("");
