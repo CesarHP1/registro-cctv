@@ -799,6 +799,75 @@ body.dark .ah-det b{color:#EAECEF}
 #pesoFrame{width:100%;height:100%;border:0;background:transparent;display:block}
 @media(max-width:900px){#pesoBox{margin:0 auto}#ahorroBox{flex:1 1 100%;max-width:360px;margin:0 auto}}
 @media print{#pesoBox,#ahorroBox::before,#ahorroBox::after{display:none!important}#ahorroBox{break-inside:avoid;background:#FFF7F0!important}.ah-val{-webkit-text-fill-color:#B45309!important;color:#B45309!important;filter:none!important}}
+/* ===== PRIORIDAD 3D ===== */
+#pri3d{
+  --d:24px;--hd:12px;--glow:.75;--frost:.55;--spd:1;
+  position:relative;height:196px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:inset 0 0 36px rgba(0,0,0,.45);
+  perspective:1000px;overflow:hidden;cursor:grab;touch-action:none;outline:none;
+  background:radial-gradient(90% 70% at 50% 28%,rgba(232,89,12,.1),transparent 70%),linear-gradient(180deg,rgba(24,28,36,.92),rgba(14,16,22,.96));
+}
+body.dark #pri3d{
+  background:radial-gradient(90% 70% at 50% 28%,rgba(232,89,12,.09),transparent 70%),linear-gradient(180deg,rgba(27,30,36,.5),rgba(17,19,23,.78));
+}
+#pri3d.grabbing{cursor:grabbing}
+#pri3d::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(120% 90% at 50% 45%,transparent 48%,rgba(17,19,23,.5))}
+#pri3d .dust{position:absolute;inset:0;z-index:0;pointer-events:none}
+#pri3d .mote{position:absolute;border-radius:50%;animation:priRise linear infinite}
+@keyframes priRise{0%{transform:translateY(14px) scale(.6);opacity:0}15%{opacity:.7}85%{opacity:.5}100%{transform:translateY(-80px) scale(1.1);opacity:0}}
+#pri3d .stage{position:absolute;inset:0;z-index:1;transform-style:preserve-3d;transform-origin:50% 80%;will-change:transform}
+#pri3d .row{position:absolute;left:34px;right:12px;top:20px;bottom:8px;display:flex;align-items:flex-end;justify-content:space-around;gap:6px;transform-style:preserve-3d}
+#pri3d .grid{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,rgba(154,160,171,.22),rgba(154,160,171,.06));transform:translateZ(-32px);transform-origin:left center}
+#pri3d .ylab{position:absolute;left:-7px;transform:translateX(-100%) translateZ(-32px);font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;color:rgba(154,160,171,.82);white-space:nowrap}
+#pri3d .unit{position:absolute;left:-7px;top:-4px;transform:translateX(-100%) translateZ(-32px);font-size:7.5px;letter-spacing:1.2px;color:rgba(154,160,171,.5);text-transform:uppercase}
+#pri3d.building .grid,#pri3d.building .ylab,#pri3d.building .unit{animation:priGridIn .7s var(--ease) backwards}
+@keyframes priGridIn{from{opacity:0}to{opacity:1}}
+#pri3d.building .grid{animation:priGridDraw .7s var(--ease) backwards}
+@keyframes priGridDraw{from{transform:translateZ(-32px) scaleX(0);opacity:0}to{transform:translateZ(-32px) scaleX(1);opacity:1}}
+#pri3d .floor{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#D64541 18%,#E8590C 50%,#4CAF50 82%,transparent);box-shadow:0 0 calc(14px*var(--glow)) rgba(232,89,12,.7);transform:translateZ(2px);transform-origin:center}
+#pri3d.building .floor{animation:priFloorIn .8s .1s var(--ease) backwards}
+@keyframes priFloorIn{from{transform:translateZ(2px) scaleX(0);opacity:0}to{transform:translateZ(2px) scaleX(1);opacity:1}}
+#pri3d .slot{flex:1;max-width:64px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;transform-style:preserve-3d;position:relative}
+#pri3d .ghost{position:absolute;bottom:38px;left:50%;width:36px;transform:translateX(-50%);border:1px dashed rgba(var(--rgb),.55);border-bottom:none;background:linear-gradient(180deg,rgba(var(--rgb),.08),transparent);opacity:0;pointer-events:none}
+#pri3d .bar{position:relative;width:36px;min-height:3px;transform-style:preserve-3d;cursor:pointer;animation:priLev 3.6s ease-in-out infinite}
+@keyframes priLev{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}
+#pri3d .scan{position:absolute;left:-4px;right:-4px;top:-2px;height:3px;transform:translateZ(calc(var(--hd) + 1px));background:linear-gradient(90deg,transparent,#fff 30%,#fff 70%,transparent);box-shadow:0 0 16px 4px rgba(var(--rgb),.9);opacity:0;pointer-events:none}
+#pri3d .face{position:absolute}
+#pri3d .f-front{inset:0;transform:translateZ(var(--hd));border-radius:8px 8px 0 0;background:linear-gradient(180deg,rgba(var(--rgbl),.48),rgba(var(--rgb),.34) 55%,rgba(var(--rgbd),.58));box-shadow:0 0 calc(18px*var(--glow)) rgba(var(--rgb),calc(.48*var(--glow))),inset 1px 0 0 rgba(255,255,255,.35),inset -1px 0 0 rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.55);overflow:hidden}
+#pri3d .f-front::before{content:'';position:absolute;inset:0;background:rgba(255,255,255,calc(var(--frost)*.16))}
+#pri3d .f-front::after{content:'';position:absolute;inset:2px 15% auto;height:32%;border-radius:99px;background:linear-gradient(rgba(255,255,255,.42),transparent);pointer-events:none}
+#pri3d .sheen{position:absolute;inset:0;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.2) 50%,transparent 58%);background-size:250% 100%;animation:priSlide calc(5s/var(--spd)) linear infinite}
+@keyframes priSlide{0%{background-position:130% 0}100%{background-position:-130% 0}}
+#pri3d .f-back{inset:0;transform:translateZ(calc(-1*var(--hd)));background:rgba(var(--rgb),.16);border-radius:8px 8px 0 0}
+#pri3d .f-left{top:0;bottom:0;left:calc(-1*var(--hd));width:var(--d);transform:rotateY(90deg);background:linear-gradient(180deg,rgba(var(--rgb),.42),rgba(var(--rgbd),.5))}
+#pri3d .f-right{top:0;bottom:0;right:calc(-1*var(--hd));width:var(--d);transform:rotateY(90deg);background:linear-gradient(180deg,rgba(var(--rgb),.46),rgba(var(--rgbd),.55));box-shadow:inset -2px 0 6px rgba(0,0,0,.35)}
+#pri3d .f-top{left:0;right:0;top:calc(-1*var(--hd));height:var(--d);transform:rotateX(90deg);border-radius:4px;background:linear-gradient(90deg,rgba(var(--rgbl),.95),rgba(var(--rgb),.82));box-shadow:0 0 calc(14px*var(--glow)) rgba(var(--rgb),calc(.7*var(--glow)));overflow:hidden}
+#pri3d .liq{position:absolute;inset:18%;border-radius:50%;background:rgba(255,255,255,.28);animation:priWob calc(2.6s/var(--spd)) ease-in-out infinite}
+@keyframes priWob{0%,100%{transform:translate(-6%,0) scale(1,.85)}50%{transform:translate(6%,4%) scale(.9,1.05)}}
+#pri3d .chip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%) translateZ(var(--hd));white-space:nowrap;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:10px;background:rgba(20,23,29,.8);border:1px solid rgba(var(--rgb),.55);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 calc(10px*var(--glow)) rgba(var(--rgb),calc(.4*var(--glow)));transition:transform .25s var(--ease),box-shadow .25s;pointer-events:none}
+#pri3d .chip:not(.born){opacity:0}
+#pri3d .chip.born{animation:priChipIn .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes priChipIn{from{transform:translateX(-50%) translateZ(var(--hd)) translateY(8px) scale(.4);opacity:0}to{transform:translateX(-50%) translateZ(var(--hd)) translateY(0) scale(1);opacity:1}}
+#pri3d .bar:hover .chip{transform:translateX(-50%) translateZ(var(--hd)) translateY(-4px);box-shadow:0 0 18px rgba(var(--rgb),.9)}
+#pri3d .chip.best{border-color:rgba(244,162,107,.95);color:#FFD8B8}
+#pri3d .refl{width:36px;height:22px;margin-top:2px;background:linear-gradient(180deg,rgba(var(--rgb),.28),transparent 90%);filter:blur(2px);border-radius:0 0 8px 8px;pointer-events:none}
+#pri3d .lbl{height:14px;margin-top:2px;font-size:9.5px;font-weight:700;letter-spacing:.2px;color:rgba(210,215,224,.9);white-space:nowrap}
+#priTrend{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+#priTline{fill:none;stroke:url(#priTgrad);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1;filter:drop-shadow(0 0 6px rgba(232,89,12,.85))}
+#priTarea{fill:url(#priTgrad);opacity:0}
+#pri3d .node{transform-box:fill-box;transform-origin:center;opacity:0}
+#pri3d .node.on{opacity:1;animation:priNodeIn .45s cubic-bezier(.34,1.56,.64,1),priNodePulse 2.4s ease-in-out .5s infinite}
+@keyframes priNodeIn{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes priNodePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+#pri3d .pri-rip{position:absolute;z-index:4;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid rgba(232,89,12,.9);pointer-events:none;animation:priRip .65s ease-out forwards}
+@keyframes priRip{to{transform:scale(6);opacity:0;border-color:rgba(244,162,107,.15)}}
+#priTip{position:absolute;z-index:7;pointer-events:none;opacity:0;transform:translate(-50%,-110%) scale(.94);transition:opacity .15s,transform .15s var(--ease);min-width:130px;padding:6px 10px;border-radius:10px;background:rgba(20,23,29,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #2E3440;box-shadow:0 12px 28px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+#priTip.on{opacity:1;transform:translate(-50%,-116%) scale(1)}
+#priTip .tm{font-size:9px;letter-spacing:1.3px;color:#9AA0AB;text-transform:uppercase}
+#priTip .tv{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,#F4A26B,#E8590C);-webkit-background-clip:text;background-clip:text;color:transparent}
+#priTip .td{font-size:10.5px;font-weight:700;color:#cfd3da;margin-top:1px}
+@media print{#pri3d .dust,#pri3d .sheen,#pri3d .scan,#priTip{display:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1351,7 +1420,140 @@ return `<div class="cl">${rows.map(r=>`<div class="cc" title="${esc(r[0])}: ${r[
 const donut=rows=>{const t=rows.reduce((s,r)=>s+r[1],0),R=54,C=2*Math.PI*R;let o=0;
 const sg=rows.filter(r=>r[1]).map(r=>{const l=r[1]*C/t,e=`<circle class="sg" data-n="${r[0]}" data-v="${r[1]}" data-d="${Math.max(l-2,.1)} ${C}" cx="70" cy="70" r="${R}" fill="none" stroke="${EC[r[0]]}" stroke-width="18" style="stroke-dasharray:0 ${C};stroke-dashoffset:${-o}" transform="rotate(-90 70 70)"/>`;o+=l;return e}).join("");
 return `<div class="dn"><svg viewBox="0 0 140 140" width="180" height="180" role="img" aria-label="Estatus de actividades"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#EEF0F3" stroke-width="18"/>${sg}<text x="70" y="70" text-anchor="middle" class="dv" data-t="${t}">${t}</text><text x="70" y="88" text-anchor="middle" class="dl">actividades</text></svg><ul>${rows.map(r=>`<li><i style="background:${EC[r[0]]}"></i>${r[0]} <b>${r[1]}</b></li>`).join("")}</ul></div>`};
-const anim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{$$("#charts [data-w]").forEach(e=>e.style.width=e.dataset.w);$$("#charts [data-h]").forEach(e=>e.style.height=e.dataset.h);$$(".sg,.gar").forEach(e=>e.style.strokeDasharray=e.dataset.d)}));
+let priRaf=0,priResizeFn=null;
+const PRI3_C={
+ "Alta":{c:"#D64541",rgb:"214,69,65",rgbl:"232,138,135",rgbd:"142,43,40"},
+ "Media":{c:"#E8590C",rgb:"232,89,12",rgbl:"244,162,107",rgbd:"156,59,8"},
+ "Baja":{c:"#4CAF50",rgb:"76,175,80",rgbl:"143,214,148",rgbd:"46,125,50"},
+ "Sin asignar":{c:"#9AA0AB",rgb:"154,160,171",rgbl:"198,203,212",rgbd:"92,98,112"}
+};
+function renderPri3D(rows){
+ const vp=$("#pri3d");if(!vp||!Array.isArray(rows))return;
+ if(priRaf){cancelAnimationFrame(priRaf);priRaf=0}
+ if(priResizeFn){removeEventListener("resize",priResizeFn);priResizeFn=null}
+ vp.innerHTML=`<div class="dust"></div><div class="stage"><div class="row"><div class="unit">ACT</div><div class="grid" data-p="25" style="animation-delay:.05s"></div><div class="grid" data-p="50" style="animation-delay:.13s"></div><div class="grid" data-p="75" style="animation-delay:.21s"></div><div class="grid" data-p="100" style="animation-delay:.29s"></div><div class="ylab" data-p="25" style="animation-delay:.10s"></div><div class="ylab" data-p="50" style="animation-delay:.18s"></div><div class="ylab" data-p="75" style="animation-delay:.26s"></div><div class="ylab" data-p="100" style="animation-delay:.34s"></div><div class="floor"></div></div></div><svg id="priTrend" aria-hidden="true"><defs><linearGradient id="priTgrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D64541"/><stop offset=".38" stop-color="#E8590C"/><stop offset=".72" stop-color="#4CAF50"/><stop offset="1" stop-color="#9AA0AB"/></linearGradient></defs><path id="priTarea" d=""/><path id="priTline" d="" pathLength="1" stroke-dashoffset="1"/><g id="priNodes"></g></svg><div id="priTip"><div class="tm"></div><div class="tv"></div><div class="td"></div></div>`;
+ const stage=vp.querySelector(".stage"),row=vp.querySelector(".row"),tip=$("#priTip"),floorEl=vp.querySelector(".floor"),
+ tline=$("#priTline"),tarea=$("#priTarea"),nodesG=$("#priNodes"),dust=vp.querySelector(".dust"),
+ grids=[...row.querySelectorAll(".grid")],ylabs=[...row.querySelectorAll(".ylab")],
+ reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,
+ clamp=(v,a,b)=>v<a?a:v>b?b:v,
+ total=rows.reduce((s,r)=>s+(+r[1]||0),0),
+ max=Math.max(1,...rows.map(r=>+r[1]||0)),
+ BASE_OFF=38,BUILD=1.65;
+ let YAW=-14,PITCH=14,ZOOM=1,MAXH=104,t=0,buildT0=0,wasBuilding=true,drift=0,dragging=false,moved=0,hoverI=-1,
+ lastAct=performance.now(),lastTf="",needReplay=vp.clientHeight<=0;
+ const bars=[];
+ const setH=(b,h)=>{b.el.style.height=Math.max(3,h)+"px";b.refl.style.opacity=((h/MAXH)*.5+.08).toFixed(2)};
+ const layout=()=>{
+  const H=vp.clientHeight;if(H<=0)return;
+  MAXH=Math.max(70,H-32-BASE_OFF-22);
+  grids.forEach(g=>g.style.bottom=(BASE_OFF+(+g.dataset.p)/100*MAXH)+"px");
+  ylabs.forEach(l=>{const p=+l.dataset.p;l.textContent=Math.round((max*p)/100);l.style.bottom=(BASE_OFF+p/100*MAXH-5)+"px"});
+  floorEl.style.bottom=BASE_OFF+"px";
+  bars.forEach(b=>{setH(b,(b.cur/max)*MAXH);b.ghost.style.height=((b.target/max)*MAXH)+"px"});
+ };
+ const cols=["rgba(232,89,12,.75)","rgba(214,69,65,.6)","rgba(234,236,239,.5)","rgba(76,175,80,.6)"];
+ for(let i=0;i<14;i++){
+  const m=document.createElement("span");m.className="mote";const s=(1+Math.random()*2).toFixed(1);
+  m.style.width=s+"px";m.style.height=s+"px";m.style.left=(Math.random()*100).toFixed(1)+"%";m.style.top=(25+Math.random()*75).toFixed(1)+"%";
+  m.style.background=cols[i%cols.length];m.style.boxShadow="0 0 7px "+cols[i%cols.length];
+  m.style.animationDuration=(8+Math.random()*9).toFixed(1)+"s";m.style.animationDelay=(-Math.random()*12).toFixed(1)+"s";
+  dust.appendChild(m);
+ }
+ rows.forEach(([k,val],i)=>{
+  const d=PRI3_C[k]||PRI3_C["Sin asignar"],v=+val||0,
+  slot=document.createElement("div");slot.className="slot";
+  const ghost=document.createElement("div");ghost.className="ghost";
+  const bar=document.createElement("div");bar.className="bar";bar.style.animationDelay=(-i*.9)+"s";
+  ["f-back","f-left","f-right","f-front","f-top"].forEach(c=>{
+   const f=document.createElement("div");f.className="face "+c;
+   if(c==="f-front"){const s=document.createElement("div");s.className="sheen";s.style.animationDelay=(-i*.35)+"s";f.appendChild(s)}
+   if(c==="f-top"){const l=document.createElement("div");l.className="liq";l.style.animationDelay=(i*.2)+"s";f.appendChild(l)}
+   bar.appendChild(f);
+  });
+  const scan=document.createElement("div");scan.className="scan";bar.appendChild(scan);
+  const chip=document.createElement("div");chip.className="chip";bar.appendChild(chip);
+  const refl=document.createElement("div");refl.className="refl";
+  const lbl=document.createElement("div");lbl.className="lbl";lbl.textContent=k;
+  slot.append(ghost,bar,refl,lbl);row.appendChild(slot);
+  const node=document.createElementNS("http://www.w3.org/2000/svg","circle");
+  node.setAttribute("class","node");node.setAttribute("r","3.8");node.setAttribute("fill","#fff");
+  node.setAttribute("stroke",d.c);node.setAttribute("stroke-width","1.6");node.style.filter="drop-shadow(0 0 6px "+d.c+")";
+  nodesG.appendChild(node);
+  [bar,refl,ghost].forEach(el=>{el.style.setProperty("--rgb",d.rgb);el.style.setProperty("--rgbl",d.rgbl);el.style.setProperty("--rgbd",d.rgbd)});
+  const b={el:bar,chip,refl,ghost,scan,node,scanOp:0,born:false,target:v,cur:0,vel:0,delay:i*.08,i,k};
+  bar.addEventListener("mouseenter",()=>{if(!dragging){hoverI=i;const pct=total?Math.round(b.target*100/total):0;tip.querySelector(".tm").textContent="Prioridad · "+b.k;tip.querySelector(".tv").textContent=b.target+(b.target===1?" act.":" acts.");tip.querySelector(".td").textContent=pct+"% del total ("+total+")";tip.classList.add("on")}});
+  bar.addEventListener("mouseleave",()=>{if(hoverI===i)hoverI=-1;tip.classList.remove("on")});
+  bars.push(b);
+ });
+ const bestV=Math.max(...bars.map(b=>b.target));
+ bars.forEach(b=>{const isBest=bestV>0&&b.target===bestV;b.chip.classList.toggle("best",isBest);b.chip.textContent=(isBest?"★ ":"")+b.target});
+ const startBuild=()=>{
+  buildT0=t;wasBuilding=true;vp.classList.remove("building");void vp.offsetWidth;vp.classList.add("building");
+  bars.forEach(b=>{b.born=false;b.scanOp=0;b.chip.classList.remove("born");b.node.classList.remove("on");b.ghost.style.height=((b.target/max)*MAXH)+"px"});
+  tline.style.strokeDashoffset="1";tarea.style.opacity="0";tip.classList.remove("on");
+ };
+ const finishBuild=()=>{
+  vp.classList.remove("building");
+  bars.forEach(b=>{if(!b.born){b.born=true;b.chip.classList.add("born");b.node.classList.add("on")}b.scan.style.opacity="0";b.ghost.style.opacity="0"});
+  tline.style.strokeDashoffset="0";tarea.style.opacity=".10";
+ };
+ const replay=()=>{t=0;bars.forEach((b,i)=>{b.cur=0;b.vel=0;b.delay=i*.08;setH(b,0)});startBuild()};
+ const updateTrend=()=>{
+  const w=vp.getBoundingClientRect();if(!w.width||!w.height)return;
+  const pts=[];let baseY=0;
+  bars.forEach((b,i)=>{const r=b.el.getBoundingClientRect();pts.push({x:r.left+r.width/2-w.left,y:r.top-w.top});if(i===0)baseY=r.bottom-w.top});
+  let d="M "+pts[0].x.toFixed(1)+" "+pts[0].y.toFixed(1);
+  for(let i=0;i<pts.length-1;i++){
+   const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+   d+=" C "+(p1.x+(p2.x-p0.x)/6).toFixed(1)+" "+(p1.y+(p2.y-p0.y)/6).toFixed(1)+" "+(p2.x-(p3.x-p1.x)/6).toFixed(1)+" "+(p2.y-(p3.y-p1.y)/6).toFixed(1)+" "+p2.x.toFixed(1)+" "+p2.y.toFixed(1);
+  }
+  tline.setAttribute("d",d);
+  tarea.setAttribute("d",d+" L "+pts[pts.length-1].x.toFixed(1)+" "+baseY.toFixed(1)+" L "+pts[0].x.toFixed(1)+" "+baseY.toFixed(1)+" Z");
+  pts.forEach((p,i)=>{bars[i].node.setAttribute("cx",p.x.toFixed(1));bars[i].node.setAttribute("cy",p.y.toFixed(1))});
+  const prog=clamp((t-buildT0)/BUILD,0,1),e=1-Math.pow(1-prog,3);
+  tline.style.strokeDashoffset=(1-e).toFixed(3);tarea.style.opacity=(.10*e).toFixed(3);
+  if(hoverI>=0&&!dragging){tip.style.left=clamp(pts[hoverI].x,72,w.width-72)+"px";tip.style.top=clamp(pts[hoverI].y-8,56,w.height-16)+"px"}
+ };
+ const rip=(x,y)=>{const r=document.createElement("div");r.className="pri-rip";r.style.left=x+"px";r.style.top=y+"px";vp.appendChild(r);setTimeout(()=>r.remove(),680)};
+ let px=0,py=0,downT=0;
+ vp.onpointerdown=e=>{dragging=true;moved=0;px=e.clientX;py=e.clientY;downT=performance.now();vp.classList.add("grabbing");try{vp.setPointerCapture(e.pointerId)}catch(err){}lastAct=performance.now();tip.classList.remove("on")};
+ vp.onpointermove=e=>{if(!dragging)return;const dx=e.clientX-px,dy=e.clientY-py;moved+=Math.abs(dx)+Math.abs(dy);YAW=clamp(YAW+dx*.18,-36,36);PITCH=clamp(PITCH+dy*.14,4,36);px=e.clientX;py=e.clientY;lastAct=performance.now()};
+ const endDrag=e=>{if(!dragging)return;dragging=false;vp.classList.remove("grabbing");lastAct=performance.now();if(moved<6&&performance.now()-downT<450){const w=vp.getBoundingClientRect();rip(e.clientX-w.left,e.clientY-w.top);replay();snd("pop")}};
+ vp.onpointerup=endDrag;vp.onpointercancel=()=>{dragging=false;vp.classList.remove("grabbing")};
+ vp.onpointerleave=()=>{if(!dragging){hoverI=-1;tip.classList.remove("on")}};
+ vp.addEventListener("wheel",e=>{e.preventDefault();lastAct=performance.now();ZOOM=clamp(ZOOM*Math.exp(-e.deltaY*.001),.72,1.45)},{passive:false});
+ priResizeFn=layout;addEventListener("resize",priResizeFn);
+ let last=performance.now();
+ const frame=now=>{
+  if(!vp.isConnected){priRaf=0;return}
+  if(vp.clientHeight<=0){needReplay=true;last=now;priRaf=requestAnimationFrame(frame);return}
+  if(needReplay){needReplay=false;layout();replay();last=now}
+  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+  bars.forEach(b=>{
+   if(t<b.delay)return;
+   const acc=(b.target-b.cur)*120-b.vel*13;b.vel+=acc*dt;b.cur+=b.vel*dt;
+   if(b.cur<0){b.cur=0;b.vel=0}
+   const h=(b.cur/max)*MAXH;if(Math.abs(h-parseFloat(b.el.style.height||0))>.15)setH(b,h);
+   const constructing=b.target>0&&t>b.delay&&b.cur<b.target*.97;
+   b.scanOp=constructing?(.65+.35*Math.abs(Math.sin(t*22+b.i))):Math.max(0,b.scanOp-dt*5);
+   b.scan.style.opacity=b.scanOp.toFixed(2);
+   b.ghost.style.opacity=(b.target>0?clamp(1-b.cur/b.target,0,1)*.5:0).toFixed(2);
+   if(!b.born&&(b.target===0||b.cur>=b.target*.96||t-b.delay>2)){b.born=true;b.chip.classList.add("born");b.node.classList.add("on")}
+  });
+  const buildingNow=t-buildT0<BUILD;
+  if(wasBuilding&&!buildingNow)finishBuild();
+  wasBuilding=buildingNow;
+  const idle=now-lastAct>3000,targetDrift=(idle&&!dragging&&!reduced)?Math.sin(t*.45)*3.5:0;
+  drift+=(targetDrift-drift)*Math.min(1,dt*2);
+  const tf=`rotateX(${-PITCH}deg) rotateY(${(YAW+drift).toFixed(2)}deg) scale(${ZOOM.toFixed(3)})`;
+  if(tf!==lastTf){stage.style.transform=tf;lastTf=tf}
+  updateTrend();
+  priRaf=requestAnimationFrame(frame);
+ };
+ layout();replay();priRaf=requestAnimationFrame(frame);
+}
+const anim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{$$("#charts [data-w]").forEach(e=>e.style.width=e.dataset.w);$$("#charts [data-h]").forEach(e=>e.style.height=e.dataset.h);$$(".sg,.gar").forEach(e=>e.style.strokeDasharray=e.dataset.d);if(window._priData)renderPri3D(window._priData)}));
 
 /* ---- gráfica de avance (100% = todas las actividades) ---- */
 function avance(L,conc,t){
@@ -1396,7 +1598,8 @@ const lv=(v,max)=>Math.max(.18,Math.min(1,v/(max||1))),
  ];
  $("#kpis").innerHTML=kp.map((k,i)=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><div class="k-cam" style="position:relative;height:66px;margin:4px 10px 8px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#1b202c,#0c0e14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 24px rgba(0,0,0,.55);cursor:crosshair"><canvas class="spkc" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" data-c1="${k[4][0]}" data-c2="${k[4][1]}" data-c3="${k[4][2]}" data-v="${k[5].toFixed(2)}" data-s="${k[6]}" data-f="${k[7]}" data-p="${i*1.4}"></canvas></div><div class="kc">${k[2]}</div></div>`).join("");
  $("#tabs3").innerHTML=tbl("¿Qué tipo de trabajo se hizo?","Tipo de acción",rt)+tbl("¿En qué estado están?","Estatus",re)+tbl("¿Qué tan urgente es?","Prioridad",rp);
- $("#charts").innerHTML=`<div class="card"><h3>Actividades por tipo</h3>${bars(rt)}</div><div class="card"><h3>Estatus de actividades</h3>${donut(re)}</div><div class="card"><h3>Actividades por prioridad</h3>${cols(rp)}</div>`;
+ window._priData=rp;
+ $("#charts").innerHTML=`<div class="card"><h3>Actividades por tipo</h3>${bars(rt)}</div><div class="card"><h3>Estatus de actividades</h3>${donut(re)}</div><div class="card"><h3>Actividades por prioridad</h3><div id="pri3d" tabindex="0"></div></div>`;
  anim();$("#avance").innerHTML=avance(L,conc,t);
  const totAh=L.reduce((s,a)=>s+numA(a),0),concAh=L.filter(a=>a.estatus==="Concluido").reduce((s,a)=>s+numA(a),0),pendAh=totAh-concAh,conM=L.filter(a=>numA(a)>0).length,dsAh=L.map(a=>a.fecha).filter(Boolean).sort(),rngAh=dsAh.length?rg(dsAh[0],dsAh[dsAh.length-1]):"Sin fechas";
  $("#ahorroBox").innerHTML=`<div class="ah-lbl">💰 Ahorro a la empresa</div><div class="ah-val">${mxn(totAh)}</div><div class="ah-rng">📅 ${esc(rngAh)}</div><div class="ah-det"><span>Concluidas <b style="color:#2E9D4F">${mxn(concAh)}</b></span><span>En curso / pend. <b>${mxn(pendAh)}</b></span><span>Con costo reg. <b>${conM} de ${t}</b></span></div>`;
