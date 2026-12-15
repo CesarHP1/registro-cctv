@@ -1988,8 +1988,6 @@ function mountAvance3D(){
   if(top)svg.appendChild(mkS("circle",{cx:75,cy:75,r:R3+8,fill:"none",stroke:"rgba(255,255,255,.16)","stroke-width":1}));
   ring.appendChild(svg);
  }
-
- root.querySelectorAll(".dust").forEach(x=>x.remove());
  root.querySelectorAll(".dust").forEach(x=>x.remove());
  const dust=document.createElement("div");dust.className="dust";
  const dcols=Object.values(AV_EP).map(p=>p.c);
@@ -2040,8 +2038,7 @@ function mountAvance3D(){
   tiles.querySelectorAll("i").forEach(el=>{el.classList.toggle("hi",!!s&&el.dataset.s===s);el.classList.toggle("dim",!!s&&el.dataset.s!==s)});
   leg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",!!s&&b.dataset.s===s));
  };
- tiles.onmouseover=e=>{
-tiles.onmouseover=e=>{
+  tiles.onmouseover=e=>{
   const el=e.target.closest("i");
   if(!el){curTile=null;info.classList.remove("on");filterStatus(null);return}
   info.textContent=`${el.classList.contains("ext")?"⚡ ":""}${el.dataset.f} · ${el.dataset.s}`;info.classList.add("on");
