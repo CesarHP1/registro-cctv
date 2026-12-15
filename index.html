@@ -618,10 +618,10 @@ body.dark .per select.on{background:#241D18;color:var(--or2)}
 .b1{background:#E8590C;top:-8%;left:-6%}.b2{background:#F4A26B;bottom:-10%;right:-6%;animation-delay:-7s}
 body.dark .blob{opacity:.22}
 .sub,nav,.wrap,footer{position:relative;z-index:1}
-.per,.fl,.card,.k{background:rgba(255,255,255,.88);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 28px -12px rgba(43,47,54,.14)}
+.per,.fl,.card,.k{background:rgba(255,255,255,.78);backdrop-filter:blur(8px) saturate(1.25);-webkit-backdrop-filter:blur(8px) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 28px -12px rgba(43,47,54,.14)}
 body.dark .per,body.dark .fl,body.dark .card,body.dark .k{background:rgba(27,30,36,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 14px 32px -12px rgba(0,0,0,.55)}
 #avanceCard::before,.k::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;background:conic-gradient(from var(--border-angle),transparent 20%,#E8590C,#F4A26B,#2E9D4F,transparent 80%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:aeSpin 8s linear infinite;pointer-events:none}
-.k::before{opacity:0;transition:opacity .3s;animation-play-state:paused}.k:hover::before{opacity:1;animation-play-state:running}.sec:not(.on) *,.sec:not(.on) *::before,.sec:not(.on) *::after{animation-play-state:paused!important}#gate.off .hud::before,#gate.off .hud::after,#gate.off .hud__beam,#gate.off .g-lg,#gate.off .g-dot{animation-play-state:paused!important}
+.k::before{opacity:0;transition:opacity .3s}.k:hover::before{opacity:1}
 .cc i,.br i{position:relative;overflow:hidden;box-shadow:0 0 14px rgba(232,89,12,.25)}
 .cc i::after,.br i::after{content:"";position:absolute;inset:2px 15% auto;height:35%;border-radius:99px;background:linear-gradient(rgba(255,255,255,.45),transparent);pointer-events:none}
 .gar{filter:drop-shadow(0 0 8px rgba(46,157,79,.65))}
@@ -1509,11 +1509,7 @@ authT=setTimeout(()=>{
     gToast("success","Acceso concedido",`Entrada registrada · ${folio}.`,2600);
     setTimeout(()=>{
      gate.classList.add("off");
-    setTimeout(()=>{
-     stopParticles();
-     gate.classList.add("off");
-     anim();
-     if(window._initPeso)setTimeout(window._initPeso,350);
+     setTimeout(()=>{stopParticles();anim()},650);
     },1050);
    },320);
   },400);
@@ -1524,7 +1520,7 @@ authT=setTimeout(()=>{
  if(already){
   card.hidden=true;boot.classList.remove("hide");
   requestAnimationFrame(()=>requestAnimationFrame(()=>{bootFill.style.width="100%"}));
-  setTimeout(()=>{stopParticles();gate.classList.add("off");anim();if(window._initPeso)setTimeout(window._initPeso,350)},600);
+  setTimeout(()=>{gate.classList.add("off");setTimeout(()=>{stopParticles();anim()},650)},600);
  }else{
   requestAnimationFrame(()=>requestAnimationFrame(()=>{bootFill.style.width="100%"}));
   setTimeout(()=>{
@@ -1663,8 +1659,7 @@ function renderPri3D(rows){
   bars.forEach(b=>{if(!b.born){b.born=true;b.chip.classList.add("born");b.node.classList.add("on")}b.scan.style.opacity="0";b.ghost.style.opacity="0"});
   tline.style.strokeDashoffset="0";tarea.style.opacity=".10";
  };
- let needTrend=true;
- const replay=()=>{t=0;needTrend=true;bars.forEach((b,i)=>{b.cur=0;b.vel=0;b.delay=i*.15;setH(b,0)});startBuild()};
+ const replay=()=>{t=0;bars.forEach((b,i)=>{b.cur=0;b.vel=0;b.delay=i*.15;setH(b,0)});startBuild()};
  const updateTrend=()=>{
   const w=vp.getBoundingClientRect();if(!w.width||!w.height)return;
   const pts=[];let baseY=0;
@@ -1695,7 +1690,6 @@ function renderPri3D(rows){
  const frame=now=>{
   if(!vp.isConnected){priRaf=0;return}
   if(vp.clientHeight<=0){needReplay=true;last=now;priRaf=requestAnimationFrame(frame);return}
-  if(!needReplay&&(needTrend||hoverI>=0)){updateTrend();needTrend=false}
   if(needReplay){needReplay=false;layout();replay();last=now}
   const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
   bars.forEach(b=>{
@@ -1717,7 +1711,7 @@ function renderPri3D(rows){
   drift+=(targetDrift-drift)*Math.min(1,dt*2);
  const tf=`rotateX(${-PITCH}deg) rotateY(${(YAW+drift).toFixed(2)}deg) scale(${ZOOM.toFixed(3)})`,movedTf=tf!==lastTf;
   if(movedTf){stage.style.transform=tf;lastTf=tf}
-  if(buildingNow||movedTf)needTrend=true;
+  if(buildingNow||movedTf||hoverI>=0)updateTrend();
   priRaf=requestAnimationFrame(frame);
  };
  layout();replay();priRaf=requestAnimationFrame(frame);
@@ -2076,6 +2070,7 @@ function avance(L,conc,t){
  pv=p=>`--c:${p.c};--cl:${p.lt};--cd:${p.deep}`;
  if($("#avHead")){$("#avHead h3").textContent=`Avance del periodo · el 100% son las ${t} actividades`;$("#avPill").textContent=`${conc} / ${t} · ${pct}% cerrado`}
  window._avState={pct,f:t?conc/t:0};
+ queueMicrotask(mountAvance3D);
  return `<div class="av-ring" id="avRing" tabindex="0" role="img" aria-label="Avance de cierre"><div class="stage3" id="avStage3"><div class="floor3"></div><div class="ring3" id="avRing3"><div class="av-core"><b id="avPct">${pct}%</b><span>concluido</span></div></div></div></div><div class="av-body"><div class="av-title-row"><div class="gb">${t?(falta?`Faltan por concluir <b>${falta}</b> de <b>${t}</b>`:`Todo concluido: <b>${t}</b> de <b>${t}</b>`):"Sin actividades en el periodo"}</div><span class="av-hover-info" id="avInfo"></span></div><div class="av-split"><div class="av-mini"><div class="av-mini-top"><span>📋 Plan semanal</span><b>${plC}/${pl.length} (${plP}%)</b></div><div class="av-mini-bar"><i data-w="${plP}%" style="background:linear-gradient(90deg,#FF7A2F,#F4A26B)"></i></div></div><div class="av-mini"><div class="av-mini-top"><span>⚡ Extraordinarias</span><b>${exC}/${ex.length} (${exP}%)</b></div><div class="av-mini-bar"><i data-w="${exP}%" style="background:linear-gradient(90deg,#8E44AD,#C4B5FD)"></i></div></div></div><div class="gs" id="avTiles">${blk.map((a,i)=>`<i class="${isExt(a)?"ext":""}" style="${pv(AV_EP[a.estatus]||AV_EP_DEF)};animation-delay:${Math.min(i*.018,.35)}s" data-f="${esc(a.folio)}" data-s="${esc(a.estatus)}"></i>`).join("")}</div><div class="gl" id="avLeg">${ord.map((s,k)=>`<button type="button" style="${pv(AV_EP[s])}" data-s="${s}" data-k="${k}"><i></i>${s} <span>${counts[s]}</span></button>`).join("")}</div></div>`;
 }
 
@@ -2117,7 +2112,7 @@ const lv=(v,max)=>Math.max(.18,Math.min(1,v/(max||1))),
  $("#tabs3").innerHTML=tbl("¿Qué tipo de trabajo se hizo?","Tipo de acción",rt)+tbl("¿En qué estado están?","Estatus",re)+tbl("¿Qué tan urgente es?","Prioridad",rp);
  window._priData=rp;window._estData=re;
  $("#charts").innerHTML=`<div class="card"><h3>Actividades por tipo</h3>${bars(rt)}</div><div class="card" id="estCard"><h3>Estatus de actividades</h3><div id="est3d"></div></div><div class="card" id="priCard"><h3>Actividades por prioridad</h3><div id="pri3d" tabindex="0"></div></div>`;
- $("#avance").innerHTML=avance(L,conc,t);if($("#gate").classList.contains("off"))anim();
+ anim();$("#avance").innerHTML=avance(L,conc,t);
  const totAh=L.reduce((s,a)=>s+numA(a),0),concAh=L.filter(a=>a.estatus==="Concluido").reduce((s,a)=>s+numA(a),0),pendAh=totAh-concAh,conM=L.filter(a=>numA(a)>0).length,dsAh=L.map(a=>a.fecha).filter(Boolean).sort(),rngAh=dsAh.length?rg(dsAh[0],dsAh[dsAh.length-1]):"Sin fechas";
  $("#ahorroBox").innerHTML=`<div class="ah-lbl">💰 Ahorro a la empresa</div><div class="ah-val">${mxn(totAh)}</div><div class="ah-rng">📅 ${esc(rngAh)}</div><div class="ah-det"><span>Concluidas <b style="color:#2E9D4F">${mxn(concAh)}</b></span><span>En curso / pend. <b>${mxn(pendAh)}</b></span><span>Con costo reg. <b>${conM} de ${t}</b></span></div>`;
 const plL=L.filter(a=>!isExt(a)),exL=L.filter(isExt),plC=plL.filter(a=>a.estatus==="Concluido").length,exC=exL.filter(a=>a.estatus==="Concluido").length,
@@ -2341,14 +2336,13 @@ async function cloudPull(notify){
    const cur=getAuth();
    if(cur.user!==cfg.usr||cur.pass!==cfg.pwd)saveAuth({user:cfg.usr,pass:cfg.pwd});
   }
-  const normEq=(x,y)=>{const s=l=>JSON.stringify(l.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))));return s(x)===s(y)};
   if(r1.data){
    const nextA=r1.data.map(unpackAct);
-   if(!normEq(nextA,A)&&(nextA.length||(cfg&&cfg.initialized))){A=nextA;save();changed=true}
+   if(JSON.stringify(nextA)!==JSON.stringify(A)&&(nextA.length||(cfg&&cfg.initialized))){A=nextA;save();changed=true}
   }
   if(r2.data){
    const nextC=r2.data.map(pickCorte);
-   if(!normEq(nextC,C)&&(nextC.length||(cfg&&cfg.initialized))){C=nextC;saveC();changed=true}
+   if(JSON.stringify(nextC)!==JSON.stringify(C)&&(nextC.length||(cfg&&cfg.initialized))){C=nextC;saveC();changed=true}
   }
   if(changed){all();if(notify){toast("🔄 Actualizado en tiempo real");snd("pop")}}
   setCloudUI(true);
@@ -2592,10 +2586,8 @@ async function cloudPullInv(){
    else toast("⚠️ Error al subir inventario a la nube");
    return;
   }
- const nextInv=data.map(x=>{const o={id:x.id};IK.forEach(k=>o[k]=x[k]||"");o.img=x.img||"";return o});
-  const eqInv=l=>JSON.stringify(l.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))));
-  if(nextInv.length&&eqInv(nextInv)!==eqInv(INV)){
-   INV=nextInv;
+  if(data.length&&JSON.stringify(data)!==JSON.stringify(INV)){
+   INV=data.map(x=>{const o={id:x.id};IK.forEach(k=>o[k]=x[k]||"");o.img=x.img||"";return o});
    saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar();
   }
  }catch(e){}
@@ -2704,9 +2696,9 @@ renderInv();syncBar();cloudPullInv();
   const dt=ltm?Math.min(.05,Math.max(.001,(now-ltm)/1000)):.016;ltm=now;
   if(!document.hidden&&$("#v1").classList.contains("on")&&$("#gate").classList.contains("off")){
    const k=dt*60;tm+=dt*2.1;
-  const cams=[...$$("#kpis .k-cam")].map(cam=>{const rc=cam.getBoundingClientRect();return(rc.bottom>=0&&rc.top<=innerHeight)?{cam,w:Math.min(600,cam.clientWidth)}:null}).filter(Boolean);
-   cams.forEach(({cam,w})=>{
-    const cv=cam.firstElementChild,h=66;if(!cv||!w)return;
+   $$("#kpis .k-cam").forEach(cam=>{
+    const rc=cam.getBoundingClientRect();if(rc.bottom<0||rc.top>innerHeight)return;
+    const cv=cam.firstElementChild,w=Math.min(600,cam.clientWidth),h=66;if(!cv||!w)return;
     const dpr=Math.min(devicePixelRatio||1,1.5);
     if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
     if(!cam._st)cam._st={pulse:0,nodes:Array.from({length:14},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8}))};
@@ -2814,8 +2806,7 @@ renderInv();syncBar();cloudPullInv();
  ["pointerdown","keydown"].forEach(ev=>addEventListener(ev,()=>Sfx.wake(),true));
 
  let activeIdx=0,centers=[],barWidth=0,ringW=78,iconY=31,ax=0,av=0,bx=0,bv=0,to=0,trip=1,minDist=0;
- let dragging=false,downX=0,moved=false,wasSettled=true,lastT=performance.now(),arcRaf=0;
- const wakeArc=()=>{if(!arcRaf){lastT=performance.now();arcRaf=requestAnimationFrame(tick)}};
+ let dragging=false,downX=0,moved=false,wasSettled=true,lastT=performance.now();
  const ease=u=>u*u*(3-2*u),clampX=x=>centers.length?Math.max(centers[0],Math.min(centers[centers.length-1],x)):x;
  function ripple(x,s=1){const r=document.createElement("i");r.className="ripple";r.style.left=x+"px";r.style.top=iconY+"px";r.style.setProperty("--s",s);r.addEventListener("animationend",()=>r.remove());ripples.appendChild(r)}
  function measure(){
@@ -2823,7 +2814,7 @@ renderInv();syncBar();cloudPullInv();
   barWidth=br.width;ringW=Math.min(86,Math.max(58,barWidth/5-10));iconY=br.height/2;
   rimRects.forEach(r=>{r.setAttribute("width",Math.max(0,barWidth-1.5));r.setAttribute("height",Math.max(0,br.height-1.5))});
   centers=tabs.map(t=>{const r=t.getBoundingClientRect();return r.left-br.left+r.width/2});
-  if(!ax&&!bx){ax=bx=to=centers[activeIdx];renderPath(0)}else{to=centers[activeIdx];renderPath(0)}
+  if(!ax&&!bx){ax=bx=to=centers[activeIdx];renderPath(0)}else to=centers[activeIdx];
  }
  function syncView(idx){$$(".tb,.sec").forEach(x=>x.classList.remove("on"));tabs[idx].classList.add("on");$("#"+tabs[idx].dataset.v).classList.add("on");if(idx===0&&typeof animBars==="function")animBars()}
  function setActiveTab(idx,fromDrag=false){
@@ -2834,8 +2825,6 @@ renderInv();syncBar();cloudPullInv();
   bar.style.setProperty("--acc",acc);
   if(changed){syncView(idx);Sfx.select(idx);ripple(centers[idx]);if(navigator.vibrate)navigator.vibrate(6)}
   if(!fromDrag){const tx=centers[idx];trip=Math.max(1,Math.abs(tx-ax));minDist=trip;to=tx}
-  wakeArc();
-  wakeArc();
  }
  const nearest=x=>{let b=0,bd=1e9;centers.forEach((c,i)=>{const d=Math.abs(c-x);if(d<bd){bd=d;b=i}});return b};
  const ringPath=(cx0,cy)=>{const w=ringW,h=44,r=h/2,l=cx0-w/2,rt=cx0+w/2,tp=cy-r,bt=cy+r;return `M ${l+r} ${tp} L ${rt-r} ${tp} A ${r} ${r} 0 0 1 ${rt-r} ${bt} L ${l+r} ${bt} A ${r} ${r} 0 0 1 ${l+r} ${tp} Z`};
@@ -2858,19 +2847,17 @@ renderInv();syncBar();cloudPullInv();
   if(centers.length){
    if(dragging){av+=(-320*(ax-to)-28*av)*dt;bv+=(-110*(bx-ax)-18*bv)*dt}
    else{minDist=Math.min(minDist,Math.abs(to-ax));const home=1-ease(trip>0?Math.min(1,minDist/trip):0);av+=(-235*(ax-to)-22*av)*dt;bv+=(-(62+155*home)*(bx-to)-(14+12*home)*bv)*dt}
-  ax+=av*dt;bx+=bv*dt;
-   if(!dragging&&Math.abs(ax-to)<.2&&Math.abs(bx-to)<.2&&Math.abs(av)<1&&Math.abs(bv)<1){ax=bx=to;av=bv=0;renderPath(0);arcRaf=0;return}
-   renderPath(Math.min(4.8,(Math.abs(av)+Math.abs(bv))*.0028));
+   ax+=av*dt;bx+=bv*dt;renderPath(Math.min(4.8,(Math.abs(av)+Math.abs(bv))*.0028));
   }
-  arcRaf=requestAnimationFrame(tick);
+  requestAnimationFrame(tick);
  }
- bar.addEventListener("pointerdown",e=>{bar.setPointerCapture(e.pointerId);downX=e.clientX-bar.getBoundingClientRect().left;moved=false;dragging=true;to=clampX(downX);wakeArc()});
+ bar.addEventListener("pointerdown",e=>{bar.setPointerCapture(e.pointerId);downX=e.clientX-bar.getBoundingClientRect().left;moved=false;dragging=true;to=clampX(downX)});
  bar.addEventListener("pointermove",e=>{if(!dragging)return;const x=e.clientX-bar.getBoundingClientRect().left;if(Math.abs(x-downX)>6)moved=true;to=clampX(x);const n=nearest(to);if(n!==activeIdx)setActiveTab(n,true)});
  function endDrag(e){if(!dragging)return;dragging=false;const x=e.clientX-bar.getBoundingClientRect().left,idx=nearest(moved?clampX(x):x);if(!moved&&idx===activeIdx)Sfx.tap(idx);setActiveTab(idx,false)}
  bar.addEventListener("pointerup",endDrag);bar.addEventListener("pointercancel",endDrag);
  bar.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();setActiveTab((activeIdx+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length);tabs[activeIdx].focus()});
  tabs.forEach((t,i)=>t.addEventListener("click",()=>{if(!dragging)setActiveTab(i,false)}));
- addEventListener("resize",measure);setTimeout(measure,100);measure();if(!centers.length)wakeArc();
+ addEventListener("resize",measure);setTimeout(measure,100);measure();requestAnimationFrame(tick);
 })();
  /* ---- Estimulación, onda y sonido cristalino Lumen en las ventanas ---- */
 (()=>{
@@ -2949,9 +2936,7 @@ renderInv();syncBar();cloudPullInv();
 (()=>{
  const f=document.getElementById("pesoFrame");
  if(!f)return;
- window._initPeso=()=>{
-  if(f.dataset.ok)return;f.dataset.ok="1";
-  f.srcdoc=`<!DOCTYPE html>
+ f.srcdoc=`<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -3106,11 +3091,10 @@ try{new FontLoader().load(CFG.fuente,usarFuente,undefined,usarRespaldo);}catch(e
 let baseDist=8,zoomObjetivo=1,zoomActual=1;
 function encuadrar(){
  const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
- if(!w||!h)return;
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(w,h,false);
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(w,h,false);
  camera.aspect=w/h;baseDist=Math.max(7.6,5.2/Math.max(camera.aspect,.35));camera.updateProjectionMatrix();
 }
-encuadrar();new ResizeObserver(()=>{encuadrar();if(iniciado&&!document.hidden&&canvas.clientWidth){reloj.getDelta();renderer.setAnimationLoop(tick);}}).observe(canvas);addEventListener('orientationchange',encuadrar);
+encuadrar();new ResizeObserver(encuadrar).observe(canvas);addEventListener('orientationchange',encuadrar);
 
 const av={x:0,y:0},punteros=new Map();
 let arrastrando=false,pellizcando=false,ultimoX=0,ultimoY=0,inicioX=0,inicioY=0,inicioT=0,ultimoT=0,velX=0,velY=0,pinchBase=0,pinchZoom=1,movido=0,flash=0,popT=9,nacido=-1,tambaleo=0;
@@ -3174,8 +3158,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
 <\/script>
 </body>
 </html>`;
- };
- if(document.getElementById("gate")?.classList.contains("off"))window._initPeso();
 })();
 (()=>{
  const box=document.getElementById("ahorroBox");
@@ -3246,4 +3228,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
 })();
 </script>
 </body>
-</html>
+</html> guardalo
