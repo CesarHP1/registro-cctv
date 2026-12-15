@@ -1572,9 +1572,9 @@ if(!Array.isArray(A)){A=seed();save()}
 
 /* ---- reporte de estatus ---- */
 const tbl=(title,h,rows)=>{const t=rows.reduce((s,r)=>s+r[1],0),p=n=>t?Math.round(n*100/t):0;
-return `<div class="card"><h3>${title}</h3><table class="m"><tr><th>${h}</th><th>Cantidad</th><th>% del total</th></tr>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><b>${r[1]}</b></td><td><span class="pb"><i style="width:${t?r[1]*100/t:0}%"></i><u>${p(r[1])}%</u></span></td></tr>`).join("")}<tr class="tt"><td>Total</td><td>${t}</td><td>${t?100:0}%</td></tr></table></div>`};
+return `<div class="card"><h3>${title}</h3><table class="m"><tr><th>${h}</th><th>Cantidad</th><th>% del total</th></tr>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><b data-num="${r[1]}">${r[1]}</b></td><td><span class="pb"><i style="width:0" data-w="${t?r[1]*100/t:0}%"></i><u data-num="${p(r[1])}" data-suf="%">${p(r[1])}%</u></span></td></tr>`).join("")}<tr class="tt"><td>Total</td><td data-num="${t}">${t}</td><td>${t?100:0}%</td></tr></table></div>`};
 const bars=rows=>{const m=Math.max(1,...rows.map(r=>r[1]));
-return rows.map(r=>`<div class="br" title="${esc(r[0])}: ${r[1]}"><span>${esc(r[0])}</span><div><i style="width:0;background:linear-gradient(90deg,#F4A26B,#E8590C)" data-w="${r[1]*100/m}%"></i></div><b>${r[1]}</b></div>`).join("")};
+return rows.map(r=>`<div class="br" title="${esc(r[0])}: ${r[1]}"><span>${esc(r[0])}</span><div><i style="width:0;background:linear-gradient(90deg,#F4A26B,#E8590C)" data-w="${r[1]*100/m}%"></i></div><b data-num="${r[1]}">${r[1]}</b></div>`).join("")};
 const cols=rows=>{const m=Math.max(1,...rows.map(r=>r[1]));
 return `<div class="cl">${rows.map(r=>`<div class="cc" title="${esc(r[0])}: ${r[1]}"><b>${r[1]}</b><i style="height:0;background:linear-gradient(180deg,${PC[r[0]]},${PC[r[0]]}88)" data-h="calc((100% - 40px)*${r[1]/m})"></i><span>${esc(r[0])}</span></div>`).join("")}</div>`};
 const donut=rows=>{const t=rows.reduce((s,r)=>s+r[1],0),R=54,C=2*Math.PI*R;let o=0;
@@ -1895,7 +1895,19 @@ function renderEst3D(rows){
  };
  replay();estRaf=requestAnimationFrame(frame);
 }
-const anim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{$$("#charts [data-w]").forEach(e=>e.style.width=e.dataset.w);$$("#charts [data-h]").forEach(e=>e.style.height=e.dataset.h);$$(".sg,.gar").forEach(e=>e.style.strokeDasharray=e.dataset.d);if(window._priData)renderPri3D(window._priData);if(window._estData)renderEst3D(window._estData);if(window._avState&&$("#avRing"))mountAvance3D()}));
+const animBars=()=>{
+ $$("#tabs3 [data-w],#charts [data-w]").forEach(e=>e.style.width="0");
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  $$("#tabs3 [data-w],#charts [data-w]").forEach(e=>e.style.width=e.dataset.w);
+  $$("#tabs3 [data-num],#charts [data-num]").forEach(el=>{
+   const tg=+el.dataset.num,suf=el.dataset.suf||"";
+   if(!tg){el.textContent="0"+suf;return}
+   const st=performance.now(),step=now=>{const k=Math.min(1,(now-st)/650),e=1-Math.pow(1-k,3);el.textContent=Math.round(tg*e)+suf;if(k<1&&el.isConnected)requestAnimationFrame(step)};
+   requestAnimationFrame(step);
+  });
+ }));
+};
+const anim=()=>{animBars();requestAnimationFrame(()=>requestAnimationFrame(()=>{$$("#charts [data-h]").forEach(e=>e.style.height=e.dataset.h);$$(".sg,.gar").forEach(e=>e.style.strokeDasharray=e.dataset.d);if(window._priData)renderPri3D(window._priData);if(window._estData)renderEst3D(window._estData);if(window._avState&&$("#avRing"))mountAvance3D()}))};
 /* ---- gráfica de avance 3D + matriz interactiva + ASMR ---- */
 const AV_EP={
  "Concluido":{c:"#22B35A",lt:"#6BE79A",deep:"#0F7F3E",dark:"#0A4526"},
@@ -2804,7 +2816,7 @@ renderInv();syncBar();cloudPullInv();
   centers=tabs.map(t=>{const r=t.getBoundingClientRect();return r.left-br.left+r.width/2});
   if(!ax&&!bx){ax=bx=to=centers[activeIdx];renderPath(0)}else to=centers[activeIdx];
  }
- function syncView(idx){$$(".tb,.sec").forEach(x=>x.classList.remove("on"));tabs[idx].classList.add("on");$("#"+tabs[idx].dataset.v).classList.add("on")}
+ function syncView(idx){$$(".tb,.sec").forEach(x=>x.classList.remove("on"));tabs[idx].classList.add("on");$("#"+tabs[idx].dataset.v).classList.add("on");if(idx===0&&typeof animBars==="function")animBars()}
  function setActiveTab(idx,fromDrag=false){
   if(idx<0||idx>=tabs.length)return;
   const changed=idx!==activeIdx;activeIdx=idx;
