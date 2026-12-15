@@ -1002,6 +1002,32 @@ body.dark #avanceCard .av-left{background:rgba(13,16,22,.55)}
 @media(max-width:1060px){#avanceCard .av-grid{grid-template-columns:1fr}}
 @media(max-width:600px){#avanceCard .av-left{flex-direction:column;text-align:center}#avanceCard .av-split{grid-template-columns:1fr}#avanceCard .av-vault{grid-template-columns:1fr;text-align:center;justify-items:center;padding:16px}#avanceCard .ah-lbl,#avanceCard .ah-rng{margin-inline:auto}#avanceCard .ah-det{width:100%}}
 @media print{#avanceCard .dust,#avanceCard .av-rip,#avanceCard .av-hover-info,#avanceCard .av-vault::before,#avanceCard .av-vault::after{display:none!important}#avanceCard .av-grid{grid-template-columns:1.5fr 1fr}#avanceCard .av-vault{grid-template-columns:1fr}}
+@media print{
+  body.dark .pb,body.dark .br div{background:#EEF0F3!important}
+  #pri3d,#est3d,#avanceCard .av-left{background:#fff!important;border-color:#D9DCE1!important;box-shadow:none!important;color:#2B2F36!important}
+  #pri3d{height:190px!important}
+  #pri3d::after,#priTrend,#pri3d .f-back,#pri3d .f-left,#pri3d .f-right,#pri3d .f-top,#pri3d .refl,#pri3d .ghost,#pri3d .f-front::before,#pri3d .f-front::after,#est3d .layer:not(.top),#est3d .floor-glow,#avanceCard .layer3:not(.top),#avanceCard .floor3{display:none!important}
+  #pri3d .stage,#est3d .stage,#est3d .ring-float,#est3d .layer.top,#est3d .core,#avanceCard .stage3,#avanceCard .ring3,#avanceCard .layer3.top,#avanceCard .av-core{transform:none!important}
+  #pri3d .f-front{transform:none!important;background:rgb(var(--rgb))!important;box-shadow:none!important}
+  #pri3d .chip{opacity:1!important;transform:translateX(-50%)!important;background:#fff!important;color:#2B2F36!important;border:1px solid #D9DCE1!important;box-shadow:none!important}
+  #pri3d .lbl{color:#2B2F36!important}
+  #pri3d .ylab,#pri3d .unit{color:#5B6270!important;transform:translateX(-100%)!important}
+  #pri3d .grid{background:#E5E7EB!important;transform:none!important}
+  #pri3d .floor{transform:none!important;box-shadow:none!important}
+  #est3d .layer.top circle:first-of-type,#avanceCard .layer3.top circle:first-of-type{stroke:#EEF0F3!important}
+  #est3d .core,#avanceCard .av-core{background:#fff!important;border-color:#D9DCE1!important;box-shadow:none!important}
+  #est3d .core b,#avanceCard .av-core b,#avanceCard .gb,#avanceCard .av-mini-top,#avanceCard .av-mini-top b,#est3d .li-name,#est3d .li-val{color:#2B2F36!important;text-shadow:none!important}
+  #est3d .core span,#avanceCard .av-core span{color:#5B6270!important}
+  #est3d .li,#avanceCard .av-pill,#avanceCard .av-mini,#avanceCard .gl button{background:#F8F9FA!important;border-color:#D9DCE1!important;color:#2B2F36!important}
+  #est3d .li-bar,#avanceCard .av-mini-bar{background:#E5E7EB!important}
+  #avanceCard .av-vault{background:#FFF7F0!important;border-color:#F4A26B!important;box-shadow:none!important}
+  #avanceCard .ah-lbl,#avanceCard .ah-rng{color:#B45309!important}
+  #avanceCard .ah-rng{background:rgba(242,184,62,.16)!important;border-color:rgba(242,184,62,.35)!important}
+  #avanceCard .ah-val{-webkit-text-fill-color:#B45309!important;color:#B45309!important;filter:none!important}
+  #avanceCard .ah-det{border-top-color:rgba(242,184,62,.35)!important;color:#5B6270!important}
+  #avanceCard .ah-det span{background:rgba(242,184,62,.09)!important}
+  #avanceCard .ah-det b{color:#2B2F36!important}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1494,7 +1520,7 @@ authT=setTimeout(()=>{
  if(already){
   card.hidden=true;boot.classList.remove("hide");
   requestAnimationFrame(()=>requestAnimationFrame(()=>{bootFill.style.width="100%"}));
-  setTimeout(()=>{gate.classList.add("off");setTimeout(()=>{stopParticles()},650)},600);
+  setTimeout(()=>{gate.classList.add("off");setTimeout(()=>{stopParticles();anim()},650)},600);
  }else{
   requestAnimationFrame(()=>requestAnimationFrame(()=>{bootFill.style.width="100%"}));
   setTimeout(()=>{
@@ -1683,9 +1709,9 @@ function renderPri3D(rows){
   wasBuilding=buildingNow;
   const idle=now-lastAct>3500,targetDrift=(idle&&!dragging&&!reduced)?Math.sin(t*.4)*3:0;
   drift+=(targetDrift-drift)*Math.min(1,dt*2);
-  const tf=`rotateX(${-PITCH}deg) rotateY(${(YAW+drift).toFixed(2)}deg) scale(${ZOOM.toFixed(3)})`;
-  if(tf!==lastTf){stage.style.transform=tf;lastTf=tf}
-  updateTrend();
+ const tf=`rotateX(${-PITCH}deg) rotateY(${(YAW+drift).toFixed(2)}deg) scale(${ZOOM.toFixed(3)})`,movedTf=tf!==lastTf;
+  if(movedTf){stage.style.transform=tf;lastTf=tf}
+  if(buildingNow||movedTf||hoverI>=0)updateTrend();
   priRaf=requestAnimationFrame(frame);
  };
  layout();replay();priRaf=requestAnimationFrame(frame);
@@ -1869,8 +1895,7 @@ function renderEst3D(rows){
  };
  replay();estRaf=requestAnimationFrame(frame);
 }
-const anim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{$$("#charts [data-w]").forEach(e=>e.style.width=e.dataset.w);$$("#charts [data-h]").forEach(e=>e.style.height=e.dataset.h);$$(".sg,.gar").forEach(e=>e.style.strokeDasharray=e.dataset.d);;if(window._avState&&$("#avRing"))mountAvance3D();if(window._estData)renderEst3D(window._estData)}));
-
+const anim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{$$("#charts [data-w]").forEach(e=>e.style.width=e.dataset.w);$$("#charts [data-h]").forEach(e=>e.style.height=e.dataset.h);$$(".sg,.gar").forEach(e=>e.style.strokeDasharray=e.dataset.d);if(window._priData)renderPri3D(window._priData);if(window._estData)renderEst3D(window._estData);if(window._avState&&$("#avRing"))mountAvance3D()}));
 /* ---- gráfica de avance 3D + matriz interactiva + ASMR ---- */
 const AV_EP={
  "Concluido":{c:"#22B35A",lt:"#6BE79A",deep:"#0F7F3E",dark:"#0A4526"},
@@ -1964,6 +1989,8 @@ function mountAvance3D(){
   ring.appendChild(svg);
  }
 
+ root.querySelectorAll(".dust").forEach(x=>x.remove());
+ root.querySelectorAll(".dust").forEach(x=>x.remove());
  const dust=document.createElement("div");dust.className="dust";
  const dcols=Object.values(AV_EP).map(p=>p.c);
  for(let i=0;i<14;i++){
@@ -2013,15 +2040,16 @@ function mountAvance3D(){
   tiles.querySelectorAll("i").forEach(el=>{el.classList.toggle("hi",!!s&&el.dataset.s===s);el.classList.toggle("dim",!!s&&el.dataset.s!==s)});
   leg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",!!s&&b.dataset.s===s));
  };
- tiles.addEventListener("mouseover",e=>{
+ tiles.onmouseover=e=>{
+tiles.onmouseover=e=>{
   const el=e.target.closest("i");
   if(!el){curTile=null;info.classList.remove("on");filterStatus(null);return}
   info.textContent=`${el.classList.contains("ext")?"⚡ ":""}${el.dataset.f} · ${el.dataset.s}`;info.classList.add("on");
   if(el!==curTile){curTile=el;filterStatus(el.dataset.s);AV_ASMR.square([...tiles.children].indexOf(el),el)}
- });
- tiles.addEventListener("mouseleave",()=>{curTile=null;info.classList.remove("on");filterStatus(null)});
- leg.addEventListener("mouseover",e=>{const b=e.target.closest("button");if(!b)return;if(b!==curLeg){curLeg=b;filterStatus(b.dataset.s);AV_ASMR.status(+b.dataset.k)}});
- leg.addEventListener("mouseleave",()=>{curLeg=null;filterStatus(null)});
+ };
+ tiles.onmouseleave=()=>{curTile=null;info.classList.remove("on");filterStatus(null)};
+ leg.onmouseover=e=>{const b=e.target.closest("button");if(!b)return;if(b!==curLeg){curLeg=b;filterStatus(b.dataset.s);AV_ASMR.status(+b.dataset.k)}};
+ leg.onmouseleave=()=>{curLeg=null;filterStatus(null)};
 }
 
 function avance(L,conc,t){
@@ -2657,7 +2685,7 @@ renderInv();syncBar();cloudPullInv();
  });
  function loop(now){
   const dt=ltm?Math.min(.05,Math.max(.001,(now-ltm)/1000)):.016;ltm=now;
-  if(!document.hidden&&$("#v1").classList.contains("on")){
+  if(!document.hidden&&$("#v1").classList.contains("on")&&$("#gate").classList.contains("off")){
    const k=dt*60;tm+=dt*2.1;
    $$("#kpis .k-cam").forEach(cam=>{
     const rc=cam.getBoundingClientRect();if(rc.bottom<0||rc.top>innerHeight)return;
