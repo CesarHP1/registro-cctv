@@ -827,7 +827,7 @@ body.dark #pri3d{
 #pri3d .mote{position:absolute;border-radius:50%;animation:priRise linear infinite}
 @keyframes priRise{0%{transform:translateY(14px) scale(.6);opacity:0}15%{opacity:.7}85%{opacity:.5}100%{transform:translateY(-80px) scale(1.1);opacity:0}}
 #pri3d .stage{position:absolute;inset:0;z-index:1;transform-style:preserve-3d;transform-origin:50% 82%;will-change:transform}
-#pri3d .row{position:absolute;left:36px;right:12px;top:22px;bottom:8px;display:flex;align-items:flex-end;justify-content:space-around;gap:6px;transform-style:preserve-3d}
+#pri3d .row{position:absolute;left:38px;right:18px;top:20px;bottom:14px;display:flex;align-items:flex-end;justify-content:space-around;gap:6px;transform-style:preserve-3d}
 #pri3d .grid{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,rgba(154,160,171,.22),rgba(154,160,171,.06));transform:translateZ(-34px);transform-origin:left center}
 #pri3d .ylab{position:absolute;left:-7px;transform:translateX(-100%) translateZ(-34px);font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;color:rgba(154,160,171,.85);white-space:nowrap}
 #pri3d .unit{position:absolute;left:-7px;top:-4px;transform:translateX(-100%) translateZ(-34px);font-size:7.5px;letter-spacing:1.2px;color:rgba(154,160,171,.55);text-transform:uppercase}
@@ -1600,7 +1600,7 @@ function renderPri3D(rows){
  total=rows.reduce((s,r)=>s+(+r[1]||0),0),
  max=Math.max(1,...rows.map(r=>+r[1]||0)),
  BASE_OFF=42,BUILD=2.4,MINH=3;
- let YAW=-18,PITCH=16,ZOOM=1,MAXH=108,t=0,buildT0=0,wasBuilding=true,drift=0,dragging=false,moved=0,hoverI=-1,
+ let YAW=-11,PITCH=13,ZOOM=0.94,MAXH=108,t=0,buildT0=0,wasBuilding=true,drift=0,dragging=false,moved=0,hoverI=-1,
  lastAct=performance.now(),lastTf="",needReplay=vp.clientHeight<=0;
  const bars=[];
  const valH=v=>(v/max)*MAXH;
