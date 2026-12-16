@@ -1242,7 +1242,7 @@ body.dark #avanceCard .av-left{background:rgba(13,16,22,.55)}
   <div class="kpis" id="kpis"></div>
   <div class="g3" id="tabs3"></div>
   <div class="g3" id="charts"></div>
-  <div class="card" id="avanceCard" style="margin-bottom:16px"><div class="av-head" id="avHead"><h3>Avance del periodo</h3>></div><div class="av-grid"><div class="av-left" id="avance"></div><div class="av-vault" id="avVault"><div class="ah-info" id="ahorroBox"></div><div id="pesoBox" title="Ahorro a la empresa · Arrastra para girar, toca para sonido de monedas"><iframe id="pesoFrame" title="Signo de pesos 3D" allowtransparency="true"></iframe></div></div></div></div>
+  <div class="card" id="avanceCard" style="margin-bottom:16px"><div class="av-head" id="avHead"><h3>Avance del periodo</h3></div><div class="av-grid"><div class="av-left" id="avance"></div><div class="av-vault" id="avVault"><div class="ah-info" id="ahorroBox"></div><div id="pesoBox" title="Ahorro a la empresa · Arrastra para girar, toca para sonido de monedas"><iframe id="pesoFrame" title="Signo de pesos 3D" allowtransparency="true"></iframe></div></div></div></div>
   <div class="card" id="lect"></div>
  </section>
  <section class="sec" id="v2">
@@ -2549,13 +2549,14 @@ async function cloudPull(notify){
   const [r1,r2,r3]=await Promise.all([
    sb.from("cctv_actividades").select("*"),
    sb.from("cctv_cortes").select("*"),
-   sb.from("cctv_config").select("*").eq("id","main").maybeSingle()
+   sb.from("cctv_config").select("*")
   ]);
   if(r1.error)throw r1.error;
   if(r2.error)throw r2.error;
   if(r3.error)throw r3.error;
 
-  const cfg=r3.data;
+  const cfgRows=Array.isArray(r3.data)?r3.data:(r3.data?[r3.data]:[]),cfg=cfgRows.find(x=>x.id==="main");
+  if(cfgRows.length){const remU=cfgRows.filter(x=>x.id&&x.id.startsWith("u:")&&x.usr&&x.pwd).map(x=>({user:x.usr,pass:x.pwd})),sU=l=>JSON.stringify(l.slice().sort((a,b)=>a.user.localeCompare(b.user)));if(sU(remU)!==sU(getUsers())){saveUsers(remU);if(typeof renderAdmUsers==="function"&&$("#dlgAuth").open)renderAdmUsers()}}
   if(!cfg&&(!r1.data||!r1.data.length)){
    const cur=getAuth();
    selfOp=Date.now();
@@ -2640,8 +2641,10 @@ function rtMerge(list,keys,p){
 }
 async function cloudPullCfg(){
  if(!sb)return;
- try{const {data}=await sb.from("cctv_config").select("*").eq("id","main").maybeSingle();
-  if(data&&data.usr&&data.pwd)saveAuth({user:data.usr,pass:data.pwd})}catch(e){}
+ try{const {data}=await sb.from("cctv_config").select("*");if(!Array.isArray(data))return;
+  const m=data.find(x=>x.id==="main");if(m&&m.usr&&m.pwd)saveAuth({user:m.usr,pass:m.pwd});
+  const remU=data.filter(x=>x.id&&x.id.startsWith("u:")&&x.usr&&x.pwd).map(x=>({user:x.usr,pass:x.pwd}));
+  saveUsers(remU);if(typeof renderAdmUsers==="function"&&$("#dlgAuth").open)renderAdmUsers();}catch(e){}
 }
 function initCloud(){
  if(!SB_URL||!SB_KEY||!window.supabase){setCloudUI(false);return}
