@@ -1055,6 +1055,35 @@ body.dark #avanceCard .av-left{background:rgba(13,16,22,.55)}
 @keyframes solImpact{0%{transform:translate(0,0)}18%{transform:translate(-4px,2px)}42%{transform:translate(3px,-2px)}68%{transform:translate(-2px,1px)}100%{transform:translate(0,0)}}
 @media print{#solVeil,#solFx,.sol-ring,.sol-ticks,.sol-flash{display:none!important}}
 @media(prefers-reduced-motion:reduce){#dm .sol-aura,#dm .sol-reticle,#dm .sol-float,#dm .sol-rays-spin,#dm .sol-sparkles *{animation:none!important}}
+/* ===== FONDOS CLAROS EN MODO DÍA (EN NOCHE SIGUEN OSCUROS) ===== */
+body:not(.dark) #pri3d,body:not(.dark) #est3d,body:not(.dark) #avanceCard .av-left{background:radial-gradient(85% 70% at 50% 25%,rgba(232,89,12,.06),transparent 70%),linear-gradient(180deg,#FFFFFF,#F6F7F9);border-color:var(--ln);box-shadow:inset 0 1px 0 #fff,inset 0 0 24px rgba(43,47,54,.04);color:var(--ch)}
+body:not(.dark) #pri3d::after{background:none}
+body:not(.dark) #pri3d .grid{background:linear-gradient(90deg,rgba(43,47,54,.16),rgba(43,47,54,.04))}
+body:not(.dark) #pri3d .ylab,body:not(.dark) #pri3d .unit{color:var(--sl)}
+body:not(.dark) #pri3d .lbl{color:var(--ch)}
+body:not(.dark) #pri3d .chip{background:rgba(255,255,255,.94);border-color:rgba(43,47,54,.18);color:var(--ch);box-shadow:0 3px 10px rgba(43,47,54,.12)}
+body:not(.dark) #pri3d .chip.best{border-color:#E8590C;color:#D14906}
+body:not(.dark) #pri3d .f-front{box-shadow:0 6px 14px rgba(var(--rgb),.22),inset 1px 0 0 rgba(255,255,255,.65),inset -1px 0 0 rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.8)}
+body:not(.dark) #est3d .core,body:not(.dark) #avanceCard .av-core{background:radial-gradient(circle at 35% 30%,#FFFFFF,#F3F5F8 75%);border-color:var(--ln);box-shadow:inset 0 1px 0 #fff,0 8px 18px rgba(43,47,54,.12)}
+body:not(.dark) #est3d .core b,body:not(.dark) #avanceCard .av-core b{color:var(--ch)!important;text-shadow:none}
+body:not(.dark) #est3d .core span,body:not(.dark) #avanceCard .av-core span{color:var(--sl)}
+body:not(.dark) #est3d .layer.top circle:first-of-type,body:not(.dark) #avanceCard .layer3.top circle:first-of-type{stroke:rgba(43,47,54,.1)!important}
+body:not(.dark) #est3d .layer.top circle:last-of-type,body:not(.dark) #avanceCard .layer3.top circle:last-of-type{stroke:rgba(43,47,54,.12)!important}
+body:not(.dark) #est3d .layer:not(.top) circle:first-of-type,body:not(.dark) #avanceCard .layer3:not(.top) circle:first-of-type{stroke:rgba(43,47,54,.06)!important}
+body:not(.dark) #est3d .floor-glow,body:not(.dark) #avanceCard .floor3{opacity:.42}
+body:not(.dark) #est3d .li,body:not(.dark) #avanceCard .av-mini,body:not(.dark) #avanceCard .gl button{background:#FFFFFF;border-color:var(--ln);color:var(--ch);box-shadow:0 2px 6px rgba(43,47,54,.05)}
+body:not(.dark) #est3d .li:hover,body:not(.dark) #est3d .li.on,body:not(.dark) #avanceCard .gl button:hover,body:not(.dark) #avanceCard .gl button.on{color:var(--ch);background:color-mix(in srgb,var(--c) 14%,#FFFFFF);border-color:color-mix(in srgb,var(--c) 65%,transparent)}
+body:not(.dark) #est3d .li-name,body:not(.dark) #est3d .li-val,body:not(.dark) #avanceCard .gb,body:not(.dark) #avanceCard .av-mini-top b{color:var(--ch)}
+body:not(.dark) #avanceCard .av-mini-top{color:var(--sl)}
+body:not(.dark) #est3d .li-bar,body:not(.dark) #avanceCard .av-mini-bar{background:#EEF0F3}
+body:not(.dark) #avanceCard .av-hover-info{color:#D14906;background:rgba(232,89,12,.1)}
+body:not(.dark) #avanceCard .av-vault{background:radial-gradient(120% 100% at 86% 20%,rgba(242,184,62,.20),transparent 58%),radial-gradient(100% 90% at -8% 112%,rgba(232,89,12,.09),transparent 58%),linear-gradient(150deg,#FFFFFF,#FFFBF2 55%,#FFF5E4);border-color:rgba(242,184,62,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 12px 28px -12px rgba(242,184,62,.35)}
+body:not(.dark) #avanceCard .ah-lbl,body:not(.dark) #avanceCard .ah-det{color:var(--sl)}
+body:not(.dark) #avanceCard .ah-val{background:linear-gradient(180deg,#F5A623,#E08A12 45%,#B45309);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+body:not(.dark) #avanceCard .ah-rng{color:#B45309;background:rgba(242,184,62,.16);border-color:rgba(242,184,62,.35)}
+body:not(.dark) #avanceCard .ah-det{border-top-color:rgba(242,184,62,.35)}
+body:not(.dark) #avanceCard .ah-det span{background:rgba(242,184,62,.1)}
+body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
