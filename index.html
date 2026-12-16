@@ -2486,18 +2486,7 @@ $("#fa").onsubmit=async e=>{
   toast("✅ Tu contraseña ha sido actualizada");
  }
 };
- e.preventDefault();
- const cur=getAuth(),c=$("#auCur").value,u=$("#auUsr").value.trim(),n1=$("#auNew").value,n2=$("#auNew2").value;
- if(c!==cur.pass){alert("La contraseña actual es incorrecta.");snd("del");$("#auCur").focus();return}
- if(u.length<3){alert("El usuario debe tener al menos 3 caracteres.");return}
- if(n1.length<6){alert("La nueva contraseña debe tener al menos 6 caracteres.");return}
- if(n1!==n2){alert("Las nuevas contraseñas no coinciden.");snd("del");$("#auNew2").focus();return}
- const obj={user:u,pass:n1};
- saveAuth(obj);
- $("#dlgAuth").close();snd("done");
- await cloudSaveAuth(obj);
- toast("✅ Clave actualizada en la nube para todos");
-};
+
 
 /* ---- enganche de sonidos ASMR + Activity Log ---- */
 let lh=null,lt=0;
