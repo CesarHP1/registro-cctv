@@ -1113,7 +1113,7 @@ body.dark #avanceCard .av-left{background:rgba(13,16,22,.55)}
 
         <div class="g-row">
           <label class="g-chk"><input type="checkbox" id="gRem"><span>Recordar usuario</span></label>
-          <button type="button" class="g-link" id="gForgot">¿Olvidó su contraseña?</button>
+          <button type="button" class="g-link" id="gRegOpen">+ Crear cuenta</button>
         </div>
 
         <button class="g-bt pr" id="gGo" type="submit">
@@ -1126,7 +1126,33 @@ body.dark #avanceCard .av-left{background:rgba(13,16,22,.55)}
 
 <div class="g-foot">Acceso restringido · Personal autorizado</div>
     </section>
-
+<section class="g-card" id="gRegCard" hidden>
+      <div class="g-head">
+        <span class="g-badge"><svg class="g-ic g-ic--20"><use href="#i-user"/></svg></span>
+        <div><h2>Crear cuenta nueva</h2><p>Registra tu usuario para entrar al sistema.</p></div>
+      </div>
+      <form id="grf" novalidate>
+        <div class="g-field">
+          <span class="g-ficon"><svg class="g-ic"><use href="#i-user"/></svg></span>
+          <input id="rUser" type="text" placeholder=" " autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <label for="rUser">Nuevo usuario</label>
+        </div>
+        <div class="g-field g-field--pass">
+          <span class="g-ficon"><svg class="g-ic"><use href="#i-lock"/></svg></span>
+          <input id="rPass" type="password" placeholder=" " autocomplete="new-password" required>
+          <label for="rPass">Contraseña (mín. 6 caracteres)</label>
+        </div>
+        <div class="g-field g-field--pass">
+          <span class="g-ficon"><svg class="g-ic"><use href="#i-lock"/></svg></span>
+          <input id="rPass2" type="password" placeholder=" " autocomplete="new-password" required>
+          <label for="rPass2">Confirmar contraseña</label>
+        </div>
+        <p class="g-notice" id="rNotice" aria-live="polite" style="margin:0 0 12px"></p>
+        <button class="g-bt pr" id="rGo" type="submit"><span class="g-bt__lbl">Crear cuenta y entrar <svg class="g-ic g-ic--16"><use href="#i-arrow"/></svg></span></button>
+        <button type="button" class="g-bt" id="gRegBack" style="margin-top:10px">← Volver al inicio de sesión</button>
+      </form>
+      <div class="g-foot">El administrador CCTV puede administrar o borrar cuentas</div>
+    </section>
     <section class="g-card g-done" id="gDone" hidden>
       <div class="g-seal">
         <svg viewBox="0 0 96 96" aria-hidden="true">
@@ -1270,11 +1296,15 @@ body.dark #avanceCard .av-left{background:rgba(13,16,22,.55)}
  <dialog id="dlgRep" style="width:min(980px,95vw)"><div class="log-box"><div class="log-hd"><h2 id="repTtl">📁 Actividades del corte</h2><span class="vinfo" id="repSub"></span></div><div class="log-tw"><table><thead><tr><th>Folio</th><th>Fecha</th><th>Tipo</th><th>Ubicación / Área</th><th>Equipo</th><th>Actividad / Falla</th><th>Prioridad</th><th>Estatus</th></tr></thead><tbody id="repTb"></tbody></table></div><div class="ac2"><button type="button" class="bt pr" id="repCls">Cerrar</button></div></div></dialog> 
 <dialog id="dlgAuth"><form id="fa">
  <h2>⚙️ Seguridad y cambio de contraseña</h2>
- <div class="w cld-info">Al cambiar el usuario o contraseña aquí, se guarda <b>en la nube para todos</b>. (Por defecto: usuario <b>CCTV</b> · contraseña <b>Cesar2106</b>).</div>
+ <div class="w cld-info">Sesión actual: <b id="auWho">CCTV</b>. Los cambios se guardan para todos.</div>
  <label class="w">Contraseña actual <input id="auCur" type="password" required placeholder="Ingresa tu contraseña actual"></label>
  <label>Nuevo usuario <input id="auUsr" type="text" required minlength="3" placeholder="Ej. CCTV"></label>
  <label>Nueva contraseña <input id="auNew" type="password" required minlength="6" placeholder="Mínimo 6 caracteres"></label>
  <label class="w">Confirmar nueva contraseña <input id="auNew2" type="password" required minlength="6" placeholder="Repite la nueva contraseña"></label>
+ <div class="w" id="admUsersBox" hidden>
+  <h3 style="margin:6px 0 8px">👥 Cuentas creadas (Restablecer / Borrar)</h3>
+  <div id="admUsersList" style="display:grid;gap:8px;max-height:210px;overflow:auto"></div>
+ </div>
  <div class="w ac2">
   <button type="button" class="bt" id="rstAuth" title="Volver a CCTV / Cesar2106">Restaurar por defecto</button>
   <button type="button" class="bt" id="cnAuth">Cancelar</button>
@@ -1422,6 +1452,11 @@ addEventListener("resize",()=>{if(pcOn)pcResize()});
 $("#lg2").src=$("header .lg").src;
 
 /* ---- Lógica de Acceso CCTV (sin límite de intentos) ---- */
+  const KUSERS="registroCCTV.users",KCURU="cctvCurUser";
+const getUsers=()=>{try{const d=JSON.parse(localStorage.getItem(KUSERS));return Array.isArray(d)?d:[]}catch(e){return[]}};
+const saveUsers=u=>{try{localStorage.setItem(KUSERS,JSON.stringify(u))}catch(e){}};
+const getCurUser=()=>{try{return sessionStorage.getItem(KCURU)||getAuth().user}catch(e){return getAuth().user}};
+const isAdmin=()=>getCurUser().trim().toLowerCase()===getAuth().user.trim().toLowerCase();
 const getAuth=()=>{try{const d=JSON.parse(localStorage.getItem(KAUTH));if(d&&d.user&&d.pass)return d}catch(e){}return Object.assign({},DEF_AUTH)};
 const saveAuth=o=>{try{localStorage.setItem(KAUTH,JSON.stringify(o))}catch(e){}};
 const gToastBox=$("#gToasts");
@@ -1481,11 +1516,26 @@ function gToast(type,title,msg,dur=3800){
   passI.focus({preventScroll:true});snd("pop");
  };
  try{const s=localStorage.getItem("cctvUser");if(s){GF.user.i.value=s;rem.checked=true;setState("user","")}}catch(e){}
- $("#gForgot").onclick=()=>{gToast("info","Restablecimiento de clave","Solicítela al administrador o cámbiela en ⚙️ dentro del panel.");snd("pop")};
-
+ const regCard=$("#gRegCard"),regForm=$("#grf"),rUser=$("#rUser"),rPass=$("#rPass"),rPass2=$("#rPass2"),rNotice=$("#rNotice");
+ const setRNotice=msg=>{rNotice.className="g-notice"+(msg?" is-danger":"");rNotice.innerHTML=msg?`<svg class="g-ic g-ic--14"><use href="#i-alert"/></svg><span>${esc(msg)}</span>`:""};
+ $("#gRegOpen").onclick=()=>{card.hidden=true;regCard.classList.remove("off");regCard.hidden=false;setRNotice("");rUser.value="";rPass.value="";rPass2.value="";rUser.focus({preventScroll:true});snd("open")};
+ $("#gRegBack").onclick=()=>{regCard.hidden=true;card.classList.remove("off");card.hidden=false;GF.user.i.focus({preventScroll:true});snd("pop")};
+ regForm.addEventListener("submit",e=>{
+  e.preventDefault();
+  const u=rUser.value.trim(),ul=u.toLowerCase(),p1=rPass.value,p2=rPass2.value,auth=getAuth(),users=getUsers();
+  if(u.length<3){setRNotice("El usuario debe tener al menos 3 caracteres.");rUser.focus();snd("del");return}
+  if(ul===auth.user.trim().toLowerCase()||users.some(x=>String(x.user||"").trim().toLowerCase()===ul)){setRNotice("Ese usuario ya existe. Elige otro.");rUser.focus();snd("del");return}
+  if(p1.length<6){setRNotice("La contraseña debe tener al menos 6 caracteres.");rPass.focus();snd("del");return}
+  if(p1!==p2){setRNotice("Las contraseñas no coinciden.");rPass2.focus();snd("del");return}
+  setRNotice("");
+  users.push({user:u,pass:p1,created:hoy()});saveUsers(users);
+  if(typeof cloudSaveUser==="function")cloudSaveUser(u,p1);
+  gToast("success","Cuenta creada","Usuario "+u+" registrado correctamente.",2800);
+  succeed(u);
+ });
  const go=$("#gGo"),bar=$("#gBar"),barI=bar.querySelector("i"),notice=$("#gNotice");
  let busy=false,authT=null,denyT=null;
- const busyEls=[GF.user.i,passI,eye,rem,$("#gForgot")];
+ const busyEls=[GF.user.i,passI,eye,rem,$("#gRegOpen")];
  function setNotice(kind,html){
   notice.className="g-notice"+(kind?` is-${kind}`:"");
   notice.innerHTML=html?`<svg class="g-ic g-ic--14"><use href="${kind==="ok"?"#i-check":"#i-alert"}"/></svg><span>${html}</span>`:"";
@@ -1505,7 +1555,8 @@ function gToast(type,title,msg,dur=3800){
   setNotice("","Verificando credenciales…");
 authT=setTimeout(()=>{
    const auth=getAuth(),u=GF.user.i.value.trim();
-   if(u.toLowerCase()===auth.user.trim().toLowerCase()&&passI.value===auth.pass)succeed(u);else fail();
+   const ul=u.toLowerCase(),mMain=ul===auth.user.trim().toLowerCase()&&passI.value===auth.pass,mUser=!mMain&&getUsers().find(x=>String(x.user||"").trim().toLowerCase()===ul&&x.pass===passI.value);
+   if(mMain||mUser)succeed(mMain?auth.user:mUser.user);else fail();
   },750);
  });
 
@@ -1539,7 +1590,7 @@ authT=setTimeout(()=>{
  function succeed(u){
   bar.classList.add("ok");snd("done");hablar("Acceso concedido. Bienvenido.");
   try{if(rem.checked)localStorage.setItem("cctvUser",u);else localStorage.removeItem("cctvUser")}catch(e){}
-  try{sessionStorage.setItem(KSESS,"1")}catch(e){}
+  try{sessionStorage.setItem(KSESS,"1");sessionStorage.setItem(KCURU,u)}catch(e){}
   const now=new Date();
   const folio="ACC-"+now.getFullYear()+"-"+Math.floor(1000+Math.random()*9000);
   const hora=now.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
@@ -1578,7 +1629,8 @@ authT=setTimeout(()=>{
  }
 
  window.lockGate=()=>{
-  try{sessionStorage.removeItem(KSESS)}catch(e){}
+  try{sessionStorage.removeItem(KSESS);sessionStorage.removeItem(KCURU)}catch(e){}
+  regCard.hidden=true;
   clearTimeout(authT);clearTimeout(denyT);
   busy=false;
   go.classList.remove("is-loading","is-deny");go.disabled=false;
@@ -2228,11 +2280,11 @@ $("#d1").value=P.d1;$("#d2").value=P.d2;$("#d1").onchange=$("#d2").onchange=()=>
 $("#d0").onclick=()=>{$("#d1").value=$("#d2").value="";setP();snd("sweep")};
 $("#pr").onclick=()=>{snd("sweep");print()};
 const dl=(name,txt,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-$("#xj").onclick=()=>dl("registro-cctv-"+hoy()+".json",JSON.stringify({actividades:A,reportes:C,inventarios:INV}),"application/json");
+$("#xj").onclick=()=>dl("registro-cctv-"+hoy()+".json",JSON.stringify({actividades:A,reportes:C,inventarios:INV,usuarios:getUsers(),accesos:LOG}),"application/json");
 $("#xc").onclick=()=>dl("registro-cctv-"+hoy()+".csv","\ufeff"+[F.map(x=>x[1]).join(","),...A.map(a=>K.map(k=>'"'+String(a[k]||"").replace(/"/g,'""')+'"').join(","))].join("\r\n"),"text/csv;charset=utf-8");
 $("#ij").onclick=()=>$("#fj").click();
 $("#fj").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileReader();
- r.onload=()=>{try{let d=JSON.parse(r.result);if(d&&d.actividades){C=d.reportes||[];saveC();if(Array.isArray(d.inventarios)){INV=d.inventarios;saveInv();renderInv()}d=d.actividades}if(!Array.isArray(d))throw 0;
+ r.onload=()=>{try{let d=JSON.parse(r.result);if(d&&d.actividades){C=d.reportes||[];saveC();if(Array.isArray(d.inventarios)){INV=d.inventarios;saveInv();renderInv()}if(Array.isArray(d.usuarios))saveUsers(d.usuarios);if(Array.isArray(d.accesos)){LOG=d.accesos;saveLog()}d=d.actividades}if(!Array.isArray(d))throw 0;
   if(!confirm("Esto reemplaza las "+A.length+" actividades actuales por las "+d.length+" del archivo. ¿Continuar?"))return;
   A=d.map(a=>Object.assign({id:uid(),folio:"",fecha:""},a));save();all();snd("ok");cloudReplaceAll()}catch(x){alert("El archivo no es un respaldo válido de este registro.")}};
  r.readAsText(fl);e.target.value=""};
@@ -2376,19 +2428,64 @@ $("#logClr").onclick=async()=>{
  if(sb){try{await sb.from("cctv_accesos").delete().neq("id","__none__")}catch(e){}}
 };
 $("#lockBtn").onclick=()=>window.lockGate();
+function renderAdmUsers(){
+ const box=$("#admUsersList"),users=getUsers();if(!box)return;
+ box.innerHTML=users.length?users.map(u=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px"><div><b>${esc(u.user)}</b>${u.created?` <small style="color:var(--sl)">· ${fmt(u.created)}</small>`:""}</div><div style="display:flex;gap:6px"><button type="button" class="bt" data-ur="${esc(u.user)}">🔑 Restablecer</button><button type="button" class="bt" data-ud="${esc(u.user)}" title="Eliminar cuenta">🗑️</button></div></div>`).join(""):`<div style="color:var(--sl);font-size:12px;padding:6px">Aún no hay cuentas adicionales registradas.</div>`;
+}
+$("#admUsersList").onclick=async e=>{
+ if(!isAdmin())return;
+ const d=e.target.closest("button")?.dataset;if(!d)return;
+ if(d.ur){
+  const np=prompt("Nueva contraseña para "+d.ur+" (mínimo 6 caracteres):","Cctv1234");
+  if(np===null)return;
+  if(np.length<6){alert("Mínimo 6 caracteres.");return}
+  const list=getUsers(),it=list.find(x=>x.user===d.ur);
+  if(it){it.pass=np;saveUsers(list);renderAdmUsers();snd("ok");if(typeof cloudSaveUser==="function")await cloudSaveUser(it.user,np);toast("🔑 Clave de "+it.user+" restablecida")}
+ }else if(d.ud){
+  if(!confirm("¿Borrar la cuenta de "+d.ud+"?"))return;
+  const list=getUsers().filter(x=>x.user!==d.ud);
+  saveUsers(list);renderAdmUsers();snd("del");
+  if(typeof cloudDeleteUser==="function")await cloudDeleteUser(d.ud);
+  toast("🗑️ Cuenta "+d.ud+" eliminada");
+ }
+};
 $("#cfgAuth").onclick=()=>{
- const cur=getAuth();
- $("#auCur").value="";$("#auUsr").value=cur.user;$("#auNew").value="";$("#auNew2").value="";
+ const adm=isAdmin(),cu=getCurUser();
+ if($("#auWho"))$("#auWho").textContent=cu.toUpperCase();
+ $("#auCur").value="";$("#auUsr").value=adm?getAuth().user:cu;$("#auUsr").readOnly=!adm;
+ $("#auNew").value="";$("#auNew2").value="";
+ $("#rstAuth").hidden=!adm;$("#admUsersBox").hidden=!adm;
+ if(adm)renderAdmUsers();
  $("#dlgAuth").showModal();snd("open");
 };
 $("#cnAuth").onclick=()=>$("#dlgAuth").close();
 $("#rstAuth").onclick=async()=>{
- if(!confirm("¿Restaurar usuario y contraseña por defecto (CCTV / Cesar2106) para todos?"))return;
- saveAuth(DEF_AUTH);$("#dlgAuth").close();snd("pop");
+ if(!isAdmin()||!confirm("¿Restaurar usuario y contraseña principal (CCTV / Cesar2106)?"))return;
+ saveAuth(DEF_AUTH);try{sessionStorage.setItem(KCURU,DEF_AUTH.user)}catch(e){}
+ $("#dlgAuth").close();snd("pop");
  await cloudSaveAuth(DEF_AUTH);
- toast("🔑 Clave restaurada a CCTV / Cesar2106");
+ toast("🔑 Clave principal restaurada a CCTV / Cesar2106");
 };
 $("#fa").onsubmit=async e=>{
+ e.preventDefault();
+ const adm=isAdmin(),cu=getCurUser(),c=$("#auCur").value,u=$("#auUsr").value.trim(),n1=$("#auNew").value,n2=$("#auNew2").value;
+ if(n1.length<6){alert("La nueva contraseña debe tener al menos 6 caracteres.");return}
+ if(n1!==n2){alert("Las nuevas contraseñas no coinciden.");snd("del");$("#auNew2").focus();return}
+ if(adm){
+  const cur=getAuth();
+  if(c!==cur.pass){alert("La contraseña actual es incorrecta.");snd("del");$("#auCur").focus();return}
+  if(u.length<3){alert("El usuario debe tener al menos 3 caracteres.");return}
+  const obj={user:u,pass:n1};saveAuth(obj);try{sessionStorage.setItem(KCURU,u)}catch(ex){}
+  $("#dlgAuth").close();snd("done");await cloudSaveAuth(obj);
+  toast("✅ Clave principal actualizada");
+ }else{
+  const list=getUsers(),me=list.find(x=>String(x.user||"").trim().toLowerCase()===cu.trim().toLowerCase());
+  if(!me||c!==me.pass){alert("Tu contraseña actual es incorrecta.");snd("del");$("#auCur").focus();return}
+  me.pass=n1;saveUsers(list);
+  $("#dlgAuth").close();snd("done");if(typeof cloudSaveUser==="function")await cloudSaveUser(me.user,n1);
+  toast("✅ Tu contraseña ha sido actualizada");
+ }
+};
  e.preventDefault();
  const cur=getAuth(),c=$("#auCur").value,u=$("#auUsr").value.trim(),n1=$("#auNew").value,n2=$("#auNew2").value;
  if(c!==cur.pass){alert("La contraseña actual es incorrecta.");snd("del");$("#auCur").focus();return}
@@ -2441,7 +2538,16 @@ const packObs=a=>{const clean=String(a.obs||"").replace(/\n?@@AHORRO:[^@\n]*@@/g
 const unpackAct=a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");const m=String(o.obs||"").match(/\n?@@AHORRO:([^@\n]*)@@/);if(m){if(!o.ahorro)o.ahorro=m[1];o.obs=o.obs.replace(/\n?@@AHORRO:[^@\n]*@@/g,"").trim()}o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o};
 const pickAct=a=>{const o={id:a.id};K.forEach(k=>{if(k!=="ahorro")o[k]=a[k]||""});o.obs=packObs(a);o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o};
 const pickCorte=c=>({id:c.id,folio:c.folio||"",d1:c.d1||"",d2:c.d2||"",creado:c.creado||"",t:+c.t||0,conc:+c.conc||0,pend:+c.pend||0,folios:c.folios||""});
-
+async function cloudSaveUser(user,pass){
+ if(!sb||!user)return;
+ selfOp=Date.now();
+ try{await sb.from("cctv_config").upsert({id:"u:"+user.trim().toLowerCase(),usr:user.trim(),pwd:pass,initialized:true})}catch(e){}
+}
+async function cloudDeleteUser(user){
+ if(!sb||!user)return;
+ selfOp=Date.now();
+ try{await sb.from("cctv_config").delete().eq("id","u:"+user.trim().toLowerCase())}catch(e){}
+}
 async function cloudSaveAuth(obj){
  if(!sb||!obj)return;
  selfOp=Date.now();
