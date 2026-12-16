@@ -2070,7 +2070,6 @@ function avance(L,conc,t){
  pv=p=>`--c:${p.c};--cl:${p.lt};--cd:${p.deep}`;
  if($("#avHead")){$("#avHead h3").textContent=`Avance del periodo · el 100% son las ${t} actividades`;$("#avPill").textContent=`${conc} / ${t} · ${pct}% cerrado`}
  window._avState={pct,f:t?conc/t:0};
- queueMicrotask(mountAvance3D);
  return `<div class="av-ring" id="avRing" tabindex="0" role="img" aria-label="Avance de cierre"><div class="stage3" id="avStage3"><div class="floor3"></div><div class="ring3" id="avRing3"><div class="av-core"><b id="avPct">${pct}%</b><span>concluido</span></div></div></div></div><div class="av-body"><div class="av-title-row"><div class="gb">${t?(falta?`Faltan por concluir <b>${falta}</b> de <b>${t}</b>`:`Todo concluido: <b>${t}</b> de <b>${t}</b>`):"Sin actividades en el periodo"}</div><span class="av-hover-info" id="avInfo"></span></div><div class="av-split"><div class="av-mini"><div class="av-mini-top"><span>📋 Plan semanal</span><b>${plC}/${pl.length} (${plP}%)</b></div><div class="av-mini-bar"><i data-w="${plP}%" style="background:linear-gradient(90deg,#FF7A2F,#F4A26B)"></i></div></div><div class="av-mini"><div class="av-mini-top"><span>⚡ Extraordinarias</span><b>${exC}/${ex.length} (${exP}%)</b></div><div class="av-mini-bar"><i data-w="${exP}%" style="background:linear-gradient(90deg,#8E44AD,#C4B5FD)"></i></div></div></div><div class="gs" id="avTiles">${blk.map((a,i)=>`<i class="${isExt(a)?"ext":""}" style="${pv(AV_EP[a.estatus]||AV_EP_DEF)};animation-delay:${Math.min(i*.018,.35)}s" data-f="${esc(a.folio)}" data-s="${esc(a.estatus)}"></i>`).join("")}</div><div class="gl" id="avLeg">${ord.map((s,k)=>`<button type="button" style="${pv(AV_EP[s])}" data-s="${s}" data-k="${k}"><i></i>${s} <span>${counts[s]}</span></button>`).join("")}</div></div>`;
 }
 
@@ -2112,7 +2111,7 @@ const lv=(v,max)=>Math.max(.18,Math.min(1,v/(max||1))),
  $("#tabs3").innerHTML=tbl("¿Qué tipo de trabajo se hizo?","Tipo de acción",rt)+tbl("¿En qué estado están?","Estatus",re)+tbl("¿Qué tan urgente es?","Prioridad",rp);
  window._priData=rp;window._estData=re;
  $("#charts").innerHTML=`<div class="card"><h3>Actividades por tipo</h3>${bars(rt)}</div><div class="card" id="estCard"><h3>Estatus de actividades</h3><div id="est3d"></div></div><div class="card" id="priCard"><h3>Actividades por prioridad</h3><div id="pri3d" tabindex="0"></div></div>`;
- anim();$("#avance").innerHTML=avance(L,conc,t);
+ $("#avance").innerHTML=avance(L,conc,t);if($("#gate").classList.contains("off"))anim();
  const totAh=L.reduce((s,a)=>s+numA(a),0),concAh=L.filter(a=>a.estatus==="Concluido").reduce((s,a)=>s+numA(a),0),pendAh=totAh-concAh,conM=L.filter(a=>numA(a)>0).length,dsAh=L.map(a=>a.fecha).filter(Boolean).sort(),rngAh=dsAh.length?rg(dsAh[0],dsAh[dsAh.length-1]):"Sin fechas";
  $("#ahorroBox").innerHTML=`<div class="ah-lbl">💰 Ahorro a la empresa</div><div class="ah-val">${mxn(totAh)}</div><div class="ah-rng">📅 ${esc(rngAh)}</div><div class="ah-det"><span>Concluidas <b style="color:#2E9D4F">${mxn(concAh)}</b></span><span>En curso / pend. <b>${mxn(pendAh)}</b></span><span>Con costo reg. <b>${conM} de ${t}</b></span></div>`;
 const plL=L.filter(a=>!isExt(a)),exL=L.filter(isExt),plC=plL.filter(a=>a.estatus==="Concluido").length,exC=exL.filter(a=>a.estatus==="Concluido").length,
