@@ -1508,8 +1508,10 @@ authT=setTimeout(()=>{
     card.hidden=true;done.hidden=false;
     gToast("success","Acceso concedido",`Entrada registrada · ${folio}.`,2600);
     setTimeout(()=>{
+     stopParticles();
      gate.classList.add("off");
-     setTimeout(()=>{stopParticles();anim()},650);
+     anim();
+     if(window._initPeso)setTimeout(window._initPeso,350);
     },1050);
    },320);
   },400);
@@ -1520,7 +1522,7 @@ authT=setTimeout(()=>{
  if(already){
   card.hidden=true;boot.classList.remove("hide");
   requestAnimationFrame(()=>requestAnimationFrame(()=>{bootFill.style.width="100%"}));
-  setTimeout(()=>{gate.classList.add("off");setTimeout(()=>{stopParticles();anim()},650)},600);
+  setTimeout(()=>{stopParticles();gate.classList.add("off");anim();if(window._initPeso)setTimeout(window._initPeso,350)},600);
  }else{
   requestAnimationFrame(()=>requestAnimationFrame(()=>{bootFill.style.width="100%"}));
   setTimeout(()=>{
@@ -2335,13 +2337,14 @@ async function cloudPull(notify){
    const cur=getAuth();
    if(cur.user!==cfg.usr||cur.pass!==cfg.pwd)saveAuth({user:cfg.usr,pass:cfg.pwd});
   }
+const normEq=(x,y)=>{const s=l=>JSON.stringify(l.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))));return s(x)===s(y)};
   if(r1.data){
    const nextA=r1.data.map(unpackAct);
-   if(JSON.stringify(nextA)!==JSON.stringify(A)&&(nextA.length||(cfg&&cfg.initialized))){A=nextA;save();changed=true}
+   if(!normEq(nextA,A)&&(nextA.length||(cfg&&cfg.initialized))){A=nextA;save();changed=true}
   }
   if(r2.data){
    const nextC=r2.data.map(pickCorte);
-   if(JSON.stringify(nextC)!==JSON.stringify(C)&&(nextC.length||(cfg&&cfg.initialized))){C=nextC;saveC();changed=true}
+   if(!normEq(nextC,C)&&(nextC.length||(cfg&&cfg.initialized))){C=nextC;saveC();changed=true}
   }
   if(changed){all();if(notify){toast("🔄 Actualizado en tiempo real");snd("pop")}}
   setCloudUI(true);
@@ -2585,8 +2588,10 @@ async function cloudPullInv(){
    else toast("⚠️ Error al subir inventario a la nube");
    return;
   }
-  if(data.length&&JSON.stringify(data)!==JSON.stringify(INV)){
-   INV=data.map(x=>{const o={id:x.id};IK.forEach(k=>o[k]=x[k]||"");o.img=x.img||"";return o});
+  const nextInv=data.map(x=>{const o={id:x.id};IK.forEach(k=>o[k]=x[k]||"");o.img=x.img||"";return o});
+  const eqInv=l=>JSON.stringify(l.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))));
+  if(nextInv.length&&eqInv(nextInv)!==eqInv(INV)){
+   INV=nextInv;
    saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar();
   }
  }catch(e){}
