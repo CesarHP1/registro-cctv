@@ -164,10 +164,10 @@ const server = http.createServer(async (req, res) => {
       const rel = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
       let filePath = path.resolve(PUBLIC_DIR, rel);
       if (filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end("Forbidden"); }
-      if (!fs.existsSync(filePath) && (rel === "index.html" || rel.startsWith("vendor/"))) {
-        const alt = path.resolve(__dirname, rel);
-        if (alt.startsWith(__dirname + path.sep) && fs.existsSync(alt)) filePath = alt;
-      }
+      if (!fs.existsSync(filePath) && (rel === "index.html" || rel === "supabase-local.js" || rel.startsWith("vendor/"))) {
+  const alt = path.join(__dirname, rel);
+  if (fs.existsSync(alt)) filePath = alt;
+}
       if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
         const ext = path.extname(filePath).toLowerCase();
         res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream", "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=86400" });
