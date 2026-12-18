@@ -1085,7 +1085,10 @@ body:not(.dark) #avanceCard .ah-det{border-top-color:rgba(242,184,62,.35)}
 body:not(.dark) #avanceCard .ah-det span{background:rgba(242,184,62,.1)}
 body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){var h=location.hostname,l=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')+'"><\/script>')})();
+</script>
 </head>
 <body>
 <svg style="display:none" aria-hidden="true">
