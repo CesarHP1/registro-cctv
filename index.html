@@ -3436,6 +3436,52 @@ function tick(){
 }
 function arrancar(){if(iniciado)return;iniciado=true;nacido=reloj.getElapsedTime();signo.rotation.set(.08,.5,0);av.y=reducido?0:-2.4;reloj.getDelta();if(!document.hidden&&canvas.clientWidth)renderer.setAnimationLoop(tick);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.setAnimationLoop(null);}else if(iniciado){reloj.getDelta();renderer.setAnimationLoop(tick);}});
+(()=>{
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const st=document.createElement("style");
+ st.textContent="#snowCv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:115}@media print{#snowCv{display:none!important}}";
+ document.head.appendChild(st);
+ const cv=document.createElement("canvas");cv.id="snowCv";cv.setAttribute("aria-hidden","true");
+ document.body.appendChild(cv);
+ const ctx=cv.getContext("2d");
+ const mkSprite=day=>{
+  const c=document.createElement("canvas");c.width=c.height=32;
+  const g=c.getContext("2d"),gr=g.createRadialGradient(16,16,1,16,16,15);
+  if(day){gr.addColorStop(0,"rgba(255,255,255,.95)");gr.addColorStop(.35,"rgba(150,195,240,.75)");gr.addColorStop(1,"rgba(150,195,240,0)")}
+  else{gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.4,"rgba(220,238,255,.65)");gr.addColorStop(1,"rgba(255,255,255,0)")}
+  g.fillStyle=gr;g.beginPath();g.arc(16,16,15,0,Math.PI*2);g.fill();
+  return c;
+ };
+ const spNight=mkSprite(false),spDay=mkSprite(true);
+ let W=0,H=0,flakes=[];
+ const reset=()=>{
+  W=cv.width=innerWidth;H=cv.height=innerHeight;
+  const n=Math.min(58,Math.max(24,Math.round(W/26)));
+  flakes=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:3+Math.random()*7,vy:.45+Math.random()*1.15,vx:(Math.random()-.5)*.35,ph:Math.random()*6.28,a:.45+Math.random()*.5}));
+ };
+ reset();addEventListener("resize",reset);
+ let last=performance.now();
+ const frame=now=>{
+  const dt=Math.min(3,(now-last)/16.67);last=now;
+  if(!document.hidden){
+   ctx.clearRect(0,0,W,H);
+   const gateEl=document.getElementById("gate"),onGate=gateEl&&!gateEl.classList.contains("off");
+   const sp=(onGate||(typeof DARK!=="undefined"&&DARK))?spNight:spDay;
+   for(const f of flakes){
+    f.ph+=.018*dt;
+    f.y+=f.vy*dt;
+    f.x+=(f.vx+Math.sin(f.ph)*.32)*dt;
+    if(f.y>H+12){f.y=-12;f.x=Math.random()*W}
+    if(f.x>W+12)f.x=-12;else if(f.x<-12)f.x=W+12;
+    ctx.globalAlpha=f.a;
+    ctx.drawImage(sp,f.x-f.r,f.y-f.r,f.r*2,f.r*2);
+   }
+   ctx.globalAlpha=1;
+  }
+  requestAnimationFrame(frame);
+ };
+ requestAnimationFrame(frame);
+})();
 <\/script>
 </body>
 </html>`;
