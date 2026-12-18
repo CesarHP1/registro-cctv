@@ -3435,7 +3435,12 @@ function tick(){
  renderer.render(scene,camera);
 }
 function arrancar(){if(iniciado)return;iniciado=true;nacido=reloj.getElapsedTime();signo.rotation.set(.08,.5,0);av.y=reducido?0:-2.4;reloj.getDelta();if(!document.hidden&&canvas.clientWidth)renderer.setAnimationLoop(tick);}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.setAnimationLoop(null);}else if(iniciado){reloj.getDelta();renderer.setAnimationLoop(tick);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.setAnimationLoop(null);}else if(iniciado){reloj.getDelta();renderer.setAnimationLoop(tick);}});<\/script>
+</body>
+</html>`;
+ };
+ if(document.getElementById("gate")?.classList.contains("off"))window._initPeso();
+})();
 (()=>{
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  const st=document.createElement("style");
@@ -3482,12 +3487,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  };
  requestAnimationFrame(frame);
 })();
-<\/script>
-</body>
-</html>`;
- };
- if(document.getElementById("gate")?.classList.contains("off"))window._initPeso();
-})();
+
 (()=>{
  const box=document.getElementById("ahorroBox");
  if(!box)return;
