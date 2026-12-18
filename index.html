@@ -3569,7 +3569,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  addEventListener("resize",onResize);addEventListener("orientationchange",onResize);
  setup(true);draw();start();
 })();
- const box=document.getElementById("ahorroBox");
+(()=>{const box=document.getElementById("ahorroBox");
  if(!box)return;
  let ctx=null,dry=null,wet=null,noiseBuf=null,activeBus=null,lastHover=0,lastClick=0;
  function ensure(){
