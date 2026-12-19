@@ -1084,12 +1084,12 @@ body:not(.dark) #avanceCard .ah-rng{color:#B45309;background:rgba(242,184,62,.16
 body:not(.dark) #avanceCard .ah-det{border-top-color:rgba(242,184,62,.35)}
 body:not(.dark) #avanceCard .ah-det span{background:rgba(242,184,62,.1)}
 body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
-  /* ===== LUMEN CHAT INDEPENDIENTE (AL LADO DEL SOL) ===== */
+/* ===== LUMEN CHAT INDEPENDIENTE (PC AL LADO · CELULAR ABAJO) ===== */
 #lumenNotif{
   --la1:#6366f1; --la1d:#4f46e5; --la2:#22d3ee; --la2d:#0e7490;
   --lvio:#8b5cf6; --lamb:#f59e0b; --lambd:#b45309; --leme:#10b981; --lros:#f43f5e; --lrosd:#be123c;
   --lglow:99,102,241; --link:#1b2130; --lmut:#69718a; --lfnt:#8f96ab;
-  --lglass:rgba(255,255,255,.82); --lline:rgba(255,255,255,.92);
+  --lglass:rgba(255,255,255,.86); --lline:rgba(255,255,255,.92);
   position:relative; width:44px; height:44px; flex:0 0 auto;
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--link);
 }
@@ -1124,22 +1124,18 @@ body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
 .lm-badge.pop{animation:lmPop .4s cubic-bezier(.34,1.56,.64,1)}
 @keyframes lmPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 
+/* En PC: panel lateral derecho fijo (siempre cabe completo, nunca se baja el input) */
 .lm-panel{
-  position:absolute; top:calc(100% + 14px); right:0; z-index:90;
-  width:min(392px,calc(100vw - 24px)); height:clamp(350px,calc(100vh - 140px),550px);
+  position:fixed; top:14px; right:14px; bottom:14px; z-index:90;
+  width:min(410px,calc(100vw - 28px)); height:auto; max-height:calc(100dvh - 28px);
   display:flex; flex-direction:column; background:var(--lglass);
   -webkit-backdrop-filter:blur(0px) saturate(1); backdrop-filter:blur(0px) saturate(1);
   border:1px solid var(--lline); border-radius:22px;
-  box-shadow:0 34px 80px -20px rgba(27,33,48,.32),0 12px 34px -12px rgba(var(--lglow),.35),inset 0 1px 0 rgba(255,255,255,.95);
-  opacity:0; visibility:hidden; transform:translateY(-12px) scale(.95); transform-origin:top right;
-  transition:opacity .25s ease,transform .38s cubic-bezier(.22,1.35,.36,1),visibility .25s,backdrop-filter .45s ease,-webkit-backdrop-filter .45s ease;
+  box-shadow:0 34px 80px -20px rgba(27,33,48,.34),0 12px 34px -12px rgba(var(--lglow),.35),inset 0 1px 0 rgba(255,255,255,.95);
+  opacity:0; visibility:hidden; transform:translateX(22px) scale(.97); transform-origin:right center;
+  transition:opacity .25s ease,transform .36s cubic-bezier(.22,1.25,.36,1),visibility .25s,backdrop-filter .45s ease,-webkit-backdrop-filter .45s ease;
 }
 #lumenNotif.open .lm-panel{opacity:1; visibility:visible; transform:none; -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6)}
-.lm-panel::before{
-  content:""; position:absolute; top:-6px; right:16px; width:12px; height:12px;
-  background:rgba(255,255,255,.92); border-left:1px solid var(--lline); border-top:1px solid var(--lline);
-  transform:rotate(45deg); border-radius:3px 0 0 0;
-}
 #lmFx{position:absolute; inset:0; width:100%; height:100%; border-radius:22px; pointer-events:none; z-index:0}
 .lm-sheen{position:absolute; inset:0; border-radius:22px; overflow:hidden; pointer-events:none; z-index:6}
 .lm-sheen::before{content:""; position:absolute; top:0; bottom:0; left:-60%; width:55%; background:linear-gradient(105deg,transparent,rgba(255,255,255,.45) 50%,transparent); transform:translateX(-130%) skewX(-12deg)}
@@ -1147,7 +1143,7 @@ body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
 @keyframes lmSweep{to{transform:translateX(360%) skewX(-12deg)}}
 .lm-head,.lm-sub,.lm-stream,.lm-comp{position:relative; z-index:1}
 
-.lm-head{display:flex; align-items:center; gap:10px; padding:14px 14px 10px; border-bottom:1px solid rgba(255,255,255,.55)}
+.lm-head{flex:none; display:flex; align-items:center; gap:10px; padding:13px 14px 10px; border-bottom:1px solid rgba(255,255,255,.55)}
 .lm-stack{display:flex; align-items:center; flex:none}
 .lm-stack .lm-av{margin-left:-8px; box-shadow:0 0 0 2px rgba(255,255,255,.95)}
 .lm-stack .lm-av:first-child{margin-left:0}
@@ -1162,7 +1158,7 @@ body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
 .lm-ibtn svg{width:16px; height:16px}
 .lm-ibtn[aria-pressed="true"]{color:var(--lfnt)}
 
-.lm-sub{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; position:relative}
+.lm-sub{flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; position:relative}
 .lm-chip{
   display:flex; align-items:center; gap:7px; border:1px solid var(--lline); cursor:pointer;
   background:rgba(255,255,255,.65); border-radius:999px; padding:4px 10px 4px 5px;
@@ -1175,7 +1171,7 @@ body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
 .lm-idlbl{font-size:10px; color:var(--lfnt); font-weight:700; letter-spacing:.04em; text-transform:uppercase; margin-right:1px}
 .lm-drop{
   position:absolute; top:calc(100% + 4px); left:12px; z-index:30; width:256px;
-  background:rgba(255,255,255,.9); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+  background:rgba(255,255,255,.92); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
   border:1px solid var(--lline); border-radius:14px; padding:6px;
   box-shadow:0 20px 50px -14px rgba(27,33,48,.3); opacity:0; visibility:hidden;
   transform:translateY(-6px) scale(.97); transform-origin:top left;
@@ -1223,19 +1219,19 @@ body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
 .lm-empty{margin:auto; text-align:center; color:var(--lmut); font-size:12.5px; line-height:1.6; padding:20px}
 .lm-empty .lm-luna{width:54px; height:54px; margin:0 auto 10px; border-radius:50%; display:grid; place-items:center; font-size:22px; background:rgba(255,255,255,.72); border:1px solid var(--lline)}
 
-.lm-comp{border-top:1px solid rgba(255,255,255,.65); background:rgba(255,255,255,.45); padding:8px 10px 10px; border-radius:0 0 22px 22px}
-.lm-modes{display:flex; align-items:center; gap:7px; margin-bottom:7px; flex-wrap:wrap}
-.lm-seg{display:flex; background:rgba(255,255,255,.6); border:1px solid var(--lline); border-radius:10px; padding:2px; gap:2px}
-.lm-seg button{border:0; background:none; cursor:pointer; font:inherit; font-size:11px; font-weight:700; color:var(--lmut); padding:4px 9px; border-radius:8px; display:flex; align-items:center; gap:4px; transition:background .2s,color .2s}
+.lm-comp{flex:none; border-top:1px solid rgba(255,255,255,.65); background:rgba(255,255,255,.45); padding:8px 10px 10px; border-radius:0 0 22px 22px}
+.lm-modes{display:flex; align-items:center; gap:6px; margin-bottom:7px; flex-wrap:nowrap}
+.lm-seg{flex:none; display:flex; background:rgba(255,255,255,.6); border:1px solid var(--lline); border-radius:10px; padding:2px; gap:2px}
+.lm-seg button{border:0; background:none; cursor:pointer; font:inherit; font-size:11px; font-weight:700; color:var(--lmut); padding:4px 8px; border-radius:8px; display:flex; align-items:center; gap:4px; transition:background .2s,color .2s; white-space:nowrap}
 .lm-seg button svg{width:12px; height:12px}
 .lm-seg button.on{color:#fff; background:linear-gradient(135deg,var(--la1),var(--lvio)); box-shadow:0 4px 10px -3px rgba(var(--lglow),.6)}
 .lm-comp.aviso-mode .lm-seg button.on{background:linear-gradient(135deg,var(--lamb),#f97316); box-shadow:0 4px 10px -3px rgba(245,158,11,.6)}
-.lm-target{display:flex; align-items:center; gap:5px; margin-left:auto}
-.lm-target label{font-size:10px; font-weight:700; color:var(--lfnt); text-transform:uppercase; letter-spacing:.05em}
+.lm-target{display:flex; align-items:center; gap:5px; margin-left:auto; min-width:0}
+.lm-target label{font-size:10px; font-weight:700; color:var(--lfnt); text-transform:uppercase; letter-spacing:.05em; flex:none}
 .lm-target select{
   appearance:none; -webkit-appearance:none; border:1px solid var(--lline); border-radius:9px; cursor:pointer;
   background:rgba(255,255,255,.8) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369718a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 7px center/11px;
-  font:inherit; font-size:11.5px; font-weight:600; color:var(--link); padding:4px 22px 4px 8px; outline:none; max-width:136px;
+  font:inherit; font-size:11.5px; font-weight:600; color:var(--link); padding:4px 22px 4px 8px; outline:none; max-width:142px; min-width:0;
 }
 .lm-inrow{display:flex; gap:8px; align-items:flex-end}
 .lm-inrow textarea{flex:1; min-width:0; resize:none; height:40px; max-height:96px; padding:10px 13px; border-radius:14px; border:1px solid var(--lline); background:rgba(255,255,255,.82); font:inherit; font-size:13px; line-height:1.4; color:var(--link); outline:none}
@@ -1258,13 +1254,12 @@ body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
 #lumenToast span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 #lumenToast button{flex:none; border:0; cursor:pointer; font:inherit; font-size:12px; font-weight:700; color:#fff; background:linear-gradient(135deg,#6366f1,#22d3ee); padding:6px 13px; border-radius:9px}
 
-/* Modo nocturno compatible con body.dark de tu página */
+/* Modo nocturno compatible con body.dark */
 body.dark #lumenNotif{
   --link:#EAECEF; --lmut:#9AA0AB; --lfnt:#7B8396;
-  --lglass:rgba(18,22,31,.88); --lline:rgba(223,241,255,.16);
+  --lglass:rgba(18,22,31,.9); --lline:rgba(223,241,255,.16);
 }
 body.dark .lm-btn{background:linear-gradient(150deg,#232834,#161922); color:#EAECEF; border-color:rgba(124,92,255,.45); box-shadow:0 6px 20px rgba(99,102,241,.3)}
-body.dark .lm-panel::before{background:#1b202d}
 body.dark .lm-head{border-bottom-color:rgba(255,255,255,.08)}
 body.dark .lm-chip,body.dark .lm-seg,body.dark .lm-div,body.dark .lm-empty .lm-luna{background:rgba(255,255,255,.07); color:#EAECEF}
 body.dark .lm-drop{background:rgba(20,24,34,.95); color:#EAECEF}
@@ -1276,9 +1271,18 @@ body.dark .lm-target select,body.dark .lm-inrow textarea{background:rgba(255,255
 body.dark .lm-target select option{background:#161922; color:#EAECEF}
 body.dark #lumenToast{background:rgba(20,24,34,.94); color:#EAECEF; border-color:rgba(223,241,255,.18)}
 
-@media(max-width:560px){
-  .lm-panel{position:fixed; left:12px; right:12px; top:76px; bottom:12px; width:auto; height:auto; transform-origin:top center}
-  .lm-panel::before{display:none}
+/* En celular: panel abajo (bottom sheet) adaptable al teclado */
+@media(max-width:768px){
+  .lm-panel{
+    top:auto; left:10px; right:10px; bottom:10px;
+    width:auto; height:min(74dvh,520px); max-height:calc(100dvh - 80px);
+    transform:translateY(22px) scale(.97); transform-origin:bottom center;
+  }
+}
+@media(max-width:400px){
+  .lm-modes{flex-wrap:wrap}
+  .lm-target{margin-left:0; width:100%; justify-content:space-between}
+  .lm-target select{max-width:none; flex:1}
 }
 @media print{#lumenNotif,#lumenToast{display:none!important}}
 </style>
@@ -4195,7 +4199,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   $target.replaceChildren();
   const o=document.createElement('option');
   o.value='todos';
-  o.textContent=mode==='aviso'?'🌐 Todos (Aviso)':'🌐 Todos (Equipo)';
+  o.textContent='🌐 Todos';
   $target.appendChild(o);
   users.filter(u=>u.id!==me).forEach(u=>{
    const op=document.createElement('option'); op.value=u.id; op.textContent='👤 '+u.nombre; $target.appendChild(op);
