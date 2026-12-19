@@ -1126,7 +1126,15 @@ body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
 
 /* En PC: panel lateral derecho fijo (siempre cabe completo, nunca se baja el input) */
 .lm-panel{
-  position:fixed; top:14px; right:14px; bottom:14px; z-index:90;
+  position:fixed; top:14px; left:14px; right:auto; bottom:14px; z-index:90;
+  width:min(410px,calc(100vw - 28px)); height:auto; max-height:calc(100dvh - 28px);
+  display:flex; flex-direction:column; background:var(--lglass);
+  -webkit-backdrop-filter:blur(0px) saturate(1); backdrop-filter:blur(0px) saturate(1);
+  border:1px solid var(--lline); border-radius:22px;
+  box-shadow:0 34px 80px -20px rgba(27,33,48,.34),0 12px 34px -12px rgba(var(--lglow),.35),inset 0 1px 0 rgba(255,255,255,.95);
+  opacity:0; visibility:hidden; transform:translateX(-22px) scale(.97); transform-origin:left center;
+  transition:opacity .25s ease,transform .36s cubic-bezier(.22,1.25,.36,1),visibility .25s,backdrop-filter .45s ease,-webkit-backdrop-filter .45s ease;
+}
   width:min(410px,calc(100vw - 28px)); height:auto; max-height:calc(100dvh - 28px);
   display:flex; flex-direction:column; background:var(--lglass);
   -webkit-backdrop-filter:blur(0px) saturate(1); backdrop-filter:blur(0px) saturate(1);
