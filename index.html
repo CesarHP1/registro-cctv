@@ -1451,7 +1451,7 @@ body.dark #execGlass::before{opacity:.92}
 position:absolute;top:50%;height:56px;margin-top:-28px;left:0;right:100%;
 border-radius:999px;pointer-events:none;opacity:0;
 background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 30%,transparent),color-mix(in srgb,var(--lc) 9%,transparent));
-box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lc) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 0 26px -3px color-mix(in srgb,var(--lc) 60%,transparent);
+box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lc) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 20px color-mix(in srgb,var(--lc) 42%,transparent);
 transition:left .5s var(--soft),right .5s var(--soft),opacity .28s ease,transform .3s var(--spring);
 }
 #execLens.on{opacity:1}
@@ -1491,7 +1491,7 @@ opacity:0;pointer-events:none;transition:opacity .22s ease,transform .3s var(--s
 #execDock .exec-hit[data-neon="lock"]{--ec:#10B981;--er:16,185,129}
 
 #execDock .exec-hit::before{
-  content:"";position:absolute;inset:-4px;border-radius:50%;
+  content:"";position:absolute;inset:-2px;border-radius:50%;
   background:conic-gradient(from 0deg,transparent 0deg,rgba(var(--er),.9) 65deg,transparent 140deg);
   -webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);
   mask:radial-gradient(closest-side,transparent 84%,#000 86%);
@@ -1499,9 +1499,9 @@ opacity:0;pointer-events:none;transition:opacity .22s ease,transform .3s var(--s
   animation:execOrbit 2.4s linear infinite;animation-play-state:paused;
 }
 #execDock .exec-hit::after{
-  content:"";position:absolute;inset:-3px;border-radius:50%;
-  background:radial-gradient(circle,rgba(var(--er),.45),transparent 70%);
-  filter:blur(7px);opacity:0;z-index:-1;pointer-events:none;transition:opacity .28s ease;
+content:"";position:absolute;inset:-1px;border-radius:50%;
+background:radial-gradient(circle,rgba(var(--er),.35),transparent 70%);
+filter:blur(5px);opacity:0;z-index:-1;pointer-events:none;transition:opacity .28s ease;
 }
 #execDock .exec-hit:hover{
   transform:translateY(-2px) scale(1.07);color:var(--ec);
@@ -4953,6 +4953,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  syncAll(); grow();
  setTimeout(()=>{ ensureChatRealtime(); cloudPullMsgs(); },1000);
 })();
+</script>
 <script>
 (function(){
 'use strict';
