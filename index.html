@@ -4878,7 +4878,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  function resize(){
   dw=dock.clientWidth||292; dh=dock.clientHeight||62;
   cw=dw+OX*2; ch=dh+OY+20;
-  DPR=Math.max(3,Math.min((window.devicePixelRatio||1)*2,4));
+  DPR=Math.min(window.devicePixelRatio||1,2);
   canvas.width=Math.round(cw*DPR); canvas.height=Math.round(ch*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.imageSmoothingEnabled=true;
