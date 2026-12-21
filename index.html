@@ -1445,27 +1445,29 @@ body.dark #execGlass{
 }
 body.dark #execGlass::before{opacity:.92}
 
-/* Halo líquido deslizante */
+/* Halo líquido deslizante (contenido dentro del cristal) */
+#execLensWrap{position:absolute;inset:0;border-radius:999px;overflow:hidden;pointer-events:none;z-index:1}
 #execLens{
-  position:absolute;z-index:1;top:50%;height:56px;margin-top:-28px;left:0;right:100%;
-  border-radius:999px;pointer-events:none;opacity:0;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 30%,transparent),color-mix(in srgb,var(--lc) 9%,transparent));
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lc) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 0 26px -3px color-mix(in srgb,var(--lc) 60%,transparent);
-  transition:left .5s var(--soft),right .5s var(--soft),opacity .28s ease,transform .3s var(--spring);
+position:absolute;top:50%;height:56px;margin-top:-28px;left:0;right:100%;
+border-radius:999px;pointer-events:none;opacity:0;
+background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 30%,transparent),color-mix(in srgb,var(--lc) 9%,transparent));
+box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lc) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 0 26px -3px color-mix(in srgb,var(--lc) 60%,transparent);
+transition:left .5s var(--soft),right .5s var(--soft),opacity .28s ease,transform .3s var(--spring);
 }
 #execLens.on{opacity:1}
 #execLens.r{transition:left .64s var(--soft) .04s,right .4s cubic-bezier(.22,1,.36,1),opacity .28s ease,transform .3s var(--spring)}
 #execLens.l{transition:left .4s cubic-bezier(.22,1,.36,1),right .64s var(--soft) .04s,opacity .28s ease,transform .3s var(--spring)}
 #execLens.n{transition:opacity .28s ease,transform .3s var(--spring)}
 #execLens.press{transform:scale(.93,.88)}
-#execLens::after{
-  content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 14px);
-  transform:translate(-50%,-5px);white-space:nowrap;padding:6px 12px;border-radius:10px;
-  font:600 11.5px/1 system-ui,sans-serif;letter-spacing:.2px;color:#f4f6ff;background:rgba(14,17,27,.92);
-  box-shadow:0 10px 24px -8px rgba(0,0,0,.5),inset 0 0 0 1px color-mix(in srgb,var(--lc) 55%,transparent);
-  opacity:0;transition:opacity .22s ease,transform .3s var(--soft);
+#execTip{
+position:absolute;z-index:7;left:0;top:calc(100% + 14px);
+transform:translate(-50%,-5px);white-space:nowrap;padding:6px 12px;border-radius:10px;
+font:600 11.5px/1 system-ui,sans-serif;letter-spacing:.2px;color:#f4f6ff;background:rgba(14,17,27,.92);
+box-shadow:0 10px 24px -8px rgba(0,0,0,.5),inset 0 0 0 1px color-mix(in srgb,var(--lc) 55%,transparent);
+opacity:0;pointer-events:none;transition:opacity .22s ease,transform .3s var(--soft),left .5s var(--soft);
 }
-#execLens.on::after{opacity:1;transform:translate(-50%,0)}
+#execTip.on{opacity:1;transform:translate(-50%,0)}
+#execPulseLayer{position:absolute;inset:0;border-radius:999px;overflow:hidden;pointer-events:none;z-index:6}
 
 #execDock #dm.orb-btn{--ec:#F59E0B;margin-right:0;position:relative;z-index:5;flex:none}
 :root[data-theme="night"] #execDock #dm.orb-btn{--ec:#8B7BFF}
@@ -1531,12 +1533,12 @@ body.dark #execDock .exec-hit:hover{
 #execDock #lockBtn:hover .ek-shackle{transform:translateY(-1.8px)}
 
 .exec-pulse{
-  position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
-  border:1.8px solid var(--ec);box-shadow:0 0 14px rgba(var(--er),.85);
-  animation:execPulse .55s cubic-bezier(.16,.84,.3,1) forwards;
+position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:none;
+border:1.8px solid var(--ec);box-shadow:0 0 14px rgba(var(--er),.85);
+animation:execPulse .55s cubic-bezier(.16,.84,.3,1) forwards;
 }
 @keyframes execOrbit{to{transform:rotate(360deg)}}
-@keyframes execPulse{from{transform:scale(.95);opacity:.95}to{transform:scale(1.62);opacity:0}}
+@keyframes execPulse{from{transform:scale(.95);opacity:.95}to{transform:scale(1.42);opacity:0}}
 
 /* Iconos animados */
 .fx{width:24px;height:24px;display:block;overflow:visible;transition:filter .3s}
@@ -1598,7 +1600,7 @@ body.dark #execDock .exec-hit:hover{
 @media(prefers-reduced-motion:reduce){
   #execGlass::before,#execDock .exec-hit::before,#dm .sol-aura,#dm .sol-reticle,#dm .sol-float,#dm .sol-rays-spin{animation:none!important}
   #execDock.exec-in>#dm,#execDock.exec-in>#lumenNotif,#execDock.exec-in>.exec-hit{animation:none!important}
-  #execLens,#execLens::after{transition:none!important}
+  #execLens,#execTip{transition:none!important}
   .bl-swing,.bl-clap,.bl-waves{animation:none!important}
 }
 @media print{#execDock{display:none!important}}
@@ -1752,8 +1754,10 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
  </div>
  <span class="sp"></span>
  <div id="execDock" role="group" aria-label="Tema, Mensajes, Hora, Ajustes y Seguridad">
-  <div id="execGlass" aria-hidden="true"></div>
-  <span id="execLens" aria-hidden="true"></span>
+<div id="execGlass" aria-hidden="true"></div>
+<span id="execLensWrap" aria-hidden="true"><span id="execLens"></span></span>
+<span id="execPulseLayer" aria-hidden="true"></span>
+<span id="execTip" aria-hidden="true"></span>
 <button type="button" class="orb-btn" id="dm" data-tip="Modo nocturno" aria-pressed="false" aria-label="Activar modo noche">
   <span class="sol-aura" aria-hidden="true"></span>
   <span class="sol-reticle" aria-hidden="true"></span>
@@ -4949,7 +4953,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  syncAll(); grow();
  setTimeout(()=>{ ensureChatRealtime(); cloudPullMsgs(); },1000);
 })();
-</script>
 <script>
 (function(){
 'use strict';
@@ -4957,15 +4960,13 @@ const dock=document.getElementById('execDock');
 if(!dock)return;
 const dm=document.getElementById('dm'),
 lens=document.getElementById('execLens'),
+tip=document.getElementById('execTip'),
+pulseLayer=document.getElementById('execPulseLayer'),
 gate=document.getElementById('gate'),
 items=[dm,document.getElementById('lmBtn'),document.getElementById('logBtn'),document.getElementById('cfgAuth'),document.getElementById('lockBtn')].filter(Boolean),
 rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let curX=0,curB=null;
-
-/* El halo y la luz del cristal toman el color del icono activo (--lc) */
 const tint=b=>{const c=getComputedStyle(b).getPropertyValue('--ec').trim();if(c)dock.style.setProperty('--lc',c)};
-
-/* Reloj nuevo: manecillas continuas por CSS, desfasadas a la hora real */
 const hands=[document.getElementById('ckH'),document.getElementById('ckM'),document.getElementById('ckS')];
 function syncClock(){
 if(!hands[0]||!hands[1]||!hands[2])return;
@@ -4976,13 +4977,11 @@ m=d.getMinutes()*60+s,h=(d.getHours()%12)*3600+m;
 syncClock();
 setInterval(syncClock,300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncClock()});
-
-/* Tooltip del sol sincronizado con tu tema real (sin tocar tu transición) */
 function syncDmTip(){
 if(!dm)return;
 const night=document.documentElement.dataset.theme==='night';
 dm.dataset.tip=night?'Modo claro':'Modo nocturno';
-if(curB===dm&&lens){lens.dataset.tip=dm.dataset.tip;tint(dm)}
+if(curB===dm){if(lens)lens.dataset.tip=dm.dataset.tip;if(tip)tip.textContent=dm.dataset.tip;tint(dm)}
 }
 syncDmTip();
 if(dm){
@@ -4990,8 +4989,6 @@ const mo=new MutationObserver(syncDmTip);
 mo.observe(dm,{attributes:true,attributeFilter:['aria-pressed']});
 mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 }
-
-/* Halo líquido: se desliza entre iconos y se estira hacia donde va el cursor */
 function glide(b){
 if(!lens)return;
 const d=dock.getBoundingClientRect(),r=b.getBoundingClientRect(),
@@ -5002,6 +4999,7 @@ lens.classList.add(first?'n':(cx>curX?'r':'l'));
 lens.style.left=(cx-w/2)+'px';
 lens.style.right=(d.width-cx-w/2)+'px';
 lens.dataset.tip=b.dataset.tip||b.title||'';
+if(tip){tip.textContent=lens.dataset.tip;tip.style.left=cx+'px';tip.classList.add('on')}
 tint(b);curX=cx;curB=b;
 if(first){void lens.offsetWidth;lens.classList.add('on')}
 }
@@ -5012,7 +5010,7 @@ b.addEventListener('pointerdown',()=>lens&&lens.classList.add('press'));
 });
 addEventListener('pointerup',()=>lens&&lens.classList.remove('press'));
 dock.addEventListener('focusout',e=>{
-if(!dock.contains(e.relatedTarget)&&!dock.matches(':hover')&&lens)lens.classList.remove('on');
+if(!dock.contains(e.relatedTarget)&&!dock.matches(':hover')){if(lens)lens.classList.remove('on');if(tip)tip.classList.remove('on')}
 });
 addEventListener('resize',()=>{
 if(!lens||!lens.classList.contains('on')||!curB)return;
@@ -5020,9 +5018,8 @@ const d=dock.getBoundingClientRect(),r=curB.getBoundingClientRect(),
 cx=r.left+r.width/2-d.left,w=lens.offsetHeight||56;
 lens.classList.remove('r','l');lens.classList.add('n');
 lens.style.left=(cx-w/2)+'px';lens.style.right=(d.width-cx-w/2)+'px';curX=cx;
+if(tip)tip.style.left=cx+'px';
 });
-
-/* Efecto dock: los iconos cercanos al cursor crecen y vuelven con suavidad */
 const mg=items.map(()=>({v:1,t:1}));let raf=0;
 function loop(){
 let go=false;
@@ -5034,8 +5031,6 @@ items[i].style.scale=m.v.toFixed(3);
 raf=go?requestAnimationFrame(loop):0;
 }
 const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
-
-/* Foco de luz reactivo al cursor (igual que antes) + lupa */
 dock.addEventListener('pointermove',e=>{
 const r=dock.getBoundingClientRect();
 dock.style.setProperty('--ex',(e.clientX-r.left).toFixed(1)+'px');
@@ -5052,22 +5047,29 @@ kick();
 dock.addEventListener('pointerleave',()=>{
 dock.style.setProperty('--eh','0');
 if(lens)lens.classList.remove('on','press');
+if(tip)tip.classList.remove('on');
 curB=null;
 mg.forEach(m=>{m.t=1});kick();
 });
 dock.addEventListener('mouseover',e=>e.stopPropagation());
-
-/* Pulso láser limpio al hacer clic (ahora también en la campana) */
 dock.querySelectorAll('.exec-hit').forEach(btn=>{
 btn.addEventListener('click',()=>{
-const p=document.createElement('span');
+if(!pulseLayer)return;
+const d=dock.getBoundingClientRect(),r=btn.getBoundingClientRect(),
+cs=getComputedStyle(btn),
+w=btn.offsetWidth||44,h=btn.offsetHeight||44,
+p=document.createElement('span');
 p.className='exec-pulse';
-btn.appendChild(p);
+p.style.left=(r.left+r.width/2-d.left)+'px';
+p.style.top=(r.top+r.height/2-d.top)+'px';
+p.style.width=w+'px';p.style.height=h+'px';
+p.style.margin=(-h/2)+'px 0 0 '+(-w/2)+'px';
+p.style.setProperty('--ec',cs.getPropertyValue('--ec').trim());
+p.style.setProperty('--er',cs.getPropertyValue('--er').trim());
+pulseLayer.appendChild(p);
 p.addEventListener('animationend',()=>p.remove());
 });
 });
-
-/* Entrada sincronizada de los 5 iconos, igual que antes con el gate */
 let enterT=0;
 function playEnter(){
 clearTimeout(enterT);
