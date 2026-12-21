@@ -1090,7 +1090,7 @@ body:not(.dark) #avanceCard .ah-rng{color:#B45309;background:rgba(242,184,62,.16
 body:not(.dark) #avanceCard .ah-det{border-top-color:rgba(242,184,62,.35)}
 body:not(.dark) #avanceCard .ah-det span{background:rgba(242,184,62,.1)}
 body:not(.dark) #avanceCard .ah-det b{color:var(--ch)}
-/* ===== LUMEN CHAT INDEPENDIENTE (DISEÑO MEJORADO + ÍCONO ORIGINAL) ===== */
+/* ===== LUMEN CHAT INDEPENDIENTE (DISEÑO WHATSAPP + ÍCONO ORIGINAL) ===== */
 #lumenNotif{
   --lm-font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --lm-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
@@ -1149,23 +1149,31 @@ body.dark #lumenNotif{
 .lm-btn{
   position:relative; z-index:1; width:44px; height:44px; border-radius:50%; padding:0;
   display:grid; place-items:center; cursor:pointer; color:#1b2130;
-  background:linear-gradient(150deg,#fff,#f0f2fb); border:1.5px solid rgba(99,102,241,.28);
+  background:linear-gradient(150deg,#fff,#f0f2fb);
+  border:1.5px solid rgba(99,102,241,.28);
   box-shadow:0 4px 14px rgba(99,102,241,.28),inset 0 1px 0 #fff;
   transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease,color .3s;
 }
 .lm-btn:hover{transform:translateY(-2px) scale(1.06); color:var(--la1); box-shadow:0 10px 24px -6px rgba(99,102,241,.55)}
 .lm-btn:active{transform:scale(.92)}
+.lm-btn:focus-visible{outline:2px solid #818cf8; outline-offset:2px}
 #lumenNotif.open .lm-btn{color:var(--la1)}
-body.dark .lm-btn{background:linear-gradient(150deg,#232834,#161922); color:#EAECEF; border-color:rgba(124,92,255,.45); box-shadow:0 6px 20px rgba(99,102,241,.3)}
+body.dark .lm-btn{
+  background:linear-gradient(150deg,#232834,#161922);
+  color:#EAECEF; border-color:rgba(124,92,255,.45);
+  box-shadow:0 6px 20px rgba(99,102,241,.3);
+}
 .lm-bell{width:20px; height:20px; transform-origin:50% 4px}
 .lm-btn:hover .lm-bell{animation:lmRing .7s ease}
 @keyframes lmRing{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-10deg)}60%{transform:rotate(6deg)}80%{transform:rotate(-3deg)}}
+
 .lm-badge{
   position:absolute; top:-4px; right:-4px; min-width:19px; height:19px; padding:0 5px;
   display:grid; place-items:center; border-radius:999px;
-  font-family:var(--lm-mono); font-size:10.5px; font-weight:700; color:#fff;
+  font-family:var(--lm-mono); font-size:10.5px; font-weight:700; font-variant-numeric:tabular-nums; color:#fff;
   background:linear-gradient(135deg,var(--la1),var(--la2));
-  transition:transform .3s cubic-bezier(.34,1.56,.64,1); animation:lmPulse 2.6s ease-in-out infinite;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  animation:lmPulse 2.6s ease-in-out infinite;
 }
 .lm-badge[data-count="0"]{transform:scale(0); animation:none; pointer-events:none}
 @keyframes lmPulse{0%,100%{box-shadow:0 0 0 2px #fff,0 4px 12px rgba(99,102,241,.45)}50%{box-shadow:0 0 0 2px #fff,0 4px 20px rgba(99,102,241,.9)}}
@@ -1174,7 +1182,7 @@ body.dark .lm-badge{animation-name:lmPulseDark}
 .lm-badge.pop{animation:lmPop .4s cubic-bezier(.34,1.56,.64,1)}
 @keyframes lmPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 
-/* Ventana de chat (PC: fija del lado izquierdo) */
+/* Panel principal (PC: lado izquierdo fijo) */
 .lm-panel{
   position:fixed; top:14px; left:14px; right:auto; bottom:14px; z-index:90;
   width:min(416px,calc(100vw - 28px)); max-height:calc(100dvh - 28px);
@@ -1187,6 +1195,7 @@ body.dark .lm-badge{animation-name:lmPulseDark}
   transition:opacity .28s ease,transform .38s cubic-bezier(.22,1.2,.36,1),visibility .28s;
 }
 #lumenNotif.open .lm-panel{opacity:1; visibility:visible; pointer-events:auto; transform:none}
+#lmPanel.lmx-drag{outline:2px dashed var(--la1); outline-offset:-8px}
 #lmFx{position:absolute; inset:0; width:100%; height:100%; border-radius:24px; pointer-events:none; z-index:0}
 .lm-sheen{position:absolute; inset:0; border-radius:24px; overflow:hidden; pointer-events:none; z-index:30}
 .lm-sheen::before{
@@ -1223,6 +1232,7 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
 .lm-chip .lm-av{width:22px; height:22px; font-size:10px}
 .lm-chip svg{width:13px; height:13px; color:var(--lfnt); transition:transform .24s ease}
 .lm-chip[aria-expanded="true"] svg{transform:rotate(180deg)}
+
 .lm-drop{position:absolute; top:calc(100% + 4px); left:14px; z-index:30; width:min(248px,calc(100% - 28px)); background:var(--lglass-solid); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); border:1px solid var(--lline); border-radius:16px; padding:6px; box-shadow:0 24px 48px -16px rgba(0,0,0,.42); opacity:0; visibility:hidden; pointer-events:none; transform:translateY(-6px) scale(.96); transform-origin:top left; transition:opacity .2s,transform .24s cubic-bezier(.22,1.25,.36,1),visibility .2s; max-height:230px; overflow:auto}
 .lm-drop.open{opacity:1; visibility:visible; pointer-events:auto; transform:none}
 .lm-ditem{display:flex; align-items:center; gap:10px; width:100%; border:0; background:none; cursor:pointer; padding:8px 9px; border-radius:11px; text-align:left; color:var(--link); transition:background .15s}
@@ -1259,10 +1269,18 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
 
 .lm-bubble{position:relative; z-index:1; padding:8px 13px; font-size:13.5px; line-height:1.48; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--link); background:var(--lbubble-in); border:1px solid var(--lbubble-in-line); border-radius:18px 18px 18px 5px; box-shadow:0 4px 14px -6px rgba(0,0,0,.22)}
 .lm-row.own .lm-bubble{color:#fff; border:1px solid rgba(255,255,255,.18); background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 58%,#0ea5e9 135%); border-radius:18px 18px 5px 18px; box-shadow:0 10px 24px -10px rgba(99,102,241,.55)}
-.lm-meta{display:flex; align-items:center; justify-content:flex-end; gap:4px; margin-top:4px; font-family:var(--lm-mono); font-size:10px; font-variant-numeric:tabular-nums; color:var(--lfnt)}
+.lm-meta{display:flex; align-items:center; justify-content:flex-end; gap:5px; margin-top:4px; font-family:var(--lm-mono); font-size:10px; font-variant-numeric:tabular-nums; color:var(--lfnt)}
 .lm-row.own .lm-meta{color:rgba(255,255,255,.8)}
 .lm-ticks{width:14px; height:14px; display:inline-flex; color:rgba(255,255,255,.78)}
 .lm-ticks.read{color:#a5f3fc; filter:drop-shadow(0 0 4px rgba(34,211,238,.65))}
+
+.lmx-say{border:0; background:none; cursor:pointer; color:inherit; opacity:.55; padding:0 2px; display:inline-grid; place-items:center; border-radius:6px; transition:opacity .18s,transform .18s,color .18s}
+.lmx-say svg{width:12.5px; height:12.5px}
+.lmx-say:hover{opacity:1; transform:scale(1.15)}
+.lmx-say.on{opacity:1; color:var(--la2d); animation:lmxSay 1s ease-in-out infinite}
+.lm-row.own .lmx-say.on{color:#a5f3fc}
+@keyframes lmxSay{50%{transform:scale(1.22)}}
+
 .lm-del{flex:none; width:28px; height:28px; border:0; border-radius:8px; background:none; cursor:pointer; display:grid; place-items:center; color:#f43f5e; opacity:0; margin-bottom:4px; transition:opacity .16s,background .16s,transform .16s}
 .lm-row:hover .lm-del,.lm-del:focus-visible,.lm-aviso:hover .lm-del{opacity:.85}
 .lm-del:hover{background:rgba(244,63,94,.12); opacity:1}
@@ -1288,9 +1306,40 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
 .lm-empty-ico{width:48px; height:48px; margin:0 auto 12px; border-radius:16px; display:grid; place-items:center; background:var(--lsubtle); border:1px solid var(--lhair); color:var(--lmut)}
 .lm-empty-ico svg{width:20px; height:20px}
 
-.lm-comp{flex:none; border-top:1px solid var(--lhair); background:var(--lcomp); padding:10px 14px max(12px,env(safe-area-inset-bottom)); transition:background .25s,border-color .25s}
+/* Archivos discretos tipo WhatsApp */
+.lmx-att{display:block; margin:2px 0 6px; color:inherit; text-decoration:none; white-space:normal}
+.lmx-img{position:relative; border-radius:12px; overflow:hidden; cursor:zoom-in; background:rgba(0,0,0,.15)}
+.lmx-img img{display:block; width:100%; max-width:260px; max-height:200px; object-fit:cover; border-radius:12px; transition:transform .25s ease}
+.lmx-img:hover img{transform:scale(1.02)}
+.lmx-file{display:flex; align-items:center; gap:9px; padding:7px 10px 7px 7px; border-radius:12px; background:rgba(var(--lglow),.09); border:1px solid rgba(var(--lglow),.18); transition:background .16s}
+.lmx-file:hover{background:rgba(var(--lglow),.15)}
+.lm-row.own .lmx-file{background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.28)}
+.lm-row.own .lmx-file:hover{background:rgba(255,255,255,.24)}
+.lmx-file>svg{width:15px; height:15px; flex:none; opacity:.75; margin-left:auto}
+.lmx-ic{flex:none; width:34px; height:38px; border-radius:9px; display:grid; place-items:center; font-family:var(--lm-mono); font-size:9.5px; font-weight:700; color:#fff; letter-spacing:.02em; box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.lmx-fn{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; text-align:left}
+.lmx-fn b{font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lmx-fn i{font-style:normal; font-family:var(--lm-mono); font-size:10px; opacity:.72}
+
+.lmx-pend{display:none; align-items:center; gap:9px; margin:0 0 8px; padding:6px 8px 6px 6px; border-radius:14px; background:rgba(var(--lglow),.09); border:1px dashed rgba(var(--lglow),.35)}
+.lmx-pend.show{display:flex; animation:lmMsgIn .22s ease both}
+.lmx-pend img{width:38px; height:38px; border-radius:9px; object-fit:cover; flex:none}
+.lmx-pend-x{flex:none; width:26px; height:26px; border:0; border-radius:8px; background:none; color:var(--lmut); cursor:pointer; display:grid; place-items:center}
+.lmx-pend-x:hover{background:rgba(244,63,94,.14); color:#f43f5e}
+.lmx-pend-x svg{width:14px; height:14px}
+
+.lmx-pop{position:absolute; left:12px; right:12px; bottom:calc(100% + 6px); z-index:25; padding:8px; border-radius:16px; background:var(--lglass-solid); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); border:1px solid var(--lline); box-shadow:0 20px 46px -14px rgba(0,0,0,.45); opacity:0; visibility:hidden; pointer-events:none; transform:translateY(8px) scale(.97); transform-origin:bottom left; transition:opacity .2s,transform .26s cubic-bezier(.22,1.3,.36,1),visibility .2s}
+.lmx-pop.open{opacity:1; visibility:visible; pointer-events:auto; transform:none}
+.lmx-tabs{display:flex; gap:4px; margin-bottom:6px; border-bottom:1px solid var(--lhair); padding-bottom:5px}
+.lmx-tabs button{flex:1; border:0; border-radius:9px; padding:4px 0; background:none; cursor:pointer; font-size:15px; line-height:1.2; transition:background .15s}
+.lmx-tabs button.on{background:rgba(var(--lglow),.16)}
+.lmx-grid{display:grid; grid-template-columns:repeat(8,1fr); gap:2px; max-height:152px; overflow:auto; scrollbar-width:thin}
+.lmx-grid button{border:0; background:none; cursor:pointer; font-size:20px; line-height:1; padding:5px 0; border-radius:9px; transition:transform .12s,background .12s}
+.lmx-grid button:hover{background:rgba(var(--lglow),.14); transform:scale(1.18)}
+
+.lm-comp{flex:none; position:relative; border-top:1px solid var(--lhair); background:var(--lcomp); padding:10px 14px max(12px,env(safe-area-inset-bottom)); transition:background .25s,border-color .25s}
 .lm-comp.aviso-mode{border-top-color:rgba(245,158,11,.25); background:rgba(245,158,11,.04)}
-.lm-modes{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px}
+.lm-modes{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:9px}
 
 .lm-seg{position:relative; display:grid; grid-template-columns:1fr 1fr; background:var(--lsubtle); border:1px solid var(--lline); border-radius:12px; padding:2px; flex:none}
 .lm-seg-thumb{position:absolute; top:2px; bottom:2px; left:2px; width:calc((100% - 4px)/2); border-radius:10px; pointer-events:none; background:linear-gradient(90deg,#4f46e5,#7c3aed); box-shadow:0 4px 12px -3px rgba(79,70,229,.55); transition:transform .3s cubic-bezier(.22,1.25,.36,1),background .25s,box-shadow .25s}
@@ -1308,12 +1357,21 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
 .lm-select-wrap svg{position:absolute; right:8px; top:50%; transform:translateY(-50%); width:13px; height:13px; color:var(--lfnt); pointer-events:none}
 
 .lm-inrow{display:flex; gap:8px; align-items:flex-end}
-.lm-inrow textarea{flex:1; min-width:0; resize:none; min-height:42px; max-height:108px; padding:10px 14px; border-radius:16px; border:1px solid var(--lline); background:var(--lbtn-bg); font-size:13.5px; line-height:1.42; color:var(--link); outline:none; transition:border-color .2s,box-shadow .2s}
-.lm-inrow textarea::placeholder{color:var(--lfnt)}
-.lm-inrow textarea:focus{border-color:#818cf8; box-shadow:0 0 0 3px rgba(129,140,248,.18)}
-.lm-comp.aviso-mode .lm-inrow textarea:focus{border-color:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+.lm-pill{flex:1; min-width:0; display:flex; align-items:flex-end; gap:2px; padding:3px 6px; border-radius:21px; border:1px solid var(--lline); background:var(--lbtn-bg); transition:border-color .2s,box-shadow .2s}
+.lm-pill:focus-within{border-color:#818cf8; box-shadow:0 0 0 3px rgba(129,140,248,.16)}
+.lm-comp.aviso-mode .lm-pill:focus-within{border-color:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+.lm-pill textarea{flex:1; min-width:0; border:0; background:transparent; resize:none; min-height:36px; max-height:104px; padding:8px 4px; font-size:13.5px; line-height:1.4; color:var(--link); outline:none}
+.lm-pill textarea::placeholder{color:var(--lfnt)}
+.lmx-b{flex:none; width:32px; height:36px; border:0; border-radius:50%; background:none; cursor:pointer; display:grid; place-items:center; color:var(--lmut); transition:background .16s,color .16s,transform .16s}
+.lmx-b[hidden]{display:none}
+.lmx-b svg{width:18px; height:18px}
+.lmx-b:hover{background:var(--lsubtle); color:var(--la1)}
+.lmx-b:active{transform:scale(.9)}
+.lmx-b.on{color:#fff; background:linear-gradient(135deg,var(--la1),var(--lvio))}
+#lmxMic.on{color:#fff; background:linear-gradient(135deg,#f43f5e,#f97316); animation:lmxRec 1.2s ease-in-out infinite}
+@keyframes lmxRec{50%{box-shadow:0 0 0 6px rgba(244,63,94,.22)}}
 
-.lm-send{flex:none; width:42px; height:42px; border-radius:16px; border:0; cursor:pointer; display:grid; place-items:center; color:#fff; background:linear-gradient(135deg,#4f46e5,#06b6d4); box-shadow:0 8px 18px -6px rgba(79,70,229,.65); transition:transform .18s,opacity .18s,filter .18s,background .25s}
+.lm-send{flex:none; width:42px; height:42px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; color:#fff; background:linear-gradient(135deg,#4f46e5,#06b6d4); box-shadow:0 8px 18px -6px rgba(79,70,229,.65); transition:transform .18s,opacity .18s,filter .18s,background .25s}
 .lm-comp.aviso-mode .lm-send{background:linear-gradient(135deg,#f59e0b,#f97316); box-shadow:0 8px 18px -6px rgba(245,158,11,.65)}
 .lm-send:hover:not(:disabled){filter:brightness(1.08)}
 .lm-send:active:not(:disabled){transform:scale(.92)}
@@ -1322,15 +1380,7 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
 .lm-send.pop svg{animation:lmSendPop .36s cubic-bezier(.34,1.56,.64,1)}
 @keyframes lmSendPop{0%{transform:scale(1)}35%{transform:scale(.84) translate(-2px,2px)}70%{transform:scale(1.1) translate(2px,-2px)}100%{transform:scale(1)}}
 
-#lumenToast{
-  position:fixed; left:50%; bottom:20px; z-index:106;
-  width:min(420px,calc(100vw - 28px));
-  transform:translate(-50%,16px); opacity:0; visibility:hidden; pointer-events:none;
-  background:#121723; border:1px solid rgba(255,255,255,.14); border-radius:16px; padding:11px 14px;
-  box-shadow:0 24px 48px -16px rgba(0,0,0,.45); color:#eef1f7;
-  font-family:"Plus Jakarta Sans",system-ui,sans-serif; font-size:13px; font-weight:500; overflow:hidden;
-  transition:opacity .25s,transform .32s cubic-bezier(.22,1.28,.36,1),visibility .25s;
-}
+#lumenToast{position:fixed; left:50%; bottom:20px; z-index:106; width:min(420px,calc(100vw - 28px)); transform:translate(-50%,16px); opacity:0; visibility:hidden; pointer-events:none; background:#121723; border:1px solid rgba(255,255,255,.14); border-radius:16px; padding:11px 14px; box-shadow:0 24px 48px -16px rgba(0,0,0,.45); color:#eef1f7; font-family:"Plus Jakarta Sans",system-ui,sans-serif; font-size:13px; font-weight:500; overflow:hidden; transition:opacity .25s,transform .32s cubic-bezier(.22,1.28,.36,1),visibility .25s}
 #lumenToast.show{opacity:1; visibility:visible; pointer-events:auto; transform:translate(-50%,0)}
 .lm-toast-row{display:flex; align-items:center; gap:12px}
 .lm-toast-ico{width:28px; height:28px; border-radius:8px; display:grid; place-items:center; flex:none; background:rgba(244,63,94,.16); color:#fda4af}
@@ -1340,6 +1390,13 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
 .lm-toast-bar{position:absolute; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg,#f43f5e,#f59e0b); transform-origin:left center}
 #lumenToast.show .lm-toast-bar{animation:lmToastBar 4.2s linear forwards}
 @keyframes lmToastBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+#lmxLb{position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:20px; background:rgba(6,9,16,.84); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); opacity:0; visibility:hidden; transition:opacity .22s,visibility .22s}
+#lmxLb.show{opacity:1; visibility:visible}
+#lmxLb img{max-width:min(92vw,900px); max-height:82dvh; border-radius:14px; box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.lmx-lb-bar{position:fixed; top:16px; right:16px; display:flex; gap:8px}
+.lmx-lb-bar a,.lmx-lb-bar button{width:40px; height:40px; border-radius:12px; border:1px solid rgba(255,255,255,.22); background:rgba(18,23,35,.8); color:#fff; display:grid; place-items:center; cursor:pointer; text-decoration:none}
+.lmx-lb-bar svg{width:18px; height:18px}
 
 @media(max-width:768px){
   .lm-panel{top:10px; right:10px; bottom:10px; left:10px; width:auto; max-height:calc(100dvh - 20px); border-radius:20px; transform:translateY(24px) scale(.97); transform-origin:bottom center}
@@ -1352,9 +1409,9 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
   .lm-target{width:100%}
   .lm-select-wrap{flex:1}
   .lm-select-wrap select{width:100%; max-width:none}
-  .lm-inrow textarea{font-size:16px}
+  .lm-pill textarea{font-size:16px}
 }
-@media print{#lumenNotif,#lumenToast{display:none!important}}
+@media print{#lumenNotif,#lumenToast,#lmxLb{display:none!important}}
 </style>
 <script>
 (function(){var h=location.hostname,l=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
@@ -1521,7 +1578,7 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
    </svg>
   </span>
  </button>
- <!-- 🔔 Mensajes y avisos independientes (al lado del sol) -->
+<!-- 🔔 Mensajes y avisos independientes (al lado del sol) -->
  <div id="lumenNotif">
   <button type="button" class="lm-btn" id="lmBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lmPanel" title="Mensajes y avisos del equipo" aria-label="Abrir mensajes y avisos">
    <svg class="lm-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -1559,6 +1616,11 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
    <div class="lm-stream" id="lmStream"></div>
 
    <form class="lm-comp" id="lmComp">
+    <div class="lmx-pop" id="lmxPop">
+     <div class="lmx-tabs" id="lmxTabs"></div>
+     <div class="lmx-grid" id="lmxGrid"></div>
+    </div>
+
     <div class="lm-modes">
      <div class="lm-seg" role="tablist" aria-label="Tipo de envío">
       <span class="lm-seg-thumb" aria-hidden="true"></span>
@@ -1579,8 +1641,23 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
       </div>
      </div>
     </div>
+
+    <div class="lmx-pend" id="lmxPend"></div>
+    <input type="file" id="lmxFile" hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.xlsm,.csv,.ppt,.pptx,.txt,.zip">
+
     <div class="lm-inrow">
-     <textarea id="lmInput" rows="1" maxlength="400" placeholder="Mensaje como CCTV…" aria-label="Escribe un mensaje"></textarea>
+     <div class="lm-pill">
+      <button type="button" class="lmx-b" id="lmxEmo" title="Emojis" aria-label="Emojis">
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+      </button>
+      <textarea id="lmInput" rows="1" maxlength="400" placeholder="Mensaje como CCTV…" aria-label="Escribe un mensaje"></textarea>
+      <button type="button" class="lmx-b" id="lmxClip" title="Adjuntar imagen, Excel o documento" aria-label="Adjuntar archivo">
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+      </button>
+      <button type="button" class="lmx-b" id="lmxMic" title="Dictar con la voz" aria-label="Dictar con la voz">
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg>
+      </button>
+     </div>
      <button class="lm-send" id="lmSend" type="submit" disabled aria-label="Enviar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
      </button>
@@ -4004,6 +4081,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   '</div><span class="lm-toast-bar" aria-hidden="true"></span>';
  document.body.appendChild($toast);
 
+ const $lb=document.createElement('div');
+ $lb.id='lmxLb';
+ $lb.innerHTML='<div class="lmx-lb-bar"><a id="lmxLbDl" download title="Descargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></a><button type="button" id="lmxLbX" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><img id="lmxLbImg" alt="">';
+ document.body.appendChild($lb);
+ const openImg=(src,name)=>{$id('lmxLbImg').src=src; $id('lmxLbDl').href=src; $id('lmxLbDl').download=name||'imagen.jpg'; $lb.classList.add('show');};
+ $id('lmxLbX').onclick=()=>$lb.classList.remove('show');
+ $lb.onclick=e=>{if(e.target===$lb)$lb.classList.remove('show');};
+
  const $btn=$id('lmBtn'),$panel=$id('lmPanel'),$badge=$id('lmBadge'),$stream=$id('lmStream'),
        $input=$id('lmInput'),$send=$id('lmSend'),$comp=$id('lmComp'),
        $drop=$id('lmDrop'),$chip=$id('lmIdChip'),$target=$id('lmTarget'),$sync=$id('lmSyncBtn');
@@ -4011,7 +4096,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  let msgs=[];
  try{ msgs=JSON.parse(localStorage.getItem(LS_CHAT))||[]; if(!Array.isArray(msgs))msgs=[]; }catch(e){msgs=[];}
 
- const cleanMsg=m=>({id:m.id,userId:m.userId,tipo:m.tipo,para:m.para||'todos',texto:m.texto,ts:m.ts,readBy:m.readBy||[]});
+ const cleanMsg=m=>({id:m.id,userId:m.userId,tipo:m.tipo,para:m.para||'todos',texto:m.texto||'',att:m.att||null,ts:m.ts,readBy:m.readBy||[]});
  const saveMsgs=()=>{ try{ localStorage.setItem(LS_CHAT,JSON.stringify(msgs.slice(-300).map(cleanMsg))); }catch(e){} };
  const uid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
  const MIN=60000;
@@ -4024,7 +4109,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   return d.toLocaleDateString('es-MX',{day:'numeric',month:'short'});
  };
 
- /* ---- Lee usuarios REALES creados en tu sistema ---- */
+ /* ---- Usuarios REALES creados en tu sistema ---- */
  function hashPal(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h%PALETA.length;}
  function getRealUsers(){
   const out=[], seen=new Set();
@@ -4051,7 +4136,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  }
  const pal=u=>PALETA[(u&&u.pal||0)%PALETA.length];
 
- /* ---- Visibilidad y conteo de no leídos ---- */
+ /* ---- Visibilidad y no leídos ---- */
  const canSee=(m,u)=>(!m.para||m.para==='todos')||m.userId===u||m.para===u;
  const isUnread=(m,u)=>m.userId&&m.userId!==u&&!(m.readBy||[]).includes(u)&&canSee(m,u);
  const unreadFor=u=>msgs.filter(m=>isUnread(m,u)).length;
@@ -4090,7 +4175,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
    const prevCount=unreadFor(meId());
    const merged=[...map.values()].sort((a,b)=>(a.ts||0)-(b.ts||0)).slice(-300);
    if(merged.length||data.length===0){
-    const eq=JSON.stringify(merged)===JSON.stringify(msgs.map(cleanMsg));
+    const eq=JSON.stringify(merged.map(cleanMsg))===JSON.stringify(msgs.map(cleanMsg));
     if(!eq){
      msgs=merged; saveMsgs();
      if($notif.classList.contains('open')){ markRead(meId()); renderStream(); }
@@ -4098,7 +4183,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
       const gate=document.getElementById('gate');
       if(gate&&gate.classList.contains('off')){
        const last=msgs[msgs.length-1];
-       if(last&&isUnread(last,meId())) toast((last.tipo==='aviso'?'📣 ':'💬 ')+findUser(last.userId).nombre+': '+last.texto,'Abrir',openPanel);
+       if(last&&isUnread(last,meId())){
+        const pTxt=(last.att?'📎 '+last.att.name+(last.texto?' · ':''):'')+(last.texto||'');
+        toast((last.tipo==='aviso'?'📣 ':'💬 ')+findUser(last.userId).nombre+': '+pTxt,'Abrir',openPanel);
+       }
       }
      }
      updateBadge(); renderHeader(); renderDrop();
@@ -4204,10 +4292,132 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   tick2:svg('<path d="M18 6 7 17l-4-4"/><path d="m22 10-7.5 7.5L13 16"/>',2.2),
   mega:svg('<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',2.1),
   trash:svg('<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>',2),
-  empty:svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',1.7)
+  empty:svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',1.7),
+  dl:svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',2),
+  vol:svg('<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',2),
+  x:svg('<path d="M18 6 6 18M6 6l12 12"/>',2)
  };
 
- let mode='chat',lastMsg=null,lastDay=null,toastTimer=null,toastFn=null;
+ let mode='chat',lastMsg=null,lastDay=null,toastTimer=null,toastFn=null,pend=null;
+
+ /* ---- Emojis ---- */
+ const EMO={
+  '😀':'😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 🤔 🫡 😬 🙄 😴 😮 😢 😭 😡',
+  '👍':'👍 👎 👏 🙌 🙏 💪 👌 ✌️ 🤞 👋 🤝 ❤️ 💙 🔥 ✨ 🎉 💯 ⭐ ✅ ❌ ⚠️ ❓ ❗ 👀 🚀',
+  '📹':'📹 🎥 🚨 🚦 🔔 🔧 🛠️ 🔌 🔋 📡 📶 🌐 💻 🖥️ 🔒 🔓 📍 🕐 📞 📋 📎 📊 🧯 🔦 👷 🚧 ⚡'
+ };
+ const $pop=$id('lmxPop'),$tabs=$id('lmxTabs'),$grid=$id('lmxGrid'),$bEmo=$id('lmxEmo');
+ const ins=t=>{
+  const a=$input.selectionStart,b=$input.selectionEnd;
+  if(a==null)$input.value+=t; else $input.setRangeText(t,a,b,'end');
+  grow(); $input.focus();
+ };
+ const showEmoTab=k=>{
+  [...$tabs.children].forEach(b=>b.classList.toggle('on',b.textContent===k));
+  $grid.replaceChildren(...EMO[k].split(' ').map(e=>{
+   const b=document.createElement('button'); b.type='button'; b.textContent=e; b.onclick=()=>ins(e); return b;
+  }));
+  $grid.scrollTop=0;
+ };
+ Object.keys(EMO).forEach(k=>{
+  const b=document.createElement('button'); b.type='button'; b.textContent=k; b.onclick=()=>showEmoTab(k); $tabs.appendChild(b);
+ });
+ showEmoTab('😀');
+ const closePop=()=>{$pop.classList.remove('open'); $bEmo.classList.remove('on');};
+ $bEmo.onclick=()=>{const o=$pop.classList.toggle('open'); $bEmo.classList.toggle('on',o);};
+
+ /* ---- Archivos discretos tipo WhatsApp ---- */
+ const fmtBytes=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
+ const extOf=n=>(n.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const kindOf=n=>{
+  const e=extOf(n);
+  if(/^(png|jpe?g|gif|webp|bmp|svg|avif)$/.test(e))return['IMG','#6366f1',1];
+  if(/^(xlsx?|xlsm|csv|ods)$/.test(e))return['XLS','#16a34a'];
+  if(e==='pdf')return['PDF','#dc2626'];
+  if(/^(docx?|odt|rtf|txt)$/.test(e))return['DOC','#2563eb'];
+  if(/^(pptx?|odp)$/.test(e))return['PPT','#ea580c'];
+  if(/^(zip|rar|7z)$/.test(e))return['ZIP','#64748b'];
+  return[(e||'FILE').slice(0,4).toUpperCase(),'#7c3aed'];
+ };
+ const $pend=$id('lmxPend'),$fi=$id('lmxFile');
+ function renderPend(){
+  $pend.classList.toggle('show',!!pend); $pend.replaceChildren();
+  if(!pend)return;
+  const k=kindOf(pend.name); let ic;
+  if(k[2]&&pend.url){ic=document.createElement('img'); ic.src=pend.url; ic.alt='';}
+  else{ic=document.createElement('span'); ic.className='lmx-ic'; ic.style.background=k[1]; ic.textContent=k[0];}
+  const fn=document.createElement('span'); fn.className='lmx-fn'; fn.innerHTML='<b></b><i></i>';
+  fn.firstChild.textContent=pend.name;
+  fn.lastChild.textContent=pend.err||(pend.loading?'Preparando…':fmtBytes(pend.size));
+  const x=document.createElement('button'); x.type='button'; x.className='lmx-pend-x'; x.innerHTML=ICO.x;
+  x.title='Quitar archivo'; x.onclick=()=>{pend=null; renderPend(); grow();};
+  $pend.append(ic,fn,x);
+ }
+ function attachFile(f){
+  if(!f)return;
+  if(f.size>1.5*1048576&&!/^image\//.test(f.type)){pend={name:f.name,size:f.size,err:'Máximo 1.5 MB para archivos'}; renderPend(); grow(); return;}
+  if(f.size>10*1048576){pend={name:f.name,size:f.size,err:'Imagen muy pesada (máx. 10 MB)'}; renderPend(); grow(); return;}
+  pend={name:f.name,size:f.size,loading:true,url:''}; renderPend(); grow();
+  if(/^image\//.test(f.type)){
+   const r=new FileReader();
+   r.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+     const s=Math.min(1,720/Math.max(img.width,img.height)),c=document.createElement('canvas');
+     c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+     pend={name:f.name,size:f.size,url:c.toDataURL('image/jpeg',.6)};
+     renderPend(); grow();
+    };
+    img.src=r.result;
+   };
+   r.readAsDataURL(f);
+  }else{
+   const r=new FileReader();
+   r.onload=()=>{pend={name:f.name,size:f.size,url:r.result}; renderPend(); grow();};
+   r.readAsDataURL(f);
+  }
+ }
+ $id('lmxClip').onclick=()=>$fi.click();
+ $fi.onchange=()=>{if($fi.files[0])attachFile($fi.files[0]); $fi.value='';};
+ $input.addEventListener('paste',e=>{const f=e.clipboardData&&e.clipboardData.files[0]; if(f){e.preventDefault();attachFile(f);}});
+ ['dragenter','dragover'].forEach(t=>$panel.addEventListener(t,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();$panel.classList.add('lmx-drag');}}));
+ $panel.addEventListener('dragleave',()=>$panel.classList.remove('lmx-drag'));
+ $panel.addEventListener('drop',e=>{$panel.classList.remove('lmx-drag');const f=e.dataTransfer&&e.dataTransfer.files[0];if(f){e.preventDefault();attachFile(f);}});
+
+ /* ---- Voz: dictado (🎤) + lectura femenina en español (🔊) ---- */
+ const synth=window.speechSynthesis;
+ let femVoice=null;
+ const FEM=/sabina|dalia|paulina|ang[eé]lica|marisol|m[oó]nica|helena|laura|elvira|elena|luciana|francisca|catalina|paloma|isabela|soledad|carmen|female|mujer|google espa/i;
+ const MAS=/ra[uú]l|pablo|jorge|[aá]lvaro|carlos|diego|juan|enrique|miguel|andr[eé]s|pedro|hombre|\bmale\b/i;
+ function pickVoice(){
+  if(!synth)return;
+  const vs=synth.getVoices().filter(v=>/^es/i.test(v.lang)); if(!vs.length)return;
+  const sc=v=>(FEM.test(v.name)?50:0)-(MAS.test(v.name)?100:0)+(/es[-_]MX/i.test(v.lang)?20:/es[-_]US/i.test(v.lang)?12:0)+(/natural|online/i.test(v.name)?6:0);
+  femVoice=vs.sort((a,b)=>sc(b)-sc(a))[0];
+ }
+ if(synth){pickVoice(); synth.onvoiceschanged=pickVoice;}
+ function speakText(txt,btn){
+  if(!synth||!txt)return;
+  synth.cancel();
+  document.querySelectorAll('.lmx-say.on').forEach(b=>b.classList.remove('on'));
+  const u=new SpeechSynthesisUtterance(txt);
+  if(femVoice){u.voice=femVoice;u.lang=femVoice.lang;}else u.lang='es-MX';
+  u.rate=1; u.pitch=1.08;
+  if(btn)btn.classList.add('on');
+  u.onend=u.onerror=()=>{if(btn)btn.classList.remove('on');};
+  setTimeout(()=>synth.speak(u),40);
+ }
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition,$mic=$id('lmxMic');
+ if(!SR)$mic.hidden=true;
+ else{
+  const rec=new SR(); rec.lang='es-MX';
+  rec.onresult=e=>ins(($input.value&&!/\s$/.test($input.value)?' ':'')+[...e.results].map(r=>r[0].transcript).join(' ').trim());
+  rec.onend=rec.onerror=()=>$mic.classList.remove('on');
+  $mic.onclick=()=>{if($mic.classList.contains('on')){rec.stop();return;}try{rec.start();$mic.classList.add('on');}catch(_){}};
+ }
+
+ /* ---- Render ---- */
  function avatarEl(u,cls){
   const a=document.createElement('span');
   a.className='lm-av'+(cls?' '+cls:'');
@@ -4264,8 +4474,33 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   });
   $target.value=[...$target.options].some(x=>x.value===prev)?prev:'todos';
  }
- function metaEl(m,own){
+ function attNode(att){
+  const k=kindOf(att.name);
+  if(k[2]&&att.url){
+   const wrap=document.createElement('div'); wrap.className='lmx-att lmx-img';
+   const im=document.createElement('img'); im.src=att.url; im.alt=att.name; im.loading='lazy';
+   wrap.appendChild(im); wrap.onclick=e=>{e.stopPropagation(); openImg(att.url,att.name);};
+   return wrap;
+  }
+  const a=document.createElement('a');
+  a.className='lmx-att lmx-file'; a.href=att.url||'#'; a.download=att.name;
+  a.innerHTML='<span class="lmx-ic" style="background:'+k[1]+'">'+k[0]+'</span><span class="lmx-fn"><b></b><i></i></span>'+ICO.dl;
+  a.querySelector('b').textContent=att.name;
+  a.querySelector('i').textContent=fmtBytes(att.size||0);
+  return a;
+ }
+ function metaEl(m,own,sayText){
   const meta=document.createElement('span'); meta.className='lm-meta';
+  if(synth&&sayText){
+   const sb=document.createElement('button'); sb.type='button'; sb.className='lmx-say';
+   sb.title='Leer en voz alta'; sb.setAttribute('aria-label',sb.title); sb.innerHTML=ICO.vol;
+   sb.onclick=e=>{
+    e.stopPropagation();
+    if(sb.classList.contains('on')){synth.cancel();sb.classList.remove('on');}
+    else speakText(sayText,sb);
+   };
+   meta.appendChild(sb);
+  }
   const t=document.createElement('time'); t.textContent=hora(m.ts); meta.appendChild(t);
   if(own&&m.tipo==='chat'){
    const s=document.createElement('span');
@@ -4278,6 +4513,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  }
  function nodeFor(m,prev){
   const me=meId(), own=m.userId===me, canDel=own||(typeof isAdmin==='function'&&isAdmin());
+  const cleanVoice=((m.tipo==='aviso'?'Aviso. ':'')+(m.att?'Archivo: '+m.att.name+'. ':'')+(m.texto||'')).replace(/\p{Extended_Pictographic}|[\uFE0F\u200D]/gu,' ').trim();
+
   if(m.tipo==='aviso'){
    const card=document.createElement('div'); card.className='lm-aviso'+(m._new?' is-new':'');
    const top=document.createElement('div'); top.className='lm-atop';
@@ -4295,8 +4532,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
     top.appendChild(del);
    }
    card.appendChild(top);
-   const p=document.createElement('p'); p.textContent=m.texto; card.appendChild(p);
-   const meta=metaEl(m,false);
+   if(m.att)card.appendChild(attNode(m.att));
+   if(m.texto){const p=document.createElement('p'); p.textContent=m.texto; card.appendChild(p);}
+   const meta=metaEl(m,false,cleanVoice);
    const au=document.createElement('span'); au.className='lm-author'; au.textContent=own?'Tú':findUser(m.userId).nombre;
    const sep=document.createElement('span'); sep.textContent='·';
    meta.insertBefore(sep,meta.firstChild); meta.insertBefore(au,sep);
@@ -4321,8 +4559,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
    col.appendChild(n);
   }
   const bubble=document.createElement('div'); bubble.className='lm-bubble';
-  bubble.appendChild(document.createTextNode(m.texto));
-  bubble.appendChild(metaEl(m,own));
+  if(m.att)bubble.appendChild(attNode(m.att));
+  if(m.texto)bubble.appendChild(document.createTextNode(m.texto));
+  bubble.appendChild(metaEl(m,own,cleanVoice));
   col.appendChild(bubble); row.appendChild(col);
   if(canDel){
    const del=document.createElement('button'); del.type='button'; del.className='lm-del';
@@ -4388,17 +4627,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  }
  function closePanel(){
   $notif.classList.remove('open'); $btn.setAttribute('aria-expanded','false');
-  closeDrop(); stopFx();
+  closeDrop(); closePop(); stopFx();
  }
  function closeDrop(){$drop.classList.remove('open'); $chip.setAttribute('aria-expanded','false');}
 
  $btn.addEventListener('click',e=>{e.stopPropagation(); $notif.classList.contains('open')?closePanel():openPanel();});
  $id('lmCloseBtn').addEventListener('click',e=>{e.stopPropagation(); closePanel();});
- $panel.addEventListener('click',e=>e.stopPropagation());
+ $panel.addEventListener('click',e=>{e.stopPropagation(); if(!e.target.closest('#lmxPop,#lmxEmo'))closePop();});
  document.addEventListener('click',e=>{if(!e.target.closest('#lumenNotif'))closePanel();});
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&$notif.classList.contains('open')){
-   if($drop.classList.contains('open'))closeDrop(); else{closePanel(); $btn.focus();}
+  if(e.key==='Escape'){
+   if($lb.classList.contains('show'))$lb.classList.remove('show');
+   else if($pop.classList.contains('open'))closePop();
+   else if($drop.classList.contains('open'))closeDrop();
+   else if($notif.classList.contains('open')){closePanel();$btn.focus();}
   }
  });
  $chip.addEventListener('click',()=>{
@@ -4426,16 +4668,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
 
  function grow(){
   $input.style.height='auto';
-  $input.style.height=Math.min($input.scrollHeight,108)+'px';
-  $send.disabled=!$input.value.trim();
+  $input.style.height=Math.min($input.scrollHeight,104)+'px';
+  $send.disabled=!($input.value.trim()||(pend&&pend.url&&!pend.loading&&!pend.err));
  }
  $input.addEventListener('input',grow);
  $input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$comp.requestSubmit();}});
  $comp.addEventListener('submit',e=>{
   e.preventDefault();
-  const texto=$input.value.trim().slice(0,400); if(!texto)return;
+  const texto=$input.value.trim().slice(0,400);
+  const att=(pend&&pend.url&&!pend.err)?{name:pend.name,size:pend.size,url:pend.url}:null;
+  if(!texto&&!att)return;
   const me=meId(), dest=$target.value||'todos';
-  const m={id:uid(),userId:me,tipo:mode,para:dest,texto,ts:Date.now(),readBy:[me],_new:true};
+  const m={id:uid(),userId:me,tipo:mode,para:dest,texto,att,ts:Date.now(),readBy:[me],_new:true};
+  pend=null; renderPend(); closePop();
   msgs.push(m); if(msgs.length>300)msgs.shift();
   saveMsgs(); appendMsg(m); updateBadge(); ding(mode==='aviso');
   $send.classList.remove('pop'); void $send.offsetWidth; $send.classList.add('pop');
