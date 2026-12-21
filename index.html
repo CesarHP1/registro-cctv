@@ -5031,7 +5031,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
    ctx.strokeStyle='rgba(0,0,0,.48)';ctx.lineWidth=u*.016;ctx.beginPath();ctx.arc(0,u*.004,iR-u*.006,0,TAU);ctx.stroke();
    for(let k=0;k<12;k++){
     const a=(k/12)*TAU-Math.PI*.5,c=k%3===0,rIn=iR*(c?.66:.82),rOut=iR*.92;
-    ctx.strokeStyle=c?'#F4F8FD':'rgba(218,232,248,.52)';ctx.lineWidth=u*(c?.024:.011);
+    ctx.strokeStyle=c?'#F4F8FD':'rgba(218,232,248,.75)';ctx.lineWidth=u*(c?.028:.017);
     ctx.beginPath();ctx.moveTo(Math.cos(a)*rIn,Math.sin(a)*rIn);ctx.lineTo(Math.cos(a)*rOut,Math.sin(a)*rOut);ctx.stroke();
    }
    const ms=dNow.getMilliseconds()/1000,s=dNow.getSeconds()+ms,m=dNow.getMinutes()+s/60,h=(dNow.getHours()%12)+m/60;
