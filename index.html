@@ -5055,7 +5055,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
    for(let z=5;z>=1;z--){ctx.save();ctx.translate(z*u*.0022,z*u*.0056);ctx.rotate(b.rot);drawGearPath(u*.228,u*.16,8);ctx.fillStyle=z===5?'#1B2142':z>=3?'#323B68':'#5E6B9B';ctx.fill();ctx.restore();}
    ctx.rotate(b.rot);drawGearPath(u*.228,u*.16,8);
    const gf=ctx.createLinearGradient(-u*.2,-u*.22,u*.2,u*.22);gf.addColorStop(0,'#FFFFFF');gf.addColorStop(.35,'#E4EAF7');gf.addColorStop(.72,'#B6C3E0');gf.addColorStop(1,'#7D8CB3');
-   ctx.fillStyle=gf;ctx.fill();ctx.strokeStyle='rgba(255,255,255,.68)';ctx.lineWidth=u*.009;ctx.stroke();
+   ctx.fillStyle=gf;ctx.fill();ctx.strokeStyle='rgba(255,255,255,.78)';ctx.lineWidth=u*.015;ctx.stroke();
    const sR=u*.132,sg=ctx.createLinearGradient(0,-sR,0,sR);sg.addColorStop(0,'rgba(25,32,66,.32)');sg.addColorStop(1,'rgba(255,255,255,.35)');
    ctx.strokeStyle=sg;ctx.lineWidth=u*.018;ctx.beginPath();ctx.arc(0,0,sR,0,TAU);ctx.stroke();
    for(let k=0;k<4;k++){const a=k*Math.PI*.5;ctx.fillStyle='rgba(30,38,72,.34)';ctx.beginPath();ctx.arc(Math.cos(a)*sR,Math.sin(a)*sR,u*.012,0,TAU);ctx.fill();}
