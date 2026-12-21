@@ -1771,15 +1771,19 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
     <g class="sol-sparkles"><g style="--i:0"><path d="M24 20l1.6 4.4L30 26l-4.4 1.6L24 32l-1.6-4.4L18 26l4.4-1.6Z"/></g><g style="--i:1"><path d="M16 42l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1Z"/></g><g style="--i:2"><circle cx="31" cy="12" r="1.8"/></g></g>
    </svg>
   </span>
- </button>
-<!-- 🔔 Mensajes y avisos independientes (al lado del sol) -->
- <div id="lumenNotif">
-  <button type="button" class="lm-btn" id="lmBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lmPanel" title="Mensajes y avisos del equipo" aria-label="Abrir mensajes y avisos">
-   <svg class="lm-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>
-   </svg>
-   <span class="lm-badge" id="lmBadge" data-count="0" aria-live="polite">0</span>
-  </button>
+ <button type="button" class="lm-btn exec-hit" id="lmBtn" data-neon="bell" data-tip="Mensajes y avisos" aria-haspopup="dialog" aria-expanded="false" aria-controls="lmPanel" title="Mensajes y avisos del equipo" aria-label="Abrir mensajes y avisos">
+<svg class="fx bl" viewBox="0 0 24 24" aria-hidden="true">
+<defs><linearGradient id="blG" x1="0" y1="0" x2="1" y2="1"><stop class="st1" offset="0"/><stop class="st2" offset="1"/></linearGradient></defs>
+<g class="bl-waves"><path d="M3.1 8.4q-1.5 3.1 0 6.2"/><path d="M.9 6.8q-2.6 4.7 0 9.4"/><path d="M20.9 8.4q1.5 3.1 0 6.2"/><path d="M23.1 6.8q2.6 4.7 0 9.4"/></g>
+<g class="bl-swing">
+<circle cx="12" cy="3.5" r="1.3" fill="url(#blG)"/>
+<path fill="url(#blG)" d="M12 4.2c-3.5 0-6 2.6-6 6.1v3.2c0 1.5-.8 2.8-1.9 3.9-.5.5-.2 1.4.6 1.4h14.6c.8 0 1.1-.9.6-1.4-1.1-1.1-1.9-2.4-1.9-3.9v-3.2c0-3.5-2.5-6.1-6-6.1z"/>
+<path class="hl" d="M8.2 10.6c.2-1.8 1.4-3.1 3-3.5"/>
+<circle class="bl-clap" cx="12" cy="20.6" r="1.9" fill="url(#blG)"/>
+</g>
+</svg>
+<span class="lm-badge" id="lmBadge" data-count="0" aria-live="polite">0</span>
+</button>
 
   <section class="lm-panel" id="lmPanel" role="dialog" aria-label="Mensajes y avisos">
    <canvas id="lmFx" aria-hidden="true"></canvas>
@@ -1861,23 +1865,33 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
    <div class="lm-sheen" aria-hidden="true"></div>
   </section>
  </div>
-<button type="button" class="exec-hit" id="logBtn" data-neon="clock" title="Historial de inicios de sesión" aria-label="Historial de inicios de sesión">
-  <svg class="exec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-   <circle cx="12" cy="12" r="8.5"/>
-   <path d="M12 5.2v1M12 17.8v1M5.2 12h1M17.8 12h1" stroke-opacity=".48" stroke-width="1.4"/>
-   <line id="ekH" x1="12" y1="12" x2="12" y2="7.8" stroke-width="2"/>
-   <line id="ekM" x1="12" y1="12" x2="12" y2="6.3" stroke-width="1.65"/>
-   <line id="ekS" x1="12" y1="12" x2="12" y2="5.7" stroke="var(--ec)" stroke-width="1.2"/>
-   <circle cx="12" cy="12" r="1.25" fill="var(--ec)" stroke="none"/>
-  </svg>
- </button>
- <button type="button" class="exec-hit" id="cfgAuth" data-neon="gear" title="Cambiar usuario y contraseña" aria-label="Ajustes y contraseña">
-  <svg class="exec-ic ek-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-   <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
-   <circle cx="12" cy="12" r="3" stroke="var(--ec)"/>
-  </svg>
- </button>
- <button type="button" class="exec-hit" id="lockBtn" data-neon="lock" title="Bloquear acceso" aria-label="Bloquear acceso">
+<button type="button" class="exec-hit" id="logBtn" data-neon="clock" data-tip="Historial de inicios de sesión" title="Historial de inicios de sesión" aria-label="Historial de inicios de sesión">
+<svg class="fx ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+<defs><linearGradient id="ckG"><stop class="sa" offset="0"/><stop class="sb" offset="1"/></linearGradient></defs>
+<circle class="ck-ring" cx="12" cy="12" r="10.4" stroke-width="1.6"/>
+<circle class="ck-ticks" cx="12" cy="12" r="8.2" stroke-width="1.5" stroke-opacity=".6" stroke-dasharray=".01 4.2835"/>
+<g class="ck-h" id="ckH"><line x1="12" y1="12" x2="12" y2="7.6" stroke-width="2"/></g>
+<g class="ck-m" id="ckM"><line x1="12" y1="12" x2="12" y2="5.2" stroke-width="1.6"/></g>
+<g class="ck-s" id="ckS"><path d="M12 12V3.7A8.3 8.3 0 0 0 6.13 6.13Z" fill="url(#ckG)" stroke="none"/><line x1="12" y1="14" x2="12" y2="3.7" stroke="var(--ec)" stroke-width="1.1"/></g>
+<circle cx="12" cy="12" r="1.6" fill="var(--ec)" stroke="none"/>
+</svg>
+</button>
+<button type="button" class="exec-hit" id="cfgAuth" data-neon="gear" data-tip="Usuario y contraseña" title="Cambiar usuario y contraseña" aria-label="Ajustes y contraseña">
+<svg class="fx gr" viewBox="0 0 24 24" aria-hidden="true">
+<defs><linearGradient id="grG" x1="0" y1="0" x2="1" y2="1"><stop class="st1" offset="0"/><stop class="st2" offset="1"/></linearGradient></defs>
+<g class="gh gh1">
+<circle cx="9.4" cy="14.6" r="6.9" fill="none" stroke="url(#grG)" stroke-width="2.2" stroke-dasharray="2.1677"/>
+<circle cx="9.4" cy="14.6" r="5.8" fill="url(#grG)"/>
+<circle cx="9.4" cy="14.6" r="2.1" fill="#fff" fill-opacity=".9"/>
+</g>
+<g class="gh gh2"><g transform="rotate(19.29 17.25 6.75)">
+<circle cx="17.25" cy="6.75" r="4.3" fill="none" stroke="url(#grG)" stroke-width="2.2" stroke-dasharray="1.9298"/>
+<circle cx="17.25" cy="6.75" r="3.3" fill="url(#grG)"/>
+<circle cx="17.25" cy="6.75" r="1.3" fill="#fff" fill-opacity=".9"/>
+</g></g>
+</svg>
+</button>
+ <button type="button" class="exec-hit" id="lockBtn" data-neon="lock" data-tip="Bloquear acceso" title="Bloquear acceso" aria-label="Bloquear acceso">
   <svg class="exec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
    <path class="ek-shackle" d="M8 11V7.5a4 4 0 0 1 8 0V11"/>
    <rect x="5" y="11" width="14" height="9.5" rx="2.6"/>
@@ -4936,62 +4950,141 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
 </script>
 <script>
 (function(){
- 'use strict';
- const dock=document.getElementById('execDock');
- if(!dock)return;
+'use strict';
+const dock=document.getElementById('execDock');
+if(!dock)return;
+const dm=document.getElementById('dm'),
+lens=document.getElementById('execLens'),
+gate=document.getElementById('gate'),
+items=[dm,document.getElementById('lmBtn'),document.getElementById('logBtn'),document.getElementById('cfgAuth'),document.getElementById('lockBtn')].filter(Boolean),
+rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let curX=0,curB=null;
 
- const ekH=document.getElementById('ekH'),
-       ekM=document.getElementById('ekM'),
-       ekS=document.getElementById('ekS'),
-       gate=document.getElementById('gate');
+/* El halo y la luz del cristal toman el color del icono activo (--lc) */
+const tint=b=>{const c=getComputedStyle(b).getPropertyValue('--ec').trim();if(c)dock.style.setProperty('--lc',c)};
 
- function tickClock(){
-  if(!ekH||!ekM||!ekS)return;
-  const d=new Date(),s=d.getSeconds(),m=d.getMinutes()+s/60,h=(d.getHours()%12)+m/60;
-  ekH.setAttribute('transform','rotate('+(h*30).toFixed(1)+' 12 12)');
-  ekM.setAttribute('transform','rotate('+(m*6).toFixed(1)+' 12 12)');
-  ekS.setAttribute('transform','rotate('+(s*6).toFixed(1)+' 12 12)');
- }
- tickClock();
- setInterval(tickClock,1000);
+/* Reloj nuevo: manecillas continuas por CSS, desfasadas a la hora real */
+const hands=[document.getElementById('ckH'),document.getElementById('ckM'),document.getElementById('ckS')];
+function syncClock(){
+if(!hands[0]||!hands[1]||!hands[2])return;
+const d=new Date(),s=d.getSeconds()+d.getMilliseconds()/1e3,
+m=d.getMinutes()*60+s,h=(d.getHours()%12)*3600+m;
+[h,m,s].forEach((v,i)=>{hands[i].style.animationDelay=(-v)+'s'});
+}
+syncClock();
+setInterval(syncClock,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncClock()});
 
- dock.addEventListener('pointermove',e=>{
-  const r=dock.getBoundingClientRect();
-  dock.style.setProperty('--ex',(e.clientX-r.left).toFixed(1)+'px');
-  dock.style.setProperty('--ey',(e.clientY-r.top).toFixed(1)+'px');
-  dock.style.setProperty('--eh','1');
- },{passive:true});
- dock.addEventListener('pointerleave',()=>{dock.style.setProperty('--eh','0')});
- dock.addEventListener('mouseover',e=>e.stopPropagation());
+/* Tooltip del sol sincronizado con tu tema real (sin tocar tu transición) */
+function syncDmTip(){
+if(!dm)return;
+const night=document.documentElement.dataset.theme==='night';
+dm.dataset.tip=night?'Modo claro':'Modo nocturno';
+if(curB===dm&&lens){lens.dataset.tip=dm.dataset.tip;tint(dm)}
+}
+syncDmTip();
+if(dm){
+const mo=new MutationObserver(syncDmTip);
+mo.observe(dm,{attributes:true,attributeFilter:['aria-pressed']});
+mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
 
- dock.querySelectorAll('.exec-hit').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-   const p=document.createElement('span');
-   p.className='exec-pulse';
-   btn.appendChild(p);
-   p.addEventListener('animationend',()=>p.remove());
-  });
- });
+/* Halo líquido: se desliza entre iconos y se estira hacia donde va el cursor */
+function glide(b){
+if(!lens)return;
+const d=dock.getBoundingClientRect(),r=b.getBoundingClientRect(),
+cx=r.left+r.width/2-d.left,w=lens.offsetHeight||56,
+first=!lens.classList.contains('on');
+lens.classList.remove('r','l','n');
+lens.classList.add(first?'n':(cx>curX?'r':'l'));
+lens.style.left=(cx-w/2)+'px';
+lens.style.right=(d.width-cx-w/2)+'px';
+lens.dataset.tip=b.dataset.tip||b.title||'';
+tint(b);curX=cx;curB=b;
+if(first){void lens.offsetWidth;lens.classList.add('on')}
+}
+items.forEach(b=>{
+b.addEventListener('pointerenter',()=>glide(b));
+b.addEventListener('focus',()=>glide(b));
+b.addEventListener('pointerdown',()=>lens&&lens.classList.add('press'));
+});
+addEventListener('pointerup',()=>lens&&lens.classList.remove('press'));
+dock.addEventListener('focusout',e=>{
+if(!dock.contains(e.relatedTarget)&&!dock.matches(':hover')&&lens)lens.classList.remove('on');
+});
+addEventListener('resize',()=>{
+if(!lens||!lens.classList.contains('on')||!curB)return;
+const d=dock.getBoundingClientRect(),r=curB.getBoundingClientRect(),
+cx=r.left+r.width/2-d.left,w=lens.offsetHeight||56;
+lens.classList.remove('r','l');lens.classList.add('n');
+lens.style.left=(cx-w/2)+'px';lens.style.right=(d.width-cx-w/2)+'px';curX=cx;
+});
 
- let enterT=0;
- function playEnter(){
-  clearTimeout(enterT);
-  dock.classList.remove('exec-wait','exec-in');
-  void dock.offsetWidth;
-  dock.classList.add('exec-in');
-  enterT=setTimeout(()=>dock.classList.remove('exec-in'),800);
- }
- if(!gate||gate.classList.contains('off')){
-  playEnter();
- }else{
-  let wasOpen=false;
-  dock.classList.add('exec-wait');
-  new MutationObserver(()=>{
-   const isOff=gate.classList.contains('off');
-   if(isOff&&!wasOpen){wasOpen=true;setTimeout(playEnter,80)}
-   else if(!isOff){wasOpen=false;clearTimeout(enterT);dock.classList.remove('exec-in');dock.classList.add('exec-wait')}
-  }).observe(gate,{attributes:true,attributeFilter:['class']});
- }
+/* Efecto dock: los iconos cercanos al cursor crecen y vuelven con suavidad */
+const mg=items.map(()=>({v:1,t:1}));let raf=0;
+function loop(){
+let go=false;
+mg.forEach((m,i)=>{
+m.v+=(m.t-m.v)*.22;
+if(Math.abs(m.t-m.v)<.002)m.v=m.t;else go=true;
+items[i].style.scale=m.v.toFixed(3);
+});
+raf=go?requestAnimationFrame(loop):0;
+}
+const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+
+/* Foco de luz reactivo al cursor (igual que antes) + lupa */
+dock.addEventListener('pointermove',e=>{
+const r=dock.getBoundingClientRect();
+dock.style.setProperty('--ex',(e.clientX-r.left).toFixed(1)+'px');
+dock.style.setProperty('--ey',(e.clientY-r.top).toFixed(1)+'px');
+dock.style.setProperty('--eh','1');
+if(!rm){
+items.forEach((b,i)=>{
+const q=b.getBoundingClientRect(),dx=e.clientX-(q.left+q.width/2);
+mg[i].t=1+.11*Math.exp(-dx*dx/4200);
+});
+kick();
+}
+},{passive:true});
+dock.addEventListener('pointerleave',()=>{
+dock.style.setProperty('--eh','0');
+if(lens)lens.classList.remove('on','press');
+curB=null;
+mg.forEach(m=>{m.t=1});kick();
+});
+dock.addEventListener('mouseover',e=>e.stopPropagation());
+
+/* Pulso láser limpio al hacer clic (ahora también en la campana) */
+dock.querySelectorAll('.exec-hit').forEach(btn=>{
+btn.addEventListener('click',()=>{
+const p=document.createElement('span');
+p.className='exec-pulse';
+btn.appendChild(p);
+p.addEventListener('animationend',()=>p.remove());
+});
+});
+
+/* Entrada sincronizada de los 5 iconos, igual que antes con el gate */
+let enterT=0;
+function playEnter(){
+clearTimeout(enterT);
+dock.classList.remove('exec-wait','exec-in');
+void dock.offsetWidth;
+dock.classList.add('exec-in');
+enterT=setTimeout(()=>dock.classList.remove('exec-in'),800);
+}
+if(!gate||gate.classList.contains('off')){
+playEnter();
+}else{
+let wasOpen=false;
+dock.classList.add('exec-wait');
+new MutationObserver(()=>{
+const isOff=gate.classList.contains('off');
+if(isOff&&!wasOpen){wasOpen=true;setTimeout(playEnter,80)}
+else if(!isOff){wasOpen=false;clearTimeout(enterT);dock.classList.remove('exec-in');dock.classList.add('exec-wait')}
+}).observe(gate,{attributes:true,attributeFilter:['class']});
+}
 })();
 </script>
 </body>
