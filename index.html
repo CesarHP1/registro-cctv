@@ -1411,16 +1411,19 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
   .lm-select-wrap select{width:100%; max-width:none}
   .lm-pill textarea{font-size:16px}
 }
-/* ===== CÁPSULA NEON LUMEN PRO 5 EN 1 (VECTORIAL + SINCRONIZADA) ===== */
+@property --lc{syntax:"<color>";inherits:true;initial-value:#22d3ee}
+
+/* ===== CÁPSULA NEON LUMEN PRO 5 EN 1 (HALO LÍQUIDO + VECTORIAL) ===== */
 #execDock{
   --ex:50%;--ey:50%;--eh:0;
   position:relative;display:inline-flex;align-items:center;justify-content:space-between;
-  gap:10px;padding:0 11px;height:62px;flex:0 0 auto;
+  gap:10px;padding:0 12px;height:64px;flex:0 0 auto;
   border-radius:999px;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  transition:--lc .5s ease;
 }
 #execGlass{
   position:absolute;inset:0;border-radius:999px;pointer-events:none;z-index:0;overflow:hidden;
-  background:linear-gradient(155deg,rgba(255,255,255,.78),rgba(236,243,255,.56));
+  background:linear-gradient(155deg,rgba(255,255,255,.82),rgba(236,243,255,.6));
   backdrop-filter:blur(22px) saturate(175%);-webkit-backdrop-filter:blur(22px) saturate(175%);
   box-shadow:0 14px 34px -12px rgba(28,40,72,.22),inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(99,102,241,.16);
 }
@@ -1429,41 +1432,65 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
   background:conic-gradient(from var(--border-angle),transparent 10%,#22D3EE 28%,#818CF8 50%,#34D399 72%,transparent 90%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;
-  opacity:.72;animation:aeSpin 7s linear infinite;pointer-events:none;
+  opacity:.78;animation:aeSpin 7s linear infinite;pointer-events:none;
 }
 #execGlass::after{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(140px circle at var(--ex) var(--ey),rgba(34,211,238,.22),rgba(129,140,248,.1) 42%,transparent 75%);
+  background:radial-gradient(150px circle at var(--ex) var(--ey),color-mix(in srgb,var(--lc) 30%,transparent),color-mix(in srgb,var(--lc) 8%,transparent) 45%,transparent 75%);
   opacity:var(--eh);transition:opacity .28s ease;
 }
 body.dark #execGlass{
   background:linear-gradient(155deg,rgba(22,28,42,.82),rgba(10,13,22,.9));
   box-shadow:0 18px 42px -12px rgba(0,0,0,.78),0 0 28px -10px rgba(99,102,241,.38),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.08);
 }
-body.dark #execGlass::before{opacity:.9}
-body.dark #execGlass::after{background:radial-gradient(150px circle at var(--ex) var(--ey),rgba(34,211,238,.28),rgba(129,140,248,.14) 45%,transparent 75%)}
+body.dark #execGlass::before{opacity:.92}
 
-#execDock #dm.orb-btn{margin-right:0;position:relative;z-index:5;flex:none}
-#execDock #lumenNotif{position:relative;z-index:6;flex:none}
+/* Halo líquido deslizante */
+#execLens{
+  position:absolute;z-index:1;top:50%;height:56px;margin-top:-28px;left:0;right:100%;
+  border-radius:999px;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 30%,transparent),color-mix(in srgb,var(--lc) 9%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lc) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 0 26px -3px color-mix(in srgb,var(--lc) 60%,transparent);
+  transition:left .5s var(--soft),right .5s var(--soft),opacity .28s ease,transform .3s var(--spring);
+}
+#execLens.on{opacity:1}
+#execLens.r{transition:left .64s var(--soft) .04s,right .4s cubic-bezier(.22,1,.36,1),opacity .28s ease,transform .3s var(--spring)}
+#execLens.l{transition:left .4s cubic-bezier(.22,1,.36,1),right .64s var(--soft) .04s,opacity .28s ease,transform .3s var(--spring)}
+#execLens.n{transition:opacity .28s ease,transform .3s var(--spring)}
+#execLens.press{transform:scale(.93,.88)}
+#execLens::after{
+  content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 14px);
+  transform:translate(-50%,-5px);white-space:nowrap;padding:6px 12px;border-radius:10px;
+  font:600 11.5px/1 system-ui,sans-serif;letter-spacing:.2px;color:#f4f6ff;background:rgba(14,17,27,.92);
+  box-shadow:0 10px 24px -8px rgba(0,0,0,.5),inset 0 0 0 1px color-mix(in srgb,var(--lc) 55%,transparent);
+  opacity:0;transition:opacity .22s ease,transform .3s var(--soft);
+}
+#execLens.on::after{opacity:1;transform:translate(-50%,0)}
 
+#execDock #dm.orb-btn{--ec:#F59E0B;margin-right:0;position:relative;z-index:5;flex:none}
+:root[data-theme="night"] #execDock #dm.orb-btn{--ec:#8B7BFF}
+#execDock #lumenNotif{position:relative;z-index:6;width:44px;height:44px;flex:none}
+#execDock #lumenNotif::before{display:none}
+
+/* Botones campana, reloj, engranes y candado */
 #execDock .exec-hit{
-  --ec:#22D3EE;--er:34,211,238;
+  --ec:#06B6D4;--er:6,182,212;
   position:relative;z-index:5;flex:none;width:44px;height:44px;
   border-radius:50%;padding:0;margin:0;cursor:pointer;
-  display:grid;place-items:center;
-  color:#1e293b;
+  display:grid;place-items:center;color:#1e293b;
   background:linear-gradient(155deg,#ffffff,#eef3fb);
-  border:1.5px solid rgba(var(--er),.36);
-  box-shadow:0 4px 14px -4px rgba(var(--er),.36),inset 0 1px 0 #fff;
+  border:1.5px solid rgba(var(--er),.38);
+  box-shadow:0 4px 14px -4px rgba(var(--er),.38),inset 0 1px 0 rgba(255,255,255,.95);
   transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .28s ease,border-color .28s ease,color .25s ease;
   -webkit-tap-highlight-color:transparent;
 }
-#execDock .exec-hit[data-neon="gear"]{--ec:#818CF8;--er:129,140,248}
+#execDock .exec-hit[data-neon="bell"]{--ec:#6366F1;--er:99,102,241}
+#execDock .exec-hit[data-neon="gear"]{--ec:#A855F7;--er:168,85,247}
 #execDock .exec-hit[data-neon="lock"]{--ec:#10B981;--er:16,185,129}
 
 #execDock .exec-hit::before{
   content:"";position:absolute;inset:-4px;border-radius:50%;
-  background:conic-gradient(from 0deg,transparent 0deg,rgba(var(--er),.85) 65deg,transparent 140deg);
+  background:conic-gradient(from 0deg,transparent 0deg,rgba(var(--er),.9) 65deg,transparent 140deg);
   -webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);
   mask:radial-gradient(closest-side,transparent 84%,#000 86%);
   opacity:0;pointer-events:none;transition:opacity .28s ease;
@@ -1475,44 +1502,79 @@ body.dark #execGlass::after{background:radial-gradient(150px circle at var(--ex)
   filter:blur(7px);opacity:0;z-index:-1;pointer-events:none;transition:opacity .28s ease;
 }
 #execDock .exec-hit:hover{
-  transform:translateY(-2px) scale(1.07);
-  color:var(--ec);
-  border-color:rgba(var(--er),.9);
+  transform:translateY(-2px) scale(1.07);color:var(--ec);
+  border-color:rgba(var(--er),.95);
   box-shadow:0 8px 22px -6px rgba(var(--er),.65),0 0 14px rgba(var(--er),.35),inset 0 1px 0 #fff;
 }
 #execDock .exec-hit:hover::before{opacity:1;animation-play-state:running}
-#execDock .exec-hit:hover::after{opacity:.75}
+#execDock .exec-hit:hover::after{opacity:.78}
 #execDock .exec-hit:active{transform:scale(.92)}
 #execDock .exec-hit:focus-visible{outline:2px solid var(--ec);outline-offset:2px}
 
 body.dark #execDock .exec-hit{
+  --ec:#22D3EE;--er:34,211,238;
   color:#e2e8f0;
   background:linear-gradient(155deg,#1d2433,#0e131d);
   border-color:rgba(var(--er),.48);
   box-shadow:0 6px 18px -6px rgba(var(--er),.42),inset 0 1px 0 rgba(255,255,255,.16);
 }
+body.dark #execDock .exec-hit[data-neon="bell"]{--ec:#818CF8;--er:129,140,248}
+body.dark #execDock .exec-hit[data-neon="gear"]{--ec:#C084FC;--er:192,132,252}
+body.dark #execDock .exec-hit[data-neon="lock"]{--ec:#34D399;--er:52,211,153}
 body.dark #execDock .exec-hit:hover{
-  color:#fff;
-  border-color:var(--ec);
+  color:#fff;border-color:var(--ec);
   box-shadow:0 0 20px rgba(var(--er),.68),0 8px 22px -6px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.28);
 }
 
-#execDock .exec-ic{width:20px;height:20px;display:block;overflow:visible;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
-#execDock .ek-gear{transition:transform .55s cubic-bezier(.22,1,.36,1)}
-#execDock #cfgAuth:hover .ek-gear{transform:rotate(65deg)}
+#execDock .exec-ic{width:20px;height:20px;display:block;overflow:visible}
 #execDock .ek-shackle{transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
 #execDock #lockBtn:hover .ek-shackle{transform:translateY(-1.8px)}
 
 .exec-pulse{
   position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
-  border:1.8px solid var(--ec);
-  box-shadow:0 0 14px rgba(var(--er),.85);
+  border:1.8px solid var(--ec);box-shadow:0 0 14px rgba(var(--er),.85);
   animation:execPulse .55s cubic-bezier(.16,.84,.3,1) forwards;
 }
 @keyframes execOrbit{to{transform:rotate(360deg)}}
 @keyframes execPulse{from{transform:scale(.95);opacity:.95}to{transform:scale(1.62);opacity:0}}
 
-/* Entrada 100% sincronizada y fluida por GPU para los 5 iconos */
+/* Iconos animados */
+.fx{width:24px;height:24px;display:block;overflow:visible;transition:filter .3s}
+#execDock .exec-hit:hover .fx{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ec) 70%,transparent))}
+.st1{stop-color:color-mix(in srgb,var(--ec) 50%,#fff)}
+.st2{stop-color:var(--ec)}
+.sa{stop-color:var(--ec);stop-opacity:0}
+.sb{stop-color:var(--ec);stop-opacity:.55}
+
+.bl-swing{transform-origin:12px 2.6px}
+.bl .hl{fill:none;stroke:#fff;stroke-width:1.2;stroke-linecap:round;opacity:.55}
+.bl-waves{fill:none;stroke:var(--ec);stroke-width:1.5;stroke-linecap:round;opacity:0;transform-origin:12px 11px}
+@keyframes blRing{0%,100%{transform:rotate(0)}12%{transform:rotate(17deg)}27%{transform:rotate(-14deg)}42%{transform:rotate(10deg)}57%{transform:rotate(-6deg)}72%{transform:rotate(3deg)}86%{transform:rotate(-1deg)}}
+@keyframes blIdle{0%,18%,100%{transform:rotate(0)}2%{transform:rotate(14deg)}5%{transform:rotate(-12deg)}8%{transform:rotate(8deg)}11%{transform:rotate(-5deg)}14%{transform:rotate(2deg)}}
+@keyframes blClap{0%,100%{translate:0}15%{translate:-1.6px}30%{translate:1.5px}45%{translate:-1px}60%{translate:.6px}75%{translate:-.25px}}
+@keyframes blWave{0%{opacity:0;transform:scale(.8)}35%{opacity:1}100%{opacity:0;transform:scale(1.18)}}
+#lumenNotif:has(.lm-badge:not([data-count="0"])) .bl-swing{animation:blIdle 6.5s ease-in-out 1.5s infinite}
+#lumenNotif #lmBtn:hover .bl-swing{animation:blRing 1s ease-in-out}
+#lumenNotif #lmBtn:hover .bl-clap{animation:blClap 1s ease-in-out}
+#lumenNotif #lmBtn:hover .bl-waves{animation:blWave .9s ease-out .08s}
+
+.ck g{transform-origin:12px 12px}
+@keyframes ckSpin{to{transform:rotate(360deg)}}
+.ck-h{animation:ckSpin 43200s linear infinite}
+.ck-m{animation:ckSpin 3600s linear infinite}
+.ck-s{animation:ckSpin 60s linear infinite}
+.ck-ticks{transform-origin:12px 12px;transition:transform 1.1s cubic-bezier(.22,1,.36,1)}
+#logBtn:hover .ck-ticks{transform:rotate(90deg)}
+.ck-ring{transition:stroke .3s,stroke-width .3s}
+#logBtn:hover .ck-ring{stroke:var(--ec);stroke-width:2}
+
+.gh{transition:transform .9s cubic-bezier(.34,1.56,.64,1)}
+.gh1{transform-origin:9.4px 14.6px}
+.gh2{transform-origin:17.25px 6.75px}
+#cfgAuth:hover .gh1{transform:rotate(72deg)}
+#cfgAuth:hover .gh2{transform:rotate(-102.86deg)}
+
+/* Entrada sincronizada por GPU */
 #execDock.exec-wait>#dm,#execDock.exec-wait>#lumenNotif,#execDock.exec-wait>.exec-hit{opacity:0}
 #execDock.exec-in>#dm,#execDock.exec-in>#lumenNotif,#execDock.exec-in>.exec-hit{
   animation:execOrbIn .46s cubic-bezier(.22,1.25,.36,1) backwards;
@@ -1528,12 +1590,16 @@ body.dark #execDock .exec-hit:hover{
 }
 
 @media(max-width:620px){
-  #execDock{gap:7px;padding:0 9px;height:54px}
+  #execDock{gap:7px;padding:0 10px;height:56px}
   #execDock #dm.orb-btn,#execDock #lumenNotif,#execDock #lumenNotif .lm-btn,#execDock .exec-hit{width:40px;height:40px}
+  #execLens{height:48px;margin-top:-24px}
+  .fx{width:22px;height:22px}
 }
 @media(prefers-reduced-motion:reduce){
-  #execGlass::before,#execDock .exec-hit::before{animation:none!important}
+  #execGlass::before,#execDock .exec-hit::before,#dm .sol-aura,#dm .sol-reticle,#dm .sol-float,#dm .sol-rays-spin{animation:none!important}
   #execDock.exec-in>#dm,#execDock.exec-in>#lumenNotif,#execDock.exec-in>.exec-hit{animation:none!important}
+  #execLens,#execLens::after{transition:none!important}
+  .bl-swing,.bl-clap,.bl-waves{animation:none!important}
 }
 @media print{#execDock{display:none!important}}
 @media print{#lumenNotif,#lumenToast,#lmxLb{display:none!important}}
