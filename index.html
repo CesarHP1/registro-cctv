@@ -4753,7 +4753,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  setTimeout(()=>{ ensureChatRealtime(); cloudPullMsgs(); },1000);
 })();
 </script>
- <script>
+<script>
 (function(){
  'use strict';
  const dock=document.getElementById('execDock');
@@ -4863,7 +4863,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  const OX=28,OY=88;
  let dw=292,dh=62,cw=348,ch=170,DPR=3,L=null;
  const cursor={x:-999,y:-999,in:false};
- let hover=-1,pressed=-1,focusIdx=-1,tAmb=0,lastT=0;
+ let hover=-1,pressed=-1,focusIdx=-1,tAmb=0,lastT=0,entReady=false,wasOpen=false,entTimer=0;
  const drops=[],blooms=[],ripples=[];
 
  function computeLayout(){
@@ -4878,7 +4878,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  function resize(){
   dw=dock.clientWidth||292; dh=dock.clientHeight||62;
   cw=dw+OX*2; ch=dh+OY+20;
-  /* Alta calidad Retina 3x–4x sin pixelado */
   DPR=Math.max(3,Math.min((window.devicePixelRatio||1)*2,4));
   canvas.width=Math.round(cw*DPR); canvas.height=Math.round(ch*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -4889,18 +4888,45 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  if('ResizeObserver' in window) new ResizeObserver(resize).observe(dock);
  window.addEventListener('resize',resize);
 
- const B=IDS.map(()=>({sx:1,sxV:0,sy:1,syV:0,sc:0,scV:0,lift:0,liftV:0,hov:0,dropT:0,hoverDropped:false,rot:0,rotV:.09,openT:0,openV:0,landed:false,entT0:0,ignite:0,pulseFlash:0}));
- function resetEntrance(){
-  const now=performance.now();
+ const B=IDS.map(()=>({sx:1,sxV:0,sy:1,syV:0,sc:0,scV:0,lift:0,liftV:0,hov:0,dropT:0,hoverDropped:false,rot:0,rotV:.09,openT:0,openV:0,landed:false,entT0:1e15,ignite:0,pulseFlash:0,settledDom:false}));
+
+ function clearDomAnim(i){
+  const el=els[i];
+  if(!el||i>=2)return;
+  el.style.opacity='';
+  el.style.transform='';
+ }
+ function parkBeforeEntrance(){
+  entReady=false;
   drops.length=0;blooms.length=0;ripples.length=0;
   B.forEach((b,i)=>{
-   if(i<2){b.landed=true;b.ignite=now;b.sx=1;b.sy=1;b.sc=0;b.lift=0;b.pulseFlash=0;return;}
-   b.entT0=now+80+(i-2)*(REDUCED?35:110);b.landed=false;b.ignite=0;
-   b.sx=1;b.sy=1;b.sxV=0;b.syV=0;b.sc=0;b.scV=0;b.lift=0;b.liftV=0;
-   b.dropT=0;b.hoverDropped=false;b.pulseFlash=0;
+   b.entT0=1e15;b.landed=false;b.ignite=0;b.settledDom=false;
+   if(i<2&&els[i]){els[i].style.opacity='0';els[i].style.transform='translateY(-54px) scale(.92)';}
   });
  }
- resize(); resetEntrance();
+ function resetEntrance(){
+  const now=performance.now();
+  lastT=now;
+  entReady=true;
+  drops.length=0;blooms.length=0;ripples.length=0;
+  B.forEach((b,i)=>{
+   b.entT0=now+60+i*(REDUCED?30:95);
+   b.landed=false;b.ignite=0;b.settledDom=false;
+   b.sx=1;b.sy=1;b.sxV=0;b.syV=0;b.sc=0;b.scV=0;b.lift=0;b.liftV=0;
+   b.dropT=0;b.hoverDropped=false;b.pulseFlash=0;
+   if(i<2&&els[i]){els[i].style.opacity='0';els[i].style.transform='translateY(-54px) scale(.92)';}
+  });
+ }
+ resize();
+
+ const gate=document.getElementById('gate');
+ if(!gate||gate.classList.contains('off')){
+  wasOpen=true;
+  resetEntrance();
+ }else{
+  wasOpen=false;
+  parkBeforeEntrance();
+ }
 
  const panOf=i=>((i-2)/2)*.55;
  function getModuleColors(i){
@@ -5070,9 +5096,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
 
  function frame(now){
   requestAnimationFrame(frame);
-  if(document.hidden||!L)return;
-  const gateEl=document.getElementById('gate');
-  if(gateEl&&!gateEl.classList.contains('off')){lastT=now;return;}
+  if(document.hidden||!L||!entReady)return;
+  if(gate&&!gate.classList.contains('off')){lastT=now;return;}
 
   if(!lastT)lastT=now;
   const dt=Math.min((now-lastT)/1000,.05);lastT=now;tAmb+=dt;
@@ -5081,14 +5106,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   const u=L.u,pn=L.panel,dNow=new Date(),stiffness=176,subSteps=Math.max(1,Math.ceil(dt/.012)),h=dt/subSteps,damp=Math.exp(-13.5*h),sqDamp=Math.exp(-12.2*h);
 
   B.forEach((b,i)=>{
-   if(!b.landed){
-    const p=(now-b.entT0)/(REDUCED?160:420);
-    if(p>=1){
-     b.landed=true;b.ignite=now;b.syV=-3.6;b.sxV=3.0;b.pulseFlash=.65;
-     const pos=L.btns[i];
-     ripples.push({x:pos.x,y:pos.y,t0:now,max:u*.88,color:getModuleColors(i).glowHex,lw:1.6});
-     sfx.plop(panOf(i));
-    }
+   const fallP=clamp((now-b.entT0)/(REDUCED?160:420),0,1);
+   if(!b.landed&&fallP>=1){
+    b.landed=true;b.ignite=now;b.syV=-3.6;b.sxV=3.0;b.pulseFlash=.65;
+    const pos=L.btns[i];
+    ripples.push({x:pos.x,y:pos.y,t0:now,max:u*.88,color:getModuleColors(i).glowHex,lw:1.6});
+    sfx.plop(panOf(i));
    }
    const scTarget=(hover===i?.068:0)+(pressed===i?-.062:0)+(focusIdx===i?.042:0);
    const liftTarget=hover===i?-6:pressed===i?2:0;
@@ -5100,6 +5123,24 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
    }
    b.hov+=((hover===i?1:0)-b.hov)*(1-Math.exp(-13.5*dt));
    b.pulseFlash=Math.max(0,b.pulseFlash-dt*2.1);
+
+   /* Sincroniza la caída inicial del Sol (0) y la Campana (1) con los otros 3, y al aterrizar libera sus estilos */
+   if(i<2&&els[i]&&!b.settledDom){
+    if(fallP<=0){
+     els[i].style.opacity='0';
+     els[i].style.transform='translateY('+(-u*1.25).toFixed(1)+'px) scale(.92)';
+    }else if(!b.landed){
+     els[i].style.opacity=clamp(fallP*3.1,0,1).toFixed(3);
+     els[i].style.transform='translateY('+(-u*1.25*(1-easeInCubic(fallP))).toFixed(1)+'px) scale(.94,1.08)';
+    }else if(now-b.ignite<480){
+     els[i].style.opacity='1';
+     els[i].style.transform='translateY('+b.lift.toFixed(1)+'px) scale('+b.sx.toFixed(3)+','+b.sy.toFixed(3)+')';
+    }else{
+     b.settledDom=true;
+     clearDomAnim(i);
+    }
+   }
+
    if(hover===i&&b.landed&&!REDUCED&&!b.hoverDropped){b.dropT-=dt;if(b.dropT<=0)spawnDrop(i);}
   });
 
@@ -5125,7 +5166,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   ctx.save(); ctx.translate(OX,OY);
 
   /* 1. Cápsula Lumen Glass envolviendo los 5 */
-  const entE=easeOutQuart(clamp((now-(B[2].entT0-80))/520,0,1));
+  const entE=easeOutQuart(clamp((now-(B[0].entT0-60))/520,0,1));
   ctx.save(); ctx.globalAlpha=entE;
   roundRect(ctx,pn.x,pn.y,pn.w,pn.h,pn.r);
   const gG=ctx.createLinearGradient(pn.x,pn.y,pn.x+pn.w*.35,pn.y+pn.h);
@@ -5160,7 +5201,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   ctx.lineWidth=.85;ctx.strokeStyle='rgba(255,255,255,.54)';
   roundRect(ctx,pn.x+1.8,pn.y+1.8,pn.w-3.6,pn.h-3.6,pn.r-1.8);ctx.stroke();
 
-  /* 5 pozos circulares esmerilados */
   L.btns.forEach((pos,i)=>{
    const col=getModuleColors(i),wR=u*.555,wG=ctx.createLinearGradient(0,pos.y-wR,0,pos.y+wR);
    wG.addColorStop(0,'rgba(32,46,72,.22)');wG.addColorStop(.55,'rgba(120,140,172,.08)');wG.addColorStop(1,'rgba(255,255,255,.32)');
@@ -5176,7 +5216,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   });
   ctx.restore();
 
-  /* 2. Esferas metálicas líquidas SOLO para Hora (2), Ajustes (3) y Seguridad (4) — Sol y Campana intactos */
+  /* 2. Esferas metálicas líquidas para Hora (2), Ajustes (3) y Seguridad (4) */
   for(let i=2;i<5;i++){
    const pos=L.btns[i],b=B[i],fallP=clamp((now-b.entT0)/(REDUCED?160:420),0,1);if(fallP<=0)continue;
    let y=pos.y+b.lift,alpha=1;const breath=1+.005*Math.sin(tAmb*1.35+i*1.9);let sxE=b.sx*(1+b.sc)*breath,syE=b.sy*(1+b.sc)*(2-breath);
@@ -5256,10 +5296,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   ctx.restore();
  }
 
- const gate=document.getElementById('gate');
  if(gate){
   new MutationObserver(()=>{
-   if(gate.classList.contains('off')){state.locked=true;setTimeout(resetEntrance,120);}
+   clearTimeout(entTimer);
+   const isOff=gate.classList.contains('off');
+   if(isOff&&!wasOpen){
+    wasOpen=true;
+    state.locked=true;
+    entTimer=setTimeout(resetEntrance,220);
+   }else if(!isOff){
+    wasOpen=false;
+    parkBeforeEntrance();
+   }
   }).observe(gate,{attributes:true,attributeFilter:['class']});
  }
  document.addEventListener('visibilitychange',()=>{lastT=0;});
