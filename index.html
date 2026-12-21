@@ -5242,7 +5242,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
    const oA=Math.max(b.hov*.85,b.pulseFlash*.55);
    if(oA>.04&&b.landed){ctx.strokeStyle=rgba(col.glowHex,alpha*oA*.28);ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(0,0,rx+2.5,ry+2.5,0,0,TAU);ctx.stroke();ctx.strokeStyle=rgba(col.glowHex,alpha*oA*.88);ctx.lineWidth=1.35;ctx.beginPath();ctx.ellipse(0,0,rx+2.5,ry+2.5,0,0,TAU);ctx.stroke();}
    const px=hover===i&&cursor.in?clamp((cursor.x-pos.x)*.048,-u*.036,u*.036):0,py=hover===i&&cursor.in?clamp((cursor.y-pos.y)*.048,-u*.036,u*.036):0;
-   ctx.save();ctx.translate(px,py);ctx.scale(sxE,syE);drawIcon(IDS[i],u,b,col,dNow);ctx.restore();
+   ctx.save();ctx.translate(px,py);ctx.scale(sxE*1.15,syE*1.15);drawIcon(IDS[i],u,b,col,dNow);ctx.restore();
    ctx.restore();ctx.restore();
   }
 
