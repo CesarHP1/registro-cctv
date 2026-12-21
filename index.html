@@ -5219,7 +5219,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   /* 2. Esferas metálicas líquidas para Hora (2), Ajustes (3) y Seguridad (4) */
   for(let i=2;i<5;i++){
    const pos=L.btns[i],b=B[i],fallP=clamp((now-b.entT0)/(REDUCED?160:420),0,1);if(fallP<=0)continue;
-   let y=pos.y+b.lift,alpha=1;const breath=1+.005*Math.sin(tAmb*1.35+i*1.9);let sxE=b.sx*(1+b.sc)*breath,syE=b.sy*(1+b.sc)*(2-breath);
+   let y=pos.y+b.lift,alpha=1;let sxE=b.sx*(1+b.sc),syE=b.sy*(1+b.sc);
    if(!b.landed){y=pos.y-u*1.8*(1-easeInCubic(fallP));alpha=clamp(fallP*3.1,0,1);sxE=.92;syE=1.12;}
    const r=u*.5,rx=r*sxE,ry=r*syE,ignite=b.ignite?clamp((now-b.ignite)/480,0,1):0,prox=cursor.in?clamp(1-Math.hypot(cursor.x-pos.x,cursor.y-pos.y)/(u*2.3),0,1)*.24:0;
    const glowA=(.18+b.hov*.4+prox+.03*Math.sin(tAmb*2+i*1.3)+b.pulseFlash*.25)*ignite,col=getModuleColors(i);
