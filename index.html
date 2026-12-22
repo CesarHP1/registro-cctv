@@ -636,22 +636,33 @@ body.dark .per,body.dark .fl,body.dark .card,body.dark .k{background:rgba(27,30,
 .spkc{display:block;width:100%;height:100%;pointer-events:none}
 @media print{.k-cam{display:none!important}}
 @media print{.ambient-blobs,#avanceCard::before,.k::before,.cc i::after,.br i::after{display:none!important}.per,.fl,.card,.k{backdrop-filter:none!important;background:#fff!important}} 
-/* ===== DOCK ARC (Liquid Día / Neón Noche) + BARRA UNIFICADA ===== */
+/* ===== DOCK ARC (Liquid Día / Neón Noche) + HALO DESLIZANTE UNIFICADO ===== */
 :root{--pill-radius:32px}
 body{--c1:#D9480F;--c2:#0369A1;--c3:#0F766E;--c4:#6D28D9;--c5:#B45309;--cam-color:#047857;--pr-color:#475569;--xl-color:#15803D;--nw-color:#EA580C}
 body.dark{--c1:#FF7A2F;--c2:#38BDF8;--c3:#5EEAD4;--c4:#C4B5FD;--c5:#FBBF24;--cam-color:#34D399;--pr-color:#94A3B8;--xl-color:#4ADE80;--nw-color:#FF7A2F}
 nav{gap:10px;padding:14px 28px 4px;z-index:25}
-#arcBar{--acc:var(--c1);position:relative;flex:1 1 820px;min-width:290px;max-width:1060px;height:64px;border-radius:var(--pill-radius);touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;
+#arcBar{--acc:var(--c1);--lc:var(--c1);--ex:50%;--ey:50%;--eh:0;position:relative;flex:1 1 820px;min-width:290px;max-width:1060px;height:64px;border-radius:var(--pill-radius);touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;
  backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
  transition:background .35s,box-shadow .35s,border-radius .25s}
 #arcBar::before{content:"";position:absolute;left:30px;right:30px;top:2px;height:30%;border-radius:999px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent);z-index:1}
 body.dark #arcBar::before{opacity:.12}
+#arcBar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
+ background:radial-gradient(240px 100px at var(--ex) var(--ey),color-mix(in srgb,var(--lc) 22%,transparent),transparent 72%);
+ opacity:var(--eh);transition:opacity .28s ease}
 body:not(.dark) #arcBar{background:linear-gradient(180deg,#fff,#EDF1F7);
  box-shadow:0 2px 3px rgba(37,48,68,.08),0 20px 36px -16px rgba(37,48,68,.38),0 10px 30px -18px var(--acc),inset 0 2px 0 #fff,inset 0 -3px 8px rgba(100,116,139,.14),inset 0 0 0 1px rgba(100,116,139,.18)}
-body:not(.dark) #arcBar:hover{box-shadow:0 2px 3px rgba(37,48,68,.1),0 22px 40px -16px rgba(37,48,68,.44),0 12px 34px -16px var(--acc),inset 0 2px 0 #fff,inset 0 -3px 8px rgba(100,116,139,.16),inset 0 0 0 1px color-mix(in srgb,var(--acc) 32%,transparent)}
+body:not(.dark) #arcBar:hover{box-shadow:0 2px 3px rgba(37,48,68,.1),0 22px 40px -16px rgba(37,48,68,.44),0 12px 34px -16px var(--acc),inset 0 2px 0 #fff,inset 0 -3px 8px rgba(100,116,139,.16),inset 0 0 0 1px color-mix(in srgb,var(--lc) 32%,transparent)}
 body.dark #arcBar,body.dark #arcBar:hover{background:linear-gradient(180deg,#242E47,#131A2C 45%,#0B0F1C);
  box-shadow:0 22px 44px -14px #000,0 0 44px -16px var(--acc),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -6px 14px rgba(0,0,0,.45),inset 0 0 0 1px rgba(150,170,255,.14)}
 .bar__ambient{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(145px 72px at var(--lx,12%) 50%,color-mix(in srgb,var(--acc) calc(22% + var(--speed,0)*4%),transparent),transparent 75%)}
+/* Halo líquido deslizante (mismo efecto de #execDock) */
+#arcLensWrap{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:1}
+#arcLens{position:absolute;top:50%;height:50px;width:72px;margin-top:-25px;left:0;right:auto;border-radius:999px;pointer-events:none;opacity:0;will-change:left,width,transform;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 30%,transparent),color-mix(in srgb,var(--lc) 9%,transparent));
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lc) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 0 24px -3px color-mix(in srgb,var(--lc) 55%,transparent);
+ transition:opacity .22s ease,transform .22s cubic-bezier(.34,1.56,.64,1)}
+#arcLens.on{opacity:1}
+#arcLens.press{transform:scale(.94,.89)}
 .rim,.light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .rim__base{fill:none;stroke:rgba(100,116,139,.18);stroke-width:1px}
 body.dark .rim__base{stroke:rgba(255,255,255,.1)}
@@ -667,9 +678,7 @@ body.dark .rim__base{stroke:rgba(255,255,255,.1)}
 body.dark .light__core{stroke:#fff}
 .pill-inner{position:relative;z-index:2;display:flex;align-items:center;height:100%;width:100%;padding:0 12px;gap:2px}
 .tablist{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:100%;min-width:0}
-.sep{width:1px;height:30px;margin:0 8px;flex:0 0 1px;background:linear-gradient(180deg,transparent,rgba(100,116,139,.34),transparent);pointer-events:none}
-body.dark .sep{background:linear-gradient(180deg,transparent,rgba(255,255,255,.18),transparent)}
-.acts{display:flex;align-items:center;height:100%;gap:4px;flex:0 0 auto}
+.acts{display:flex;align-items:center;height:100%;gap:2px;flex:0 0 auto}
 #arcBar .tb,#arcBar .tb-act{position:relative;border:0;background:none!important;border-radius:16px;padding:6px 5px;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sl);font:700 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;transform:none!important;transition:color .25s;white-space:nowrap}
 #arcBar .tb-act{min-width:58px;padding:6px 8px;touch-action:manipulation}
 #arcBar .tb::before,#arcBar .tb-act::before{content:"";position:absolute;inset:7px 4px;border-radius:22px;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--acc) 22%,transparent),color-mix(in srgb,var(--acc) 6%,transparent) 70%,transparent);border:1px solid color-mix(in srgb,var(--acc) 36%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--acc) 22%,transparent);opacity:0;transform:scale(.88);transition:opacity .25s var(--ease),transform .25s var(--ease);pointer-events:none}
@@ -677,10 +686,9 @@ body.dark .sep{background:linear-gradient(180deg,transparent,rgba(255,255,255,.1
 body.dark #arcBar .tb,body.dark #arcBar .tb-act{color:color-mix(in srgb,#fff calc(52% + var(--g,0)*42%),transparent)}
 #arcBar .tb svg,#arcBar .tb-act svg{position:relative;z-index:1;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 calc(var(--g,0)*8px) var(--acc));transition:color .25s,transform .25s var(--ease),scale .18s var(--ease),filter .25s}
 #arcBar .tb span,#arcBar .tb-act span{position:relative;z-index:1;transition:color .25s,transform .25s var(--ease),text-shadow .25s}
-#arcBar .tb:not(.on):hover::before,#arcBar .tb-act:not(.act-nw):hover::before{opacity:1;transform:scale(1)}
 #arcBar .tb:hover,#arcBar .tb-act:hover{color:var(--acc)}
 body.dark #arcBar .tb:hover,body.dark #arcBar .tb-act:hover{color:#fff}
-#arcBar .tb:hover svg,#arcBar .tb-act:hover svg{color:var(--acc);transform:translateY(-2px) scale(1.14);filter:drop-shadow(0 0 10px var(--acc))}
+#arcBar .tb:hover svg,#arcBar .tb-act:hover svg{color:var(--acc);transform:translateY(-2px) scale(1.12);filter:drop-shadow(0 0 10px var(--acc))}
 #arcBar .tb:hover span,#arcBar .tb-act:hover span{transform:translateY(-1px);text-shadow:0 0 10px color-mix(in srgb,var(--acc) 55%,transparent)}
 #arcBar .tb:active svg,#arcBar .tb-act:active svg{scale:.88}
 #arcBar .tb:focus-visible,#arcBar .tb-act:focus-visible{outline:2px solid var(--acc);outline-offset:-5px}
@@ -704,12 +712,10 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
 @media(max-width:1180px){#arcBar{flex:1 1 100%;max-width:none}}
 @media(max-width:780px){
  :root{--pill-radius:24px}
- #arcBar{height:auto;min-height:112px;touch-action:manipulation}
+ #arcBar{height:auto;min-height:110px;touch-action:manipulation}
  .pill-inner{flex-direction:column;padding:4px 8px 6px;gap:0}
- .tablist{width:100%;height:56px}
- .sep{width:100%;height:1px;flex:0 0 1px;margin:2px 0;background:linear-gradient(90deg,transparent,rgba(100,116,139,.34),transparent)}
- body.dark .sep{background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent)}
- .acts{width:100%;display:grid;grid-template-columns:1fr 1fr 1.65fr;height:52px;gap:4px}
+ .tablist{width:100%;height:54px}
+ .acts{width:100%;display:grid;grid-template-columns:1fr 1fr 1.65fr;height:50px;gap:2px}
  #arcBar .tb-act{min-width:0;padding:4px 4px}
  #arcBar .tb-act.act-nw{padding:0 10px;gap:5px}
  #arcBar .tb-act.act-nw::before{inset:6px 2px}
@@ -719,6 +725,7 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
  #arcBar .tb svg,#arcBar .tb-act svg{width:16px;height:16px}
  #arcBar .tb-act.act-nw{font-size:10.5px;padding:0 8px}
 }
+@media(prefers-reduced-motion:reduce){#arcLens{transition:none!important}}
 @media print{#arcBar{display:none!important}}
   #fiInv{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #fiInv h2{grid-column:1/-1;margin:0;color:var(--or);font-size:19px;border-bottom:2px solid #FFE4D1;padding-bottom:8px}
