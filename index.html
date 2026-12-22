@@ -3715,13 +3715,23 @@ renderInv();syncBar();cloudPullInv();
   function drop(f,v=1){if(!ok())return;const t=T(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f*.6,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+.08);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18*v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+.4);o.connect(g);g.connect(out);o.start(t);o.stop(t+.45)}
   function pad(f){if(!ok())return;const t=T(),g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+.35);g.gain.exponentialRampToValueAtTime(.0005,t+2.5);g.connect(out);[f/2,f*.75,f*1.002].forEach(q=>{const o=ctx.createOscillator();o.frequency.value=q;o.connect(g);o.start(t);o.stop(t+2.7)})}
   function ping(f){if(!ok())return;const t=T();[[f,.055],[f*2.756,.018]].forEach(([q,a])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.01);g.gain.exponentialRampToValueAtTime(.0003,t+1.5);o.connect(g);g.connect(out);o.start(t);o.stop(t+1.6)})}
+ let _ub=0;
+  function _wake(){
+   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+   if(!ctx)try{init()}catch(e){return}
+   if(!ctx)return;
+   if(ctx.state!=="running"){try{ctx.resume().catch(()=>{})}catch(e){}}
+   if(!_ub&&ctx){try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0);_ub=1}catch(e){}}
+   if(master)try{master.gain.setTargetAtTime(MU?0:.85,T(),.06)}catch(e){}
+  }
+  function _go(fn){if(MU)return;_wake();if(!ctx)return;if(ctx.state==="running")fn();else try{ctx.resume().then(()=>{if(ok())fn()}).catch(()=>{})}catch(e){}}
   return{
-   wake(){if(!ctx)init();if(ctx&&ctx.state==="suspended")ctx.resume();if(master)master.gain.setTargetAtTime(MU?0:.85,T(),.12)},
+   wake:_wake,
    mute(m){if(master)master.gain.setTargetAtTime(m?0:.85,T(),.12)},
-   select(i){drop(NOTES[i]||523);pad(NOTES[i]||523)},
-   tap(i){drop(NOTES[i]||659,.6)},
-   settle(i){ping((NOTES[i]||523)*2)},
-   move(s,p){if(!ok())return;const t=T();flowG.gain.setTargetAtTime(Math.min(.4,s*.09),t,.07);flowF.frequency.setTargetAtTime(420+s*520,t,.09);toneG.gain.setTargetAtTime(Math.min(.04,s*.011),t,.08);toneO.frequency.setTargetAtTime(200+p*360,t,.05)}
+   select(i){_go(()=>{drop(NOTES[i]||523);pad(NOTES[i]||523)})},
+   tap(i,v){_go(()=>drop(NOTES[i]||659,v??.6))},
+   settle(i){_go(()=>ping((NOTES[i]||523)*2))},
+   move(s,p){if(!ok()||!flowG||!toneG)return;const t=T();flowG.gain.setTargetAtTime(Math.min(.4,s*.09),t,.07);flowF.frequency.setTargetAtTime(420+s*520,t,.09);toneG.gain.setTargetAtTime(Math.min(.04,s*.011),t,.08);toneO.frequency.setTargetAtTime(200+p*360,t,.05)}
   };
  })();
 
@@ -3730,7 +3740,7 @@ renderInv();syncBar();cloudPullInv();
  SND.pop=()=>Sfx.tap(3);
  SND.ok=()=>{Sfx.tap(2);setTimeout(()=>Sfx.settle(3),90)};
  SND.done=()=>{[0,1,2,3].forEach((n,i)=>setTimeout(()=>Sfx.tap(n,.75),i*85))};
- ["pointerdown","keydown"].forEach(ev=>addEventListener(ev,()=>Sfx.wake(),true));
+ ["touchstart","touchend","pointerdown","click","keydown"].forEach(ev=>addEventListener(ev,()=>Sfx.wake(),{capture:true,passive:true}));
 
  let activeIdx=0,centers=[],barWidth=0,ringW=78,iconY=31,ax=0,av=0,bx=0,bv=0,to=0,trip=1,minDist=0;
  let dragging=false,downX=0,moved=false,wasSettled=true,lastT=performance.now(),arcRaf=0;
