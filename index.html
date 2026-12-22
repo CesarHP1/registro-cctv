@@ -5151,5 +5151,296 @@ else if(!isOff){wasOpen=false;clearTimeout(enterT);dock.classList.remove('exec-i
 }
 })();
 </script>
+  <script>
+(function(){
+'use strict';
+const btn=document.getElementById('xlBtn');
+if(!btn)return;
+
+const enc=new TextEncoder();
+const _crc=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[i]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=_crc[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+const xEsc=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const shName=s=>String(s||'Hoja').replace(/[\\/?*[\]:]/g,' ').trim().slice(0,31)||'Hoja';
+const colL=i=>{let n=i+1,s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+const safeN=v=>{const n=Number(v);return isFinite(n)?n:0};
+
+function makeZip(files){
+  const parts=[],cd=[];let off=0;
+  for(const f of files){
+    const nb=enc.encode(f.n),db=typeof f.d==='string'?enc.encode(f.d):f.d,cr=crc32(db),sz=db.length;
+    const lh=new Uint8Array(30+nb.length),lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint32(14,cr,true);
+    lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);lv.setUint16(26,nb.length,true);
+    lh.set(nb,30);parts.push(lh,db);
+    const ch=new Uint8Array(46+nb.length),cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);
+    cv.setUint32(16,cr,true);cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);
+    cv.setUint16(28,nb.length,true);cv.setUint32(42,off,true);
+    ch.set(nb,46);cd.push(ch);off+=lh.length+sz;
+  }
+  const cdSz=cd.reduce((s,b)=>s+b.length,0);
+  const eo=new Uint8Array(22),ev=new DataView(eo.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+  ev.setUint32(12,cdSz,true);ev.setUint32(16,off,true);
+  const out=new Uint8Array(off+cdSz+22);let p=0;
+  for(const b of parts){out.set(b,p);p+=b.length}
+  for(const b of cd){out.set(b,p);p+=b.length}
+  out.set(eo,p);return out;
+}
+
+const cXml=(r,c,v,st)=>{
+  const ref=colL(c)+r,sa=st?` s="${st}"`:'';
+  if(v===null||v===undefined||v==='')return `<c r="${ref}"${sa}/>`;
+  if(typeof v==='number'&&isFinite(v))return `<c r="${ref}"${sa}><v>${v}</v></c>`;
+  return `<c r="${ref}" t="inlineStr"${sa}><is><t xml:space="preserve">${xEsc(v)}</t></is></c>`;
+};
+
+function sheetXml(sh,hasDraw){
+  const nsS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const nsR='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const sv=sh.freezeR?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${sh.freezeR}" topLeftCell="A${sh.freezeR+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:'<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+  const cols=sh.widths&&sh.widths.length?`<cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'';
+  const body=sh.rows.map((row,ri)=>{
+    const r=ri+1,ht=row.h?` ht="${row.h}" customHeight="1"`:'';
+    return `<row r="${r}"${ht}>${(row.cells||[]).map((c,ci)=>cXml(r,ci,c&&typeof c==='object'&&'v' in c?c.v:c,c&&typeof c==='object'?c.s:0)).join('')}</row>`;
+  }).join('');
+  const mg=sh.merges&&sh.merges.length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${nsS}" xmlns:r="${nsR}">${sv}${cols}<sheetData>${body}</sheetData>${mg}${hasDraw?'<drawing r:id="rId1"/>':''}</worksheet>`;
+}
+
+const STYLES=(()=>{
+  const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const ft=(sz,col,b,i)=>`<font>${b?'<b/>':''}${i?'<i/>':''}<sz val="${sz}"/><color rgb="FF${col}"/><name val="Calibri"/></font>`;
+  const fl=h=>h?`<fill><patternFill patternType="solid"><fgColor rgb="FF${h}"/><bgColor indexed="64"/></patternFill></fill>`:'<fill><patternFill patternType="none"/></fill>';
+  const bd=(c,all,bot)=>`<border><left${all?` style="thin"><color rgb="FF${c}"/></left>`:'/>'}<right${all?` style="thin"><color rgb="FF${c}"/></right>`:'/>'}<top${all?` style="thin"><color rgb="FF${c}"/></top>`:'/>'}<bottom${(all||bot)?` style="${bot?'medium':'thin'}"><color rgb="FF${c}"/></bottom>`:'/>'}<diagonal/></border>`;
+  const xf=(fn,flI,bdI,nf,al)=>`<xf numFmtId="${nf||0}" fontId="${fn}" fillId="${flI}" borderId="${bdI}" xfId="0"${nf?' applyNumberFormat="1"':''} applyFont="1" applyFill="1" applyBorder="1"${al?' applyAlignment="1"':''}>${al||''}</xf>`;
+  const alL='<alignment vertical="center" wrapText="1"/>',alC='<alignment horizontal="center" vertical="center" wrapText="1"/>',alR='<alignment horizontal="right" vertical="center"/>';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${ns}">`+
+    `<numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="0&quot;%&quot;"/></numFmts>`+
+    `<fonts count="7">${ft(10,'1F2937',0,0)}${ft(14,'FFFFFF',1,0)}${ft(10,'475569',0,1)}${ft(10,'FFFFFF',1,0)}${ft(11,'1F2937',1,0)}${ft(9,'475569',1,0)}${ft(13,'E8590C',1,0)}</fonts>`+
+    `<fills count="7">${fl('')}<fill><patternFill patternType="gray125"/></fill>${fl('E8590C')}${fl('FFF4EC')}${fl('1F2937')}${fl('EEF2F6')}${fl('1D6F42')}</fills>`+
+    `<borders count="3">${bd('D1D5DB',0,0)}${bd('CBD5E1',1,0)}${bd('E8590C',0,1)}</borders>`+
+    `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`+
+    `<cellXfs count="12">${xf(0,0,1,0,alL)}${xf(1,2,0,0,alL)}${xf(2,3,0,0,alL)}${xf(3,4,1,0,alC)}${xf(4,5,2,0,alL)}${xf(0,0,1,3,alR)}${xf(0,0,1,164,alR)}${xf(0,0,1,165,alC)}${xf(5,5,1,0,alC)}${xf(6,3,1,0,alC)}${xf(3,6,1,0,alC)}${xf(0,0,1,0,alC)}</cellXfs>`+
+    `</styleSheet>`;
+})();
+
+function chartXml(ch){
+  const nsC='http://schemas.openxmlformats.org/drawingml/2006/chart';
+  const nsA='http://schemas.openxmlformats.org/drawingml/2006/main';
+  const sn=`'${shName(ch.sheet).replace(/'/g,"''")}'`;
+  const cat=`${sn}!$A$${ch.r1}:$A$${ch.r2}`;
+  const v1=`${sn}!$B$${ch.r1}:$B$${ch.r2}`;
+  const dp=(ch.colors||[]).map((c,i)=>`<c:dPt><c:idx val="${i}"/><c:spPr><a:solidFill><a:srgbClr val="${String(c).replace('#','')}"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:dPt>`).join('');
+  const tt=`<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="1F2937"/></a:solidFill></a:defRPr></a:pPr><a:r><a:rPr lang="es-MX" sz="1100" b="1"/><a:t>${xEsc(ch.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`;
+  const lbls=ch.kind==='donut'
+    ?'<c:dLbls><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/></c:dLbls>'
+    :'<c:dLbls><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/></c:dLbls>';
+  const axPair=(a1,a2)=>
+    `<c:catAx><c:axId val="${a1}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:tickLblPos val="nextTo"/><c:crossAx val="${a2}"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx>`+
+    `<c:valAx><c:axId val="${a2}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:tickLblPos val="nextTo"/><c:crossAx val="${a1}"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>`;
+  let plot='';
+  if(ch.kind==='donut'){
+    plot=`<c:doughnutChart><c:varyColors val="1"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>${xEsc(ch.series||'Total')}</c:v></c:tx>${dp}<c:cat><c:strRef><c:f>${xEsc(cat)}</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>${xEsc(v1)}</c:f></c:numRef></c:val></c:ser>${lbls}<c:firstSliceAng val="0"/><c:holeSize val="55"/></c:doughnutChart>`;
+  }else if(ch.kind==='multi'){
+    const v2=`${sn}!$C$${ch.r1}:$C$${ch.r2}`;
+    const s1=`<c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>${xEsc(ch.series||'Concluidas')}</c:v></c:tx><c:spPr><a:solidFill><a:srgbClr val="${(ch.color1||'2E9D4F').replace('#','')}"/></a:solidFill></c:spPr><c:cat><c:strRef><c:f>${xEsc(cat)}</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>${xEsc(v1)}</c:f></c:numRef></c:val></c:ser>`;
+    const s2=`<c:ser><c:idx val="1"/><c:order val="1"/><c:tx><c:v>${xEsc(ch.series2||'Pendientes')}</c:v></c:tx><c:spPr><a:solidFill><a:srgbClr val="${(ch.color2||'F2B01E').replace('#','')}"/></a:solidFill></c:spPr><c:cat><c:strRef><c:f>${xEsc(cat)}</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>${xEsc(v2)}</c:f></c:numRef></c:val></c:ser>`;
+    plot=`<c:barChart><c:barDir val="col"/><c:grouping val="stacked"/><c:varyColors val="0"/>${s1}${s2}${lbls}<c:gapWidth val="80"/><c:overlap val="100"/><c:axId val="101"/><c:axId val="102"/></c:barChart>${axPair(101,102)}`;
+  }else{
+    plot=`<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="1"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>${xEsc(ch.series||'Total')}</c:v></c:tx>${dp}<c:cat><c:strRef><c:f>${xEsc(cat)}</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>${xEsc(v1)}</c:f></c:numRef></c:val></c:ser>${lbls}<c:gapWidth val="85"/><c:axId val="201"/><c:axId val="202"/></c:barChart>${axPair(201,202)}`;
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="${nsC}" xmlns:a="${nsA}"><c:lang val="es-MX"/><c:roundedCorners val="1"/><c:chart>${tt}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${plot}</c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/></c:chart><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill></a:ln></c:spPr></c:chartSpace>`;
+}
+
+function drawXml(charts){
+  const nsX='http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
+  const nsA='http://schemas.openxmlformats.org/drawingml/2006/main';
+  const nsC='http://schemas.openxmlformats.org/drawingml/2006/chart';
+  const nsR='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const anc=charts.map((ch,i)=>`<xdr:twoCellAnchor><xdr:from><xdr:col>${ch.c1}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${ch.y1}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${ch.c2}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${ch.y2}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i+2}" name="Grafica ${i+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${nsC}"><c:chart r:id="rId${i+1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="${nsX}" xmlns:a="${nsA}" xmlns:c="${nsC}" xmlns:r="${nsR}">${anc}</xdr:wsDr>`;
+}
+
+function buildXlsx(sheets){
+  const files=[],nsR='http://schemas.openxmlformats.org/package/2006/relationships',relB='http://schemas.openxmlformats.org/officeDocument/2006/relationships',ctB='application/vnd.openxmlformats-officedocument.spreadsheetml';
+  const charts=sheets[0]&&sheets[0].charts&&sheets[0].charts.length?sheets[0].charts:null;
+  const ov=[`<Override PartName="/xl/workbook.xml" ContentType="${ctB}.sheet.main+xml"/>`,`<Override PartName="/xl/styles.xml" ContentType="${ctB}.styles+xml"/>`];
+  sheets.forEach((_,i)=>ov.push(`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${ctB}.worksheet+xml"/>`));
+  if(charts){
+    ov.push('<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>');
+    charts.forEach((_,i)=>ov.push(`<Override PartName="/xl/charts/chart${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`));
+  }
+  files.push({n:'[Content_Types].xml',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${ov.join('')}</Types>`});
+  files.push({n:'_rels/.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${nsR}"><Relationship Id="rId1" Type="${relB}/officeDocument" Target="xl/workbook.xml"/></Relationships>`});
+  files.push({n:'xl/workbook.xml',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${relB}"><sheets>${sheets.map((s,i)=>`<sheet name="${xEsc(shName(s.name))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`});
+  const wbR=sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${relB}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`);
+  wbR.push(`<Relationship Id="rId${sheets.length+1}" Type="${relB}/styles" Target="styles.xml"/>`);
+  files.push({n:'xl/_rels/workbook.xml.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${nsR}">${wbR.join('')}</Relationships>`});
+  files.push({n:'xl/styles.xml',d:STYLES});
+  sheets.forEach((s,i)=>files.push({n:`xl/worksheets/sheet${i+1}.xml`,d:sheetXml(s,i===0&&!!charts)}));
+  if(charts){
+    files.push({n:'xl/worksheets/_rels/sheet1.xml.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${nsR}"><Relationship Id="rId1" Type="${relB}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`});
+    files.push({n:'xl/drawings/drawing1.xml',d:drawXml(charts)});
+    files.push({n:'xl/drawings/_rels/drawing1.xml.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${nsR}">${charts.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${relB}/chart" Target="../charts/chart${i+1}.xml"/>`).join('')}</Relationships>`});
+    charts.forEach((ch,i)=>files.push({n:`xl/charts/chart${i+1}.xml`,d:chartXml(ch)}));
+  }
+  return makeZip(files);
+}
+
+const banner=(title,sub,ncols)=>{
+  const pad=s=>Array.from({length:ncols},(_,i)=>({v:i===0?s:'',s:1}));
+  const pad2=s=>Array.from({length:ncols},(_,i)=>({v:i===0?s:'',s:2}));
+  const last=colL(ncols-1);
+  return {rows:[{h:30,cells:pad(title)},{h:19,cells:pad2(sub)},{h:9,cells:[]}],merges:[`A1:${last}1`,`A2:${last}2`]};
+};
+
+function addBlk(rows,ttl,h1,list,tot){
+  rows.push({h:22,cells:[{v:ttl,s:4},{v:'',s:4},{v:'',s:4}]});
+  rows.push({h:20,cells:[{v:h1,s:3},{v:'Cant.',s:3},{v:'%',s:3}]});
+  const r1=rows.length+1;
+  list.forEach(([k,v])=>rows.push({h:18,cells:[{v:k,s:0},{v:safeN(v),s:5},{v:tot?Math.round(v*100/tot):0,s:7}]}));
+  const r2=rows.length;
+  rows.push({h:10,cells:[]});
+  return {r1,r2};
+}
+
+function sheetActDetail(list,name){
+  const widths=[13,13,9,18,22,16,28,30,18,24,13,14,16,28];
+  const rows=[{h:24,cells:F.map(x=>({v:x[1],s:10}))}];
+  list.forEach(a=>rows.push({h:19,cells:F.map(([k])=>{
+    if(k==='ahorro')return {v:numA(a),s:6};
+    if(k==='fecha')return {v:fmt(a[k]||'')||'',s:11};
+    return {v:a[k]||'',s:0};
+  })}));
+  return {name,widths,freezeR:1,rows};
+}
+
+function sheetInvDetail(list,name){
+  const widths=[14,24,20,18,18,10,20,22,13,15,28];
+  const rows=[{h:24,cells:IF.map(x=>({v:x[1],s:10}))}];
+  list.forEach(it=>rows.push({h:19,cells:IF.map(([k])=>{
+    if(k==='cantidad')return {v:parseInt(it.cantidad)||1,s:5};
+    if(k==='fecha')return {v:fmt(it[k]||'')||'',s:11};
+    return {v:it[k]||'',s:0};
+  })}));
+  return {name,widths,freezeR:1,rows};
+}
+
+function exportActs(L,titulo,subtitulo,fname){
+  const t=L.length,n=(k,v)=>L.filter(a=>a[k]===v).length,p=x=>t?Math.round(x*100/t):0;
+  const conc=n('estatus','Concluido'),pend=n('estatus','Pendiente')+n('estatus','En proceso')+n('estatus','Escalado');
+  const alta=L.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido').length;
+  const corr=n('tipo','Correctivo'),totAh=L.reduce((s,a)=>s+numA(a),0);
+  const rt=TIPOS.map(x=>[x[0],n('tipo',x[0])]);
+  const re=['Concluido','En proceso','Pendiente','Escalado'].map(x=>[x,n('estatus',x)]);
+  const rp=PRI.map(x=>[x[0],n('prioridad',x[0])]).concat([['Sin asignar',L.filter(a=>!a.prioridad).length]]);
+  const sn='Estatus y graficas',bn=banner(titulo,subtitulo,9),rows=[...bn.rows];
+  rows.push({h:18,cells:[{v:'Registradas',s:8},{v:'Concluidas',s:8},{v:'Avance %',s:8},{v:'',s:0},{v:'Pendientes',s:8},{v:'Alta abiertas',s:8},{v:'Correctivo %',s:8},{v:'Ahorro MXN',s:8},{v:'',s:8}]});
+  rows.push({h:25,cells:[{v:t,s:9},{v:conc,s:9},{v:p(conc),s:7},{v:'',s:0},{v:pend,s:9},{v:alta,s:9},{v:p(corr),s:7},{v:totAh,s:6},{v:'',s:6}]});
+  rows.push({h:10,cells:[]});
+  const b1=addBlk(rows,'Actividades por tipo','Tipo de acción',rt,t);
+  const b2=addBlk(rows,'Estatus de actividades','Estatus',re,t);
+  const b3=addBlk(rows,'Actividades por prioridad','Prioridad',rp,t);
+  const merges=[...bn.merges,'H4:I4','H5:I5'];
+  const cCols=['E8590C','2F80ED','2E9D4F','F2B01E','8E44AD','06B6D4'];
+  const charts=[
+    {sheet:sn,title:'Actividades por tipo',kind:'bar',series:'Actividades',r1:b1.r1,r2:b1.r2,colors:rt.map((_,i)=>cCols[i%cCols.length]),c1:4,c2:9,y1:5,y2:18},
+    {sheet:sn,title:'Estatus de actividades',kind:'donut',series:'Actividades',r1:b2.r1,r2:b2.r2,colors:re.map(x=>EC[x[0]]||'9AA0AB'),c1:4,c2:9,y1:19,y2:32},
+    {sheet:sn,title:'Actividades por prioridad',kind:'bar',series:'Actividades',r1:b3.r1,r2:b3.r2,colors:rp.map(x=>PC[x[0]]||'9AA0AB'),c1:4,c2:9,y1:33,y2:46}
+  ];
+  return {fname,sheets:[{name:sn,widths:[26,12,11,4,17,17,17,15,15],merges,rows,charts},sheetActDetail(L,'Actividades')]};
+}
+
+function exportInv(L,subtitulo,fname){
+  const t=L.length,n=(k,v)=>L.filter(x=>x[k]===v).length,p=x=>t?Math.round(x*100/t):0;
+  const disp=n('estado','Disponible'),uso=n('estado','En uso'),prob=n('estado','Mantenimiento')+n('estado','Dañada')+n('estado','Baja');
+  const uTot=L.reduce((s,x)=>s+(parseInt(x.cantidad)||1),0);
+  const rc=ICAT.map(x=>[x[0],n('categoria',x[0])]),re=IEST.map(x=>[x[0],n('estado',x[0])]);
+  const rv=[['Disponible',disp],['En uso',uso],['Con incidencia',prob]];
+  const sn='Inventario y graficas',bn=banner('Registro CCTV · Inventarios de herramienta',subtitulo,9),rows=[...bn.rows];
+  rows.push({h:18,cells:[{v:'Registros',s:8},{v:'Piezas tot.',s:8},{v:'Disp. %',s:8},{v:'',s:0},{v:'Disponibles',s:8},{v:'En uso',s:8},{v:'Mant./Dañ./Baja',s:8},{v:'Categorías',s:8},{v:'',s:8}]});
+  rows.push({h:25,cells:[{v:t,s:9},{v:uTot,s:9},{v:p(disp),s:7},{v:'',s:0},{v:disp,s:9},{v:uso,s:9},{v:prob,s:9},{v:rc.filter(x=>x[1]>0).length,s:9},{v:'',s:9}]});
+  rows.push({h:10,cells:[]});
+  const b1=addBlk(rows,'Herramientas por categoría','Categoría',rc,t);
+  const b2=addBlk(rows,'Estado del inventario','Estado',re,t);
+  const b3=addBlk(rows,'Disponibilidad vs Uso','Grupo',rv,t);
+  const merges=[...bn.merges,'H4:I4','H5:I5'];
+  const cCols=['F59E0B','2F80ED','06B6D4','8E44AD','10B981','E8590C'];
+  const charts=[
+    {sheet:sn,title:'Herramientas por categoría',kind:'bar',series:'Herramientas',r1:b1.r1,r2:b1.r2,colors:rc.map((_,i)=>cCols[i%cCols.length]),c1:4,c2:9,y1:5,y2:18},
+    {sheet:sn,title:'Estado del inventario',kind:'donut',series:'Herramientas',r1:b2.r1,r2:b2.r2,colors:re.map(x=>IEC[x[0]]||'9AA0AB'),c1:4,c2:9,y1:19,y2:32},
+    {sheet:sn,title:'Disponibilidad vs Uso',kind:'bar',series:'Herramientas',r1:b3.r1,r2:b3.r2,colors:['2E9D4F','2F80ED','D64541'],c1:4,c2:9,y1:33,y2:46}
+  ];
+  return {fname,sheets:[{name:sn,widths:[26,12,11,4,17,17,17,15,15],merges,rows,charts},sheetInvDetail(L,'Herramientas')]};
+}
+
+function exportRep(){
+  const list=C.slice().sort((a,b)=>String(a.folio).localeCompare(String(b.folio),undefined,{numeric:true}));
+  const sn='Reportes y graficas',bn=banner('Registro CCTV · Historial de reportes',`Exportado el ${hoy()} · ${list.length} corte(s)`,8),rows=[...bn.rows];
+  rows.push({h:22,cells:['Reporte','Concluidas','Pendientes','Total','Avance %','Periodo','Cerrado el','Nota'].map(h=>({v:h,s:3}))});
+  const r1=rows.length+1;
+  list.forEach(c=>{
+    const t=safeN(c.t),co=safeN(c.conc),pe=safeN(c.pend);
+    rows.push({h:19,cells:[{v:c.folio||'',s:0},{v:co,s:5},{v:pe,s:5},{v:t,s:5},{v:t?Math.round(co*100/t):0,s:7},{v:rg(c.d1,c.d2)||'',s:11},{v:fmt(c.creado)||'',s:11},{v:c.nota||'',s:0}]});
+  });
+  const r2=rows.length;
+  const charts=list.length?[{sheet:sn,title:'Concluidas vs Pendientes por reporte',kind:'multi',series:'Concluidas',series2:'Pendientes',color1:'2E9D4F',color2:'F2B01E',r1,r2,c1:0,c2:8,y1:r2+2,y2:r2+17}]:[];
+  return {fname:`reportes-cctv-${hoy()}.xlsx`,sheets:[{name:sn,widths:[16,13,13,11,12,24,14,24],merges:bn.merges,rows,charts}]};
+}
+
+function exportCat(){
+  const sn='Catalogo',bn=banner('Registro CCTV · Catálogo de criterios',`Exportado el ${hoy()}`,3),rows=[...bn.rows];
+  [['Tipo de acción','Definición',TIPOS],['Estatus','Criterio',EST],['Prioridad','Criterio',PRI]].forEach(([t,h,arr])=>{
+    rows.push({h:22,cells:[{v:t,s:4},{v:'',s:4},{v:'',s:4}]});
+    rows.push({h:20,cells:[{v:t,s:3},{v:h,s:3},{v:'',s:3}]});
+    arr.forEach(([a,b])=>rows.push({h:19,cells:[{v:a,s:0},{v:b,s:0},{v:'',s:0}]}));
+    rows.push({h:8,cells:[]});
+  });
+  return {fname:`catalogo-cctv-${hoy()}.xlsx`,sheets:[{name:sn,widths:[26,64,4],merges:bn.merges,rows}]};
+}
+
+function downloadXlsx(bytes,name){
+  const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+
+function runExport(){
+  try{
+    const tab=(document.querySelector('.tb.on')&&document.querySelector('.tb.on').dataset.v)||'v1';
+    let pkg;
+    if(tab==='v5'||(tab==='v1'&&VIEW==='__INV__')){
+      const q=(document.getElementById('iq')?.value||'').toLowerCase(),fe=document.getElementById('ife')?.value||'',fc=document.getElementById('ifc')?.value||'';
+      const L=tab==='v5'?INV.filter(it=>(!fe||it.estado===fe)&&(!fc||it.categoria===fc)&&(!q||IK.some(k=>String(it[k]||'').toLowerCase().includes(q)))):INV.slice();
+      pkg=exportInv(L,`Exportado el ${hoy()} · ${L.length} herramienta(s)`,tab==='v5'?`inventarios-cctv-${hoy()}.xlsx`:`estatus-inventarios-${hoy()}.xlsx`);
+    }else if(tab==='v2'){
+      const q=(document.getElementById('q')?.value||'').toLowerCase(),fe=document.getElementById('fe')?.value||'';
+      const L=A.filter(a=>(!RF||RF.has(a.folio))&&(!P.d1||(a.fecha||'')>=P.d1)&&(!P.d2||(a.fecha||'')<=P.d2)&&(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||'').toLowerCase().includes(q))));
+      pkg=exportActs(L,'Registro CCTV · Actividades filtradas',`Exportado el ${hoy()} · ${L.length} actividad(es)`,`registro-cctv-${hoy()}.xlsx`);
+    }else if(tab==='v4'){
+      pkg=exportRep();
+    }else if(tab==='v3'){
+      pkg=exportCat();
+    }else{
+      const L0=scope(),repC=VIEW&&C.find(x=>x.id===VIEW),hist=!L0.length&&repC&&+repC.t>0,cs=hist?cSets(repC):null;
+      const L=hist?[...Array.from({length:+repC.conc||0},(_,i)=>({folio:cs.closed[i]||'Concluida #'+(i+1),estatus:'Concluido',fecha:repC.d1||''})),...Array.from({length:+repC.pend||Math.max(0,(+repC.t||0)-(+repC.conc||0))},(_,i)=>({folio:cs.open[i]||'Pendiente #'+(i+1),estatus:'Pendiente',fecha:repC.d2||repC.d1||''}))]:L0;
+      const lbl=viewLabel();
+      pkg=exportActs(L,`Registro CCTV · Estatus (${lbl})`,`Exportado el ${hoy()} · ${L.length} actividad(es)`,`estatus-cctv-${hoy()}.xlsx`);
+    }
+    const bytes=buildXlsx(pkg.sheets);
+    downloadXlsx(bytes,pkg.fname);
+    if(typeof snd==='function')snd('ok');
+    if(typeof toast==='function')toast('Excel descargado: '+pkg.fname);
+  }catch(e){
+    console.error('Excel export error:',e);
+    if(typeof toast==='function')toast('No se pudo generar el Excel');
+  }
+}
+btn.addEventListener('click',runExport);
+})();
+</script>
 </body>
 </html> 
