@@ -1792,7 +1792,7 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
   </svg>
   <div class="pill-inner">
    <div class="tablist" role="tablist" aria-label="Navegación">
-    <button type="button" class="tb on" data-kind="tab" data-v="v1" role="tab" aria-selected="true" style="--acc:var(--c1)"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-6"/></svg><span>Estatus</span></button>
+    <button type="button" class="tb on" data-kind="tab" data-v="v1" role="tab" aria-selected="true" style="--acc:var(--c1)"><svg viewBox="0 0 24 24"><circle cx="9.2" cy="12" r="2.6"/><circle class="cam-rec" cx="13.5" cy="9" r="1.2"/></svg><span>Estatus</span></button>
     <button type="button" class="tb" data-kind="tab" data-v="v2" role="tab" aria-selected="false" style="--acc:var(--c2)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Registro</span></button>
     <button type="button" class="tb" data-kind="tab" data-v="v3" role="tab" aria-selected="false" style="--acc:var(--c3)"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M8 7h8M8 11h6"/></svg><span>Catálogo</span></button>
     <button type="button" class="tb" data-kind="tab" data-v="v4" role="tab" aria-selected="false" style="--acc:var(--c4)"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Reportes</span></button>
@@ -4191,6 +4191,133 @@ renderInv();syncBar();cloudPullInv();
   html,body{height:100%;margin:0;padding:0;background:transparent;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   #peso{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none;background:transparent}
   #peso.agarrando{cursor:grabbing}
+  /* ====== #arcBar: Iconos animados al pasar el cursor + Neón nocturno tipo Excel ====== */
+body.dark {
+  --c1: #FF7A2F;        /* Estatus: naranja neón */
+  --c2: #38BDF8;        /* Registro: azul cian neón */
+  --c3: #2DD4BF;        /* Catálogo: turquesa neón */
+  --c4: #C084FC;        /* Reportes: violeta neón */
+  --c5: #FBBF24;        /* Inventarios: ámbar neón */
+  --cam-color: #22D3EE; /* Cámaras: cian CCTV neón (distinto al verde de Excel) */
+  --pr-color: #93C5FD;  /* PDF: azul hielo neón (muy legible de noche) */
+  --xl-color: #4ADE80;  /* Excel: verde neón */
+  --nw-color: #FF7A2F;  /* Nueva actividad: naranja neón */
+}
+
+/* Neón visible SIEMPRE en modo noche (como Excel) */
+body.dark #arcBar .tb,
+body.dark #arcBar .tb-act:not(.act-nw) {
+  color: color-mix(in srgb, var(--acc) 26%, #E2E8F0);
+}
+body.dark #arcBar .tb svg,
+body.dark #arcBar .tb-act:not(.act-nw) svg {
+  color: var(--acc);
+  filter:
+    drop-shadow(0 0 3px color-mix(in srgb, var(--acc) 90%, transparent))
+    drop-shadow(0 0 9px color-mix(in srgb, var(--acc) 55%, transparent));
+  transition: color .25s, transform .3s var(--ease), scale .18s var(--ease), filter .25s;
+}
+/* Relleno vítreo sutil dentro de los iconos cerrados de noche (igual que Excel) */
+body.dark #arcBar .tb[data-v="v2"] svg rect,
+body.dark #arcBar .tb[data-v="v3"] svg path:first-child,
+body.dark #arcBar .tb[data-v="v4"] svg path:first-child,
+body.dark #arcBar .tb[data-v="v6"] svg rect,
+body.dark #arcBar #pr svg rect,
+body.dark #arcBar #xlBtn svg path:first-child {
+  fill: color-mix(in srgb, var(--acc) 20%, transparent);
+}
+/* Hover y activo en modo noche: más brillo neón y texto blanco súper legible */
+body.dark #arcBar .tb:hover,
+body.dark #arcBar .tb.on,
+body.dark #arcBar .tb-act:not(.act-nw):hover {
+  color: #fff;
+}
+body.dark #arcBar .tb:hover svg,
+body.dark #arcBar .tb.on svg,
+body.dark #arcBar .tb-act:not(.act-nw):hover svg {
+  color: color-mix(in srgb, var(--acc) 85%, #fff);
+  filter:
+    drop-shadow(0 0 5px var(--acc))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--acc) 80%, transparent));
+}
+body.dark #arcBar .tb:hover span,
+body.dark #arcBar .tb.on span,
+body.dark #arcBar .tb-act:not(.act-nw):hover span {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--acc) 75%, transparent);
+}
+body.dark #arcBar .tb-act.act-nw::before {
+  background: linear-gradient(180deg, #FF8A3D, #D9480F);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 20px -2px rgba(255,122,47,.62);
+}
+body.dark #arcBar .tb-act.act-nw:hover::before {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 28px 0 rgba(255,122,47,.85);
+}
+
+/* ====== Animaciones individuales al pasar el cursor (estilo #execDock) ====== */
+#arcBar .tb svg, #arcBar .tb-act svg { overflow: visible; }
+#arcBar .tb svg *, #arcBar .tb-act svg * { transform-box: view-box; }
+
+/* 1. Estatus: pulso / ecualizador */
+#arcBar .tb[data-v="v1"]:hover svg { animation: arcEqPulse .65s var(--ease); }
+#arcBar .tb[data-v="v1"] .eq-b { transform-origin: center 19px; }
+#arcBar .tb[data-v="v1"]:hover .eq-1 { animation: arcEqBar .55s ease-in-out; }
+#arcBar .tb[data-v="v1"]:hover .eq-2 { animation: arcEqBar .55s ease-in-out .09s; }
+#arcBar .tb[data-v="v1"]:hover .eq-3 { animation: arcEqBar .55s ease-in-out .18s; }
+@keyframes arcEqPulse { 0%,100%{transform:translateY(-2px) scale(1.12)} 35%{transform:translateY(-4px) scale(1.18,1.06)} 70%{transform:translateY(-1px) scale(1.08,1.16)} }
+@keyframes arcEqBar { 0%,100%{transform:scaleY(1)} 35%{transform:scaleY(.35)} 70%{transform:scaleY(1.22)} }
+
+/* 2. Registro: líneas se escriben solas */
+#arcBar .tb[data-v="v2"]:hover svg rect { transform-origin: 12px 12px; animation: arcNod .55s var(--ease); }
+#arcBar .tb[data-v="v2"]:hover svg path { stroke-dasharray: 9; animation: arcDraw .7s ease-out both; }
+@keyframes arcNod { 0%,100%{transform:scale(1)} 40%{transform:scale(1.07,.95)} 70%{transform:scale(.98,1.04)} }
+@keyframes arcDraw { 0%{stroke-dashoffset:9;opacity:.3} 100%{stroke-dashoffset:0;opacity:1} }
+
+/* 3. Catálogo: libro se abre con rebote */
+#arcBar .tb[data-v="v3"]:hover svg { transform-origin: 4px 20px; animation: arcBook .65s cubic-bezier(.34,1.56,.64,1); }
+#arcBar .tb[data-v="v3"]:hover svg path:nth-child(2) { stroke-dasharray: 9; animation: arcDraw .65s ease-out .08s both; }
+@keyframes arcBook { 0%,100%{transform:translateY(-2px) rotate(0)} 40%{transform:translateY(-3px) rotate(-10deg) scale(1.08)} 75%{transform:translateY(-1px) rotate(4deg)} }
+
+/* 4. Reportes: hoja se levanta y se redacta */
+#arcBar .tb[data-v="v4"]:hover svg { animation: arcLift .6s cubic-bezier(.34,1.56,.64,1); }
+#arcBar .tb[data-v="v4"]:hover svg path:nth-child(2) { stroke-dasharray: 11; animation: arcDrawDoc .75s ease-out both; }
+@keyframes arcLift { 0%,100%{transform:translateY(-2px) rotate(0)} 35%{transform:translateY(-4px) rotate(5deg)} 70%{transform:translateY(-1px) rotate(-3deg)} }
+@keyframes arcDrawDoc { 0%{stroke-dashoffset:11;opacity:.35} 100%{stroke-dashoffset:0;opacity:1} }
+
+/* 5. Inventarios: llave inglesa gira apretando tuerca */
+#arcBar .tb[data-v="v5"]:hover svg { transform-origin: 8px 16px; animation: arcWrench .78s cubic-bezier(.34,1.56,.64,1); }
+@keyframes arcWrench { 0%,100%{transform:translateY(-2px) rotate(0)} 22%{transform:translateY(-2px) rotate(-26deg)} 52%{transform:translateY(-2px) rotate(20deg)} 78%{transform:translateY(-2px) rotate(-8deg)} }
+
+/* 6. Cámaras: paneo CCTV + enfoque de lente + punto REC */
+#arcBar .tb[data-v="v6"]:hover svg { transform-origin: 12px 12px; animation: arcCamPan .95s ease-in-out; }
+#arcBar .tb[data-v="v6"] svg circle:not(.cam-rec) { transform-origin: 9.2px 12px; }
+#arcBar .tb[data-v="v6"]:hover svg circle:not(.cam-rec) { animation: arcLensZoom .7s ease-in-out; }
+#arcBar .tb[data-v="v6"] .cam-rec { fill: #FF4D4F; stroke: none; opacity: .9; }
+#arcBar .tb[data-v="v6"]:hover .cam-rec { animation: arcRecBlink .75s steps(2,end) infinite; }
+@keyframes arcCamPan { 0%,100%{transform:translateY(-2px) rotate(0)} 28%{transform:translateY(-2px) rotate(-11deg)} 65%{transform:translateY(-2px) rotate(9deg)} }
+@keyframes arcLensZoom { 0%,100%{transform:scale(1)} 40%{transform:scale(1.38)} 70%{transform:scale(.88)} }
+@keyframes arcRecBlink { 0%,100%{opacity:1} 50%{opacity:.18} }
+
+/* 7. PDF: impresora vibra y sale la hoja */
+#arcBar #pr:hover svg { animation: arcPrintHum .5s ease-in-out; }
+#arcBar #pr:hover svg rect { animation: arcPrintPaper .7s cubic-bezier(.22,1,.36,1); }
+@keyframes arcPrintHum { 0%,100%{transform:translateY(-2px)} 25%{transform:translateY(-2px) translateX(-.8px)} 50%{transform:translateY(-2px) translateX(.8px)} 75%{transform:translateY(-2px) translateX(-.4px)} }
+@keyframes arcPrintPaper { 0%{transform:translateY(-4px);opacity:.45} 60%{transform:translateY(2.2px);opacity:1} 100%{transform:translateY(0);opacity:1} }
+
+/* 8. Excel: pop brillante y la X se traza */
+#arcBar #xlBtn:hover svg { animation: arcExcelPop .6s cubic-bezier(.34,1.56,.64,1); }
+#arcBar #xlBtn:hover svg path:nth-child(2) { stroke-dasharray: 13; animation: arcDrawX .7s ease-out both; }
+@keyframes arcExcelPop { 0%,100%{transform:translateY(-2px) scale(1.12)} 38%{transform:translateY(-4px) scale(1.22) rotate(-6deg)} 72%{transform:translateY(-1px) scale(1.06) rotate(4deg)} }
+@keyframes arcDrawX { 0%{stroke-dashoffset:13;opacity:.3} 100%{stroke-dashoffset:0;opacity:1} }
+
+/* 9. Nueva actividad: el + gira 90° con resorte */
+body #arcBar #nw.tb-act.act-nw svg { transition: transform .42s cubic-bezier(.34,1.56,.64,1); }
+body #arcBar #nw.tb-act.act-nw:hover svg { transform: rotate(90deg) scale(1.16); color: #fff; filter: drop-shadow(0 0 6px rgba(255,255,255,.7)); }
+
+@media (prefers-reduced-motion: reduce) {
+  #arcBar .tb:hover svg, #arcBar .tb:hover svg *, #arcBar .tb-act:hover svg, #arcBar .tb-act:hover svg * {
+    animation: none !important; transition: none !important;
+  }
+}
 </style>
 </head>
 <body>
