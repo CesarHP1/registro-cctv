@@ -3721,239 +3721,388 @@ renderInv();syncBar();cloudPullInv();
  }
  requestAnimationFrame(loop);
 })();
- /* ---- Dock ARC (luz física 2D + sonidos de agua/cristal) ---- */
-(()=>{
- const bar=$("#arcBar"),tabs=[...$$("#arcBar .tb")],acts=[...$$("#arcBar .tb-act")],allBtns=[...tabs,...acts];
- if(!bar||!tabs.length)return;
- const lCore=$("#lCore"),lBloom=$("#lBloom"),lHalo=$("#lHalo"),lLumen=$("#lLumen"),litGrad=$("#lit"),
- rimRects=$$("#arcBar .rim rect"),ripples=$("#ripples"),
- NOTES=[523.25,587.33,659.25,783.99,880,1046.5,698.46,783.99,1174.66];
+/* ---- Dock ARC (luz física 2D + lente líquida deslizante de #execDock + sonidos ASMR) ---- */
+(() => {
+  const bar = $("#arcBar"),
+    tabs = [...$$("#arcBar .tb")],
+    acts = [...$$("#arcBar .tb-act")],
+    allBtns = [...tabs, ...acts];
+  if (!bar || !tabs.length) return;
+  const lens = $("#arcLens"),
+    lCore = $("#lCore"), lBloom = $("#lBloom"), lHalo = $("#lHalo"), lLumen = $("#lLumen"),
+    litGrad = $("#lit"), rimRects = $$("#arcBar .rim rect"), ripples = $("#ripples"),
+    rm = matchMedia("(prefers-reduced-motion:reduce)").matches,
+    NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 698.46, 783.99, 1174.66],
+    TICK_F = [523.25, 587.33, 659.25, 740, 784, 880, 987.77, 1046.5, 1174.66];
 
- /* Sonidos ASMR de agua + reverb + gotas pentatónicas + campanita */
- const Sfx=(()=>{
-  let ctx,out,master,flowG,flowF,toneO,toneG;
-  const ok=()=>ctx&&ctx.state==="running"&&!MU,T=()=>ctx.currentTime;
-  function init(){
-   const ACx=window.AudioContext||window.webkitAudioContext;if(!ACx)return;
-   ctx=new ACx();master=ctx.createGain();master.gain.value=MU?0:.85;
-   const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=6500;
-   master.connect(lp);lp.connect(ctx.destination);
-   out=ctx.createGain();out.connect(master);
-   const n=(ctx.sampleRate*2.4)|0,ir=ctx.createBuffer(2,n,ctx.sampleRate);
-   for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
-   const rv=ctx.createConvolver();rv.buffer=ir;const rg=ctx.createGain();rg.gain.value=.55;
-   out.connect(rv);rv.connect(rg);rg.connect(master);
-   const nb=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),d=nb.getChannelData(0);let l=0;
-   for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+.018*w)/1.018;d[i]=l*3.2}
-   const noise=()=>{const s=ctx.createBufferSource();s.buffer=nb;s.loop=true;s.start(0,Math.random()*2);return s};
-   const lfo=(f,a,p)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.value=a;o.connect(g);g.connect(p);o.start()};
-   const bed=ctx.createBiquadFilter();bed.type="lowpass";bed.frequency.value=260;bed.Q.value=.6;
-   const bg=ctx.createGain();bg.gain.value=.065;
-   noise().connect(bed);bed.connect(bg);bg.connect(out);lfo(.06,90,bed.frequency);
-   const lap=ctx.createBiquadFilter();lap.type="bandpass";lap.frequency.value=720;lap.Q.value=2.4;
-   const lg=ctx.createGain();lg.gain.value=.016;
-   noise().connect(lap);lap.connect(lg);lg.connect(out);lfo(.11,260,lap.frequency);lfo(.17,.01,lg.gain);
-   const bubble=(at=0)=>{
-    const t=T()+at,f0=260+Math.random()*420,o=ctx.createOscillator(),g=ctx.createGain();
-    o.type="sine";o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*(1.45+Math.random()*.45),t+.065);
-    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.014+Math.random()*.018,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
-    o.connect(g);g.connect(out);o.start(t);o.stop(t+.18);
-   };
-   (function drip(){
-    if(ok()&&!document.hidden){bubble(0);if(Math.random()<.35)bubble(.08+Math.random()*.12)}
-    setTimeout(drip,280+Math.random()*750);
-   })();
-   flowF=ctx.createBiquadFilter();flowF.type="bandpass";flowF.frequency.value=600;flowF.Q.value=1.1;
-   flowG=ctx.createGain();flowG.gain.value=0;noise().connect(flowF);flowF.connect(flowG);flowG.connect(out);
-   toneO=ctx.createOscillator();toneO.type="sine";toneO.frequency.value=300;
-   toneG=ctx.createGain();toneG.gain.value=0;toneO.connect(toneG);toneG.connect(out);toneO.start();lfo(5,4,toneO.frequency);
+  /* Sonidos ASMR de agua + reverb + gotas pentatónicas + roce cristalino estéreo de #execDock */
+  const Sfx = (() => {
+    let ctx, out, master, flowG, flowF, toneO, toneG, tickNb = null, lastTick = 0;
+    const ok = () => ctx && ctx.state === "running" && !MU, T = () => ctx.currentTime;
+    function init() {
+      const ACx = window.AudioContext || window.webkitAudioContext;
+      if (!ACx) return;
+      ctx = new ACx();
+      master = ctx.createGain(); master.gain.value = MU ? 0 : .85;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 6500;
+      master.connect(lp); lp.connect(ctx.destination);
+      out = ctx.createGain(); out.connect(master);
+      const n = (ctx.sampleRate * 2.4) | 0, ir = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+      const rv = ctx.createConvolver(); rv.buffer = ir;
+      const rg = ctx.createGain(); rg.gain.value = .55;
+      out.connect(rv); rv.connect(rg); rg.connect(master);
+      const nb = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = nb.getChannelData(0); let l = 0;
+      for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = (l + .018 * w) / 1.018; d[i] = l * 3.2; }
+      const tn = Math.floor(ctx.sampleRate * .022);
+      tickNb = ctx.createBuffer(1, tn, ctx.sampleRate);
+      const td = tickNb.getChannelData(0);
+      for (let i = 0; i < tn; i++) td[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / tn, 2.6);
+      const noise = () => { const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; s.start(0, Math.random() * 2); return s; };
+      const lfo = (f, a, p) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = a; o.connect(g); g.connect(p); o.start(); };
+      const bed = ctx.createBiquadFilter(); bed.type = "lowpass"; bed.frequency.value = 260; bed.Q.value = .6;
+      const bg = ctx.createGain(); bg.gain.value = .065;
+      noise().connect(bed); bed.connect(bg); bg.connect(out); lfo(.06, 90, bed.frequency);
+      const lap = ctx.createBiquadFilter(); lap.type = "bandpass"; lap.frequency.value = 720; lap.Q.value = 2.4;
+      const lg = ctx.createGain(); lg.gain.value = .016;
+      noise().connect(lap); lap.connect(lg); lg.connect(out); lfo(.11, 260, lap.frequency); lfo(.17, .01, lg.gain);
+      const bubble = (at = 0) => {
+        const t = T() + at, f0 = 260 + Math.random() * 420, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * (1.45 + Math.random() * .45), t + .065);
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.014 + Math.random() * .018, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .16);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + .18);
+      };
+      (function drip() {
+        if (ok() && !document.hidden) { bubble(0); if (Math.random() < .35) bubble(.08 + Math.random() * .12); }
+        setTimeout(drip, 280 + Math.random() * 750);
+      })();
+      flowF = ctx.createBiquadFilter(); flowF.type = "bandpass"; flowF.frequency.value = 600; flowF.Q.value = 1.1;
+      flowG = ctx.createGain(); flowG.gain.value = 0; noise().connect(flowF); flowF.connect(flowG); flowG.connect(out);
+      toneO = ctx.createOscillator(); toneO.type = "sine"; toneO.frequency.value = 300;
+      toneG = ctx.createGain(); toneG.gain.value = 0; toneO.connect(toneG); toneG.connect(out); toneO.start(); lfo(5, 4, toneO.frequency);
+    }
+    function drop(f, v = 1) { if (!ok()) return; const t = T(), o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f * .6, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + .08); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.18 * v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + .4); o.connect(g); g.connect(out); o.start(t); o.stop(t + .45); }
+    function pad(f) { if (!ok()) return; const t = T(), g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045, t + .35); g.gain.exponentialRampToValueAtTime(.0005, t + 2.5); g.connect(out); [f / 2, f * .75, f * 1.002].forEach(q => { const o = ctx.createOscillator(); o.frequency.value = q; o.connect(g); o.start(t); o.stop(t + 2.7); }); }
+    function ping(f) { if (!ok()) return; const t = T(); [[f, .055], [f * 2.756, .018]].forEach(([q, a]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .01); g.gain.exponentialRampToValueAtTime(.0003, t + 1.5); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.6); }); }
+    function glideTick(idx, total) {
+      if (MU) return;
+      const nowMs = performance.now();
+      if (nowMs - lastTick < 48) return;
+      lastTick = nowMs;
+      if (!ctx) return;
+      if (ctx.state === "suspended") { try { ctx.resume().catch(() => {}); } catch (e) {} }
+      if (!ok()) return;
+      try {
+        const f = TICK_F[idx] || 740, t = T();
+        const go = ctx.createGain();
+        go.gain.setValueAtTime(.0001, t);
+        go.gain.linearRampToValueAtTime(.82, t + .004);
+        go.gain.exponentialRampToValueAtTime(.0001, t + .16);
+        let dest = master;
+        if (ctx.createStereoPanner) {
+          const pan = ctx.createStereoPanner();
+          pan.pan.value = (idx / Math.max(1, total - 1) - .5) * .65;
+          pan.connect(dest); dest = pan;
+        }
+        go.connect(dest);
+        const o1 = ctx.createOscillator(), g1 = ctx.createGain();
+        o1.type = "sine"; o1.frequency.setValueAtTime(f * .985, t); o1.frequency.exponentialRampToValueAtTime(f * 1.008, t + .09);
+        g1.gain.setValueAtTime(.052, t); g1.gain.exponentialRampToValueAtTime(.0001, t + .14);
+        o1.connect(g1).connect(go); o1.start(t); o1.stop(t + .15);
+        const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+        o2.type = "triangle"; o2.frequency.setValueAtTime(f * 2.5, t);
+        g2.gain.setValueAtTime(.0085, t); g2.gain.exponentialRampToValueAtTime(.0001, t + .055);
+        o2.connect(g2).connect(go); o2.start(t); o2.stop(t + .065);
+        if (tickNb) {
+          const ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+          ns.buffer = tickNb; bp.type = "bandpass"; bp.frequency.setValueAtTime(f * 3.2, t); bp.Q.value = 4.5;
+          ng.gain.setValueAtTime(.03, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .022);
+          ns.connect(bp).connect(ng).connect(go); ns.start(t);
+        }
+      } catch (e) {}
+    }
+    let _ub = 0;
+    function _wake() {
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      if (!ctx) try { init(); } catch (e) { return; }
+      if (!ctx) return;
+      if (ctx.state !== "running") { try { ctx.resume().catch(() => {}); } catch (e) {} }
+      if (!_ub && ctx) { try { const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); _ub = 1; } catch (e) {} }
+      if (master) try { master.gain.setTargetAtTime(MU ? 0 : .85, T(), .06); } catch (e) {}
+    }
+    function _go(fn) { if (MU) return; _wake(); if (!ctx) return; if (ctx.state === "running") fn(); else try { ctx.resume().then(() => { if (ok()) fn(); }).catch(() => {}); } catch (e) {} }
+    return {
+      wake: _wake,
+      mute(m) { if (master) master.gain.setTargetAtTime(m ? 0 : .85, T(), .12); },
+      select(i) { _go(() => { drop(NOTES[i] || 523); pad(NOTES[i] || 523); }); },
+      tap(i, v) { _go(() => drop(NOTES[i] || 659, v ?? .6)); },
+      settle(i) { _go(() => ping((NOTES[i] || 523) * 2)); },
+      glideTick,
+      move(s, p) { if (!ok() || !flowG || !toneG) return; const t = T(); flowG.gain.setTargetAtTime(Math.min(.4, s * .09), t, .07); flowF.frequency.setTargetAtTime(420 + s * 520, t, .09); toneG.gain.setTargetAtTime(Math.min(.04, s * .011), t, .08); toneO.frequency.setTargetAtTime(200 + p * 360, t, .05); }
+    };
+  })();
+  SND.tab = () => {};
+  SND.tap = () => Sfx.tap(Math.floor(Math.random() * 4));
+  SND.pop = () => Sfx.tap(3);
+  SND.ok = () => { Sfx.tap(2); setTimeout(() => Sfx.settle(3), 90); };
+  SND.done = () => { [0, 1, 2, 3].forEach((n, i) => setTimeout(() => Sfx.tap(n, .75), i * 85)); };
+  ["touchstart", "touchend", "pointerdown", "click", "keydown"].forEach(ev => addEventListener(ev, () => Sfx.wake(), { capture: true, passive: true }));
+
+  /* ---- Lente líquida deslizante (#arcLens, física exacta de #execDock) ---- */
+  let lA = 0, lB = 0, tA = 0, tB = 0, vA = 0, vB = 0, lMax = 600, lRaf = 0, lLast = 0, curLensBtn = null, curLensRow = null;
+  const getBtnAcc = el => el ? el.style.getPropertyValue("--acc").trim() || "var(--c1)" : "var(--c1)";
+  function drawLens() {
+    if (!lens) return;
+    const x1 = Math.max(4, Math.min(lA, lB)), x2 = Math.min(lMax - 4, Math.max(lA, lB));
+    lens.style.left = x1.toFixed(1) + "px";
+    lens.style.right = "auto";
+    lens.style.width = Math.max(0, x2 - x1).toFixed(1) + "px";
   }
-  function drop(f,v=1){if(!ok())return;const t=T(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f*.6,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+.08);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18*v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+.4);o.connect(g);g.connect(out);o.start(t);o.stop(t+.45)}
-  function pad(f){if(!ok())return;const t=T(),g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+.35);g.gain.exponentialRampToValueAtTime(.0005,t+2.5);g.connect(out);[f/2,f*.75,f*1.002].forEach(q=>{const o=ctx.createOscillator();o.frequency.value=q;o.connect(g);o.start(t);o.stop(t+2.7)})}
-  function ping(f){if(!ok())return;const t=T();[[f,.055],[f*2.756,.018]].forEach(([q,a])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.01);g.gain.exponentialRampToValueAtTime(.0003,t+1.5);o.connect(g);g.connect(out);o.start(t);o.stop(t+1.6)})}
-  let _ub=0;
-  function _wake(){
-   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
-   if(!ctx)try{init()}catch(e){return}
-   if(!ctx)return;
-   if(ctx.state!=="running"){try{ctx.resume().catch(()=>{})}catch(e){}}
-   if(!_ub&&ctx){try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0);_ub=1}catch(e){}}
-   if(master)try{master.gain.setTargetAtTime(MU?0:.85,T(),.06)}catch(e){}
+  function tickLens(now) {
+    const dt = Math.min(.04, (now - lLast) / 1000 || .016); lLast = now;
+    const goR = (tA + tB) >= (lA + lB);
+    const kA = goR ? 165 : 320, cA = goR ? 20 : 26;
+    const kB = goR ? 320 : 165, cB = goR ? 26 : 20;
+    vA += ((tA - lA) * kA - vA * cA) * dt;
+    vB += ((tB - lB) * kB - vB * cB) * dt;
+    lA += vA * dt; lB += vB * dt;
+    const done = Math.abs(tA - lA) < .35 && Math.abs(tB - lB) < .35 && Math.abs(vA) < .6 && Math.abs(vB) < .6;
+    if (done) { lA = tA; lB = tB; vA = 0; vB = 0; }
+    drawLens();
+    lRaf = done ? 0 : requestAnimationFrame(tickLens);
   }
-  function _go(fn){if(MU)return;_wake();if(!ctx)return;if(ctx.state==="running")fn();else try{ctx.resume().then(()=>{if(ok())fn()}).catch(()=>{})}catch(e){}}
-  return{
-   wake:_wake,
-   mute(m){if(master)master.gain.setTargetAtTime(m?0:.85,T(),.12)},
-   select(i){_go(()=>{drop(NOTES[i]||523);pad(NOTES[i]||523)})},
-   tap(i,v){_go(()=>drop(NOTES[i]||659,v??.6))},
-   settle(i){_go(()=>ping((NOTES[i]||523)*2))},
-   move(s,p){if(!ok()||!flowG||!toneG)return;const t=T();flowG.gain.setTargetAtTime(Math.min(.4,s*.09),t,.07);flowF.frequency.setTargetAtTime(420+s*520,t,.09);toneG.gain.setTargetAtTime(Math.min(.04,s*.011),t,.08);toneO.frequency.setTargetAtTime(200+p*360,t,.05)}
-  };
- })();
+  function hideLens() {
+    if (lRaf) { cancelAnimationFrame(lRaf); lRaf = 0; }
+    if (lens) lens.classList.remove("on", "press");
+    curLensBtn = null; curLensRow = null;
+  }
+  function glideLens(b) {
+    if (!lens || !b) return;
+    const d = bar.getBoundingClientRect(), r = b.getBoundingClientRect();
+    const cy = r.top + r.height / 2 - d.top, h = Math.min(50, Math.max(36, r.height - 8));
+    const row = Math.round(cy / 18), rowChanged = curLensRow !== null && row !== curLensRow;
+    const first = !lens.classList.contains("on");
+    const padX = b.classList.contains("act-nw") ? 2 : 4;
+    lMax = d.width;
+    tA = (r.left - d.left) + padX;
+    tB = (r.right - d.left) - padX;
+    lens.style.top = cy.toFixed(1) + "px";
+    lens.style.height = h.toFixed(1) + "px";
+    lens.style.marginTop = (-h / 2).toFixed(1) + "px";
+    if (first || rowChanged || rm) {
+      if (lRaf) { cancelAnimationFrame(lRaf); lRaf = 0; }
+      lA = tA; lB = tB; vA = 0; vB = 0;
+      drawLens();
+    } else if (!lRaf) {
+      lLast = performance.now();
+      lRaf = requestAnimationFrame(tickLens);
+    }
+    if (b !== curLensBtn) Sfx.glideTick(Math.max(0, allBtns.indexOf(b)), allBtns.length);
+    bar.style.setProperty("--lc", getBtnAcc(b));
+    curLensBtn = b; curLensRow = row;
+    if (first) lens.classList.add("on");
+  }
 
- SND.tab=()=>{};
- SND.tap=()=>Sfx.tap(Math.floor(Math.random()*4));
- SND.pop=()=>Sfx.tap(3);
- SND.ok=()=>{Sfx.tap(2);setTimeout(()=>Sfx.settle(3),90)};
- SND.done=()=>{[0,1,2,3].forEach((n,i)=>setTimeout(()=>Sfx.tap(n,.75),i*85))};
- ["touchstart","touchend","pointerdown","click","keydown"].forEach(ev=>addEventListener(ev,()=>Sfx.wake(),{capture:true,passive:true}));
-
- let activeIdx=Math.max(0,tabs.findIndex(t=>t.classList.contains("on"))),visualIdx=activeIdx,flashTimer=0;
- let boxes=[],barWidth=0,barHeight=0;
- let ax=0,ay=0,avx=0,avy=0,bx=0,by=0,bvx=0,bvy=0,tx=0,ty=0,trip=1,minDist=0;
- let dragging=false,downX=0,downY=0,moved=false,capturedId=null,wasSettled=true,lastT=performance.now(),arcRaf=0;
-
- const wakeArc=()=>{if(!arcRaf){lastT=performance.now();arcRaf=requestAnimationFrame(tick)}};
- const ease=u=>u*u*(3-2*u);
- const getBtnAcc=el=>el?el.style.getPropertyValue("--acc").trim()||"var(--c1)":"var(--c1)";
- const ringDims=i=>{
-  const c=boxes[i];if(!c)return{w:78,h:44};
-  const el=allBtns[i];
-  if(el&&el.classList.contains("act-nw"))return{w:Math.max(96,c.w-4),h:Math.min(46,Math.max(36,c.h-10))};
-  if(el&&el.classList.contains("tb-act"))return{w:Math.min(84,Math.max(52,c.w-6)),h:Math.min(44,Math.max(34,c.h-12))};
-  return{w:Math.min(92,Math.max(48,c.w-8)),h:Math.min(44,Math.max(34,c.h-12))};
- };
- const ringPath=(cx0,cy0,w,h)=>{
-  const r=Math.min(h/2,w/2),l=cx0-w/2,rt=cx0+w/2,tp=cy0-h/2,bt=cy0+h/2;
-  return `M ${l+r} ${tp} L ${rt-r} ${tp} A ${r} ${r} 0 0 1 ${rt-r} ${bt} L ${l+r} ${bt} A ${r} ${r} 0 0 1 ${l+r} ${tp} Z`;
- };
- function ripple(x,y,s=1){
-  const r=document.createElement("i");r.className="ripple";
-  r.style.left=x+"px";r.style.top=y+"px";r.style.setProperty("--s",s);
-  r.addEventListener("animationend",()=>r.remove());ripples.appendChild(r);
- }
- function measure(){
-  const br=bar.getBoundingClientRect();if(!br.width||!br.height)return;
-  barWidth=br.width;barHeight=br.height;
-  const rr=Math.max(8,(parseFloat(getComputedStyle(bar).borderTopLeftRadius)||32)-.75);
-  rimRects.forEach(r=>{r.setAttribute("width",Math.max(0,barWidth-1.5));r.setAttribute("height",Math.max(0,barHeight-1.5));r.setAttribute("rx",rr);r.setAttribute("ry",rr)});
-  boxes=allBtns.map(el=>{const r=el.getBoundingClientRect();return{cx:r.left-br.left+r.width/2,cy:r.top-br.top+r.height/2,w:r.width,h:r.height}});
-  const cur=boxes[visualIdx]||boxes[activeIdx]||boxes[0];
-  if(!cur)return;
-  if(!ax&&!ay&&!bx&&!by){ax=bx=tx=cur.cx;ay=by=ty=cur.cy}else{tx=cur.cx;ty=cur.cy}
-  renderPath(0);
- }
- function syncView(idx){
-  $$(".tb,.sec").forEach(x=>x.classList.remove("on"));
-  tabs[idx].classList.add("on");
-  const sec=$("#"+tabs[idx].dataset.v);if(sec)sec.classList.add("on");
-  if(idx===0&&typeof animBars==="function")animBars();
- }
- function setActiveTab(idx,fromDrag=false){
-  if(idx<0||idx>=tabs.length)return;
-  clearTimeout(flashTimer);
-  const changed=idx!==activeIdx;activeIdx=idx;visualIdx=idx;
-  tabs.forEach((t,i)=>t.setAttribute("aria-selected",i===idx?"true":"false"));
-  bar.style.setProperty("--acc",getBtnAcc(tabs[idx]));
-  if(changed){syncView(idx);Sfx.select(idx);if(boxes[idx])ripple(boxes[idx].cx,boxes[idx].cy);if(navigator.vibrate)navigator.vibrate(6)}
-  if(!fromDrag&&boxes[idx]){tx=boxes[idx].cx;ty=boxes[idx].cy;trip=Math.max(1,Math.hypot(tx-ax,ty-ay));minDist=trip}
-  wakeArc();
- }
- function flashAction(el,idx){
-  if(!boxes.length)measure();
-  if(!boxes[idx])return;
-  clearTimeout(flashTimer);
-  visualIdx=idx;
-  bar.style.setProperty("--acc",getBtnAcc(el));
-  tx=boxes[idx].cx;ty=boxes[idx].cy;
-  trip=Math.max(1,Math.hypot(tx-ax,ty-ay));minDist=trip;
-  Sfx.tap(idx,.75);ripple(tx,ty,.9);if(navigator.vibrate)navigator.vibrate(6);
-  wakeArc();
-  flashTimer=setTimeout(()=>{
-   visualIdx=activeIdx;
-   bar.style.setProperty("--acc",getBtnAcc(tabs[activeIdx]));
-   if(boxes[activeIdx]){tx=boxes[activeIdx].cx;ty=boxes[activeIdx].cy;trip=Math.max(1,Math.hypot(tx-ax,ty-ay));minDist=trip}
-   wakeArc();
-  },520);
- }
- const nearestTab=(x,y)=>{let b=0,bd=1e9;tabs.forEach((_,i)=>{const c=boxes[i];if(!c)return;const d=Math.hypot(c.cx-x,c.cy-y);if(d<bd){bd=d;b=i}});return b};
- function clampTabPoint(x,y){
-  if(!boxes.length)return{x,y};
-  const first=boxes[0],last=boxes[tabs.length-1];
-  return{x:Math.max(first.cx,Math.min(last.cx,x)),y:Math.max(Math.min(first.cy,last.cy),Math.min(Math.max(first.cy,last.cy),y))};
- }
- function renderPath(s){
-  if(!boxes.length)return;
-  const gap=Math.hypot(ax-bx,ay-by),dist=Math.hypot(ax-tx,ay-ty);
-  const midX=(ax+bx)*.5,midY=(ay+by)*.5;
-  const settled=!dragging&&gap<3.5&&dist<3.5&&s<.45;
-  const rd=ringDims(visualIdx);
-  const d=settled?ringPath(tx,ty,rd.w,rd.h):`M ${bx.toFixed(2)} ${by.toFixed(2)} L ${ax.toFixed(2)} ${ay.toFixed(2)}`;
-  [lCore,lBloom,lHalo,lLumen].forEach(p=>p.setAttribute("d",d));
-  bar.style.setProperty("--speed",s.toFixed(3));
-  const pct=barWidth>0?midX/barWidth:.5;
-  bar.style.setProperty("--lx",(pct*100).toFixed(2)+"%");
-  litGrad.setAttribute("cx",midX.toFixed(1));litGrad.setAttribute("cy",midY.toFixed(1));
-  allBtns.forEach((b,i)=>{
-   const c=boxes[i];if(!c)return;
-   const g=Math.max(0,1-Math.hypot(c.cx-midX,c.cy-midY)/96);
-   b.style.setProperty("--g",g.toFixed(2));
+  /* ---- Ola magnética en los iconos + foco que sigue al puntero ---- */
+  const mg = allBtns.map(() => ({ v: 1, t: 1 }));
+  let mgRaf = 0;
+  function mgLoop() {
+    let go = false;
+    mg.forEach((m, i) => {
+      m.v += (m.t - m.v) * .22;
+      if (Math.abs(m.t - m.v) < .002) m.v = m.t; else go = true;
+      allBtns[i].style.scale = m.v.toFixed(3);
+    });
+    mgRaf = go ? requestAnimationFrame(mgLoop) : 0;
+  }
+  const kickMg = () => { if (!mgRaf) mgRaf = requestAnimationFrame(mgLoop); };
+  allBtns.forEach(b => {
+    b.addEventListener("pointerenter", () => glideLens(b));
+    b.addEventListener("focus", () => glideLens(b));
+    b.addEventListener("pointerdown", () => lens && lens.classList.add("press"));
   });
-  if(settled&&!wasSettled&&visualIdx===activeIdx){Sfx.settle(activeIdx);ripple(tx,ty,.65)}
-  wasSettled=settled;Sfx.move(s,pct);
- }
- function tick(now){
-  const dt=Math.min(.032,Math.max(.001,(now-lastT)/1000));lastT=now;
-  if(!boxes.length)measure();
-  if(boxes.length){
-   if(dragging){
-    avx+=(-320*(ax-tx)-28*avx)*dt;avy+=(-320*(ay-ty)-28*avy)*dt;
-    bvx+=(-110*(bx-ax)-18*bvx)*dt;bvy+=(-110*(by-ay)-18*bvy)*dt;
-   }else{
-    minDist=Math.min(minDist,Math.hypot(tx-ax,ty-ay));
-    const home=1-ease(trip>0?Math.min(1,minDist/trip):0);
-    avx+=(-235*(ax-tx)-22*avx)*dt;avy+=(-235*(ay-ty)-22*avy)*dt;
-    const kb=62+155*home,db=14+12*home;
-    bvx+=(-kb*(bx-tx)-db*bvx)*dt;bvy+=(-kb*(by-ty)-db*bvy)*dt;
-   }
-   ax+=avx*dt;ay+=avy*dt;bx+=bvx*dt;by+=bvy*dt;
-   const da=Math.hypot(ax-tx,ay-ty),db=Math.hypot(bx-tx,by-ty),va=Math.hypot(avx,avy),vb=Math.hypot(bvx,bvy);
-   if(!dragging&&da<.25&&db<.25&&va<1&&vb<1){ax=bx=tx;ay=by=ty;avx=avy=bvx=bvy=0;renderPath(0);arcRaf=0;return}
-   renderPath(Math.min(4.8,(va+vb)*.0028));
+  addEventListener("pointerup", () => lens && lens.classList.remove("press"));
+  bar.addEventListener("pointermove", e => {
+    const r = bar.getBoundingClientRect();
+    bar.style.setProperty("--ex", (e.clientX - r.left).toFixed(1) + "px");
+    bar.style.setProperty("--ey", (e.clientY - r.top).toFixed(1) + "px");
+    bar.style.setProperty("--eh", "1");
+    if (!rm) {
+      allBtns.forEach((b, i) => {
+        const q = b.getBoundingClientRect();
+        const dx = e.clientX - (q.left + q.width / 2), dy = e.clientY - (q.top + q.height / 2);
+        mg[i].t = 1 + .095 * Math.exp(-(dx * dx + dy * dy * 1.8) / 4800);
+      });
+      kickMg();
+    }
+  }, { passive: true });
+  bar.addEventListener("pointerleave", () => {
+    bar.style.setProperty("--eh", "0");
+    hideLens();
+    mg.forEach(m => m.t = 1);
+    kickMg();
+  });
+  bar.addEventListener("focusout", e => {
+    if (!bar.contains(e.relatedTarget) && !bar.matches(":hover")) hideLens();
+  });
+
+  /* ---- Anillo físico 2D de la pestaña activa ---- */
+  let activeIdx = Math.max(0, tabs.findIndex(t => t.classList.contains("on"))), visualIdx = activeIdx, flashTimer = 0;
+  let boxes = [], barWidth = 0, barHeight = 0;
+  let ax = 0, ay = 0, avx = 0, avy = 0, bx = 0, by = 0, bvx = 0, bvy = 0, tx = 0, ty = 0, trip = 1, minDist = 0;
+  let dragging = false, downX = 0, downY = 0, moved = false, capturedId = null, wasSettled = true, lastT = performance.now(), arcRaf = 0;
+  const wakeArc = () => { if (!arcRaf) { lastT = performance.now(); arcRaf = requestAnimationFrame(tick); } };
+  const ease = u => u * u * (3 - 2 * u);
+  const ringDims = i => {
+    const c = boxes[i]; if (!c) return { w: 78, h: 44 };
+    const el = allBtns[i];
+    if (el && el.classList.contains("act-nw")) return { w: Math.max(96, c.w - 4), h: Math.min(46, Math.max(36, c.h - 10)) };
+    if (el && el.classList.contains("tb-act")) return { w: Math.min(84, Math.max(52, c.w - 6)), h: Math.min(44, Math.max(34, c.h - 12)) };
+    return { w: Math.min(92, Math.max(48, c.w - 8)), h: Math.min(44, Math.max(34, c.h - 12)) };
+  };
+  const ringPath = (cx0, cy0, w, h) => {
+    const r = Math.min(h / 2, w / 2), l = cx0 - w / 2, rt = cx0 + w / 2, tp = cy0 - h / 2, bt = cy0 + h / 2;
+    return `M ${l + r} ${tp} L ${rt - r} ${tp} A ${r} ${r} 0 0 1 ${rt - r} ${bt} L ${l + r} ${bt} A ${r} ${r} 0 0 1 ${l + r} ${tp} Z`;
+  };
+  function ripple(x, y, s = 1) {
+    const r = document.createElement("i"); r.className = "ripple";
+    r.style.left = x + "px"; r.style.top = y + "px"; r.style.setProperty("--s", s);
+    r.addEventListener("animationend", () => r.remove()); ripples.appendChild(r);
   }
-  arcRaf=requestAnimationFrame(tick);
- }
- bar.addEventListener("pointerdown",e=>{
-  if(e.target.closest(".tb-act"))return;
-  const br=bar.getBoundingClientRect();
-  downX=e.clientX-br.left;downY=e.clientY-br.top;
-  moved=false;dragging=true;capturedId=e.pointerId;
-  const p=clampTabPoint(downX,downY);tx=p.x;ty=p.y;wakeArc();
- });
- bar.addEventListener("pointermove",e=>{
-  if(!dragging)return;
-  const br=bar.getBoundingClientRect(),x=e.clientX-br.left,y=e.clientY-br.top;
-  if(!moved&&Math.hypot(x-downX,y-downY)>6){moved=true;try{bar.setPointerCapture(capturedId)}catch(_){}}
-  if(!moved)return;
-  const p=clampTabPoint(x,y);tx=p.x;ty=p.y;
-  const n=nearestTab(p.x,p.y);if(n!==activeIdx)setActiveTab(n,true);
- });
- function endDrag(e){
-  if(!dragging)return;
-  const wasMoved=moved;dragging=false;
-  if(wasMoved){try{bar.releasePointerCapture(capturedId)}catch(_){}}
-  capturedId=null;
-  const br=bar.getBoundingClientRect(),x=e.clientX-br.left,y=e.clientY-br.top;
-  const p=wasMoved?clampTabPoint(x,y):{x,y};
-  const idx=nearestTab(p.x,p.y);
-  if(!wasMoved&&idx===activeIdx)Sfx.tap(idx);
-  setActiveTab(idx,false);
- }
- bar.addEventListener("pointerup",endDrag);
- bar.addEventListener("pointercancel",()=>{dragging=false;capturedId=null;setActiveTab(activeIdx,false)});
- bar.addEventListener("keydown",e=>{
-  if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;
-  if(document.activeElement&&document.activeElement.classList.contains("tb-act"))return;
-  e.preventDefault();
-  setActiveTab((activeIdx+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length);
-  tabs[activeIdx].focus();
- });
- tabs.forEach((t,i)=>t.addEventListener("click",()=>{if(!dragging)setActiveTab(i,false)}));
- acts.forEach((a,j)=>a.addEventListener("click",()=>flashAction(a,tabs.length+j)));
- if(window.ResizeObserver){new ResizeObserver(measure).observe(bar)}
- addEventListener("resize",measure);
- bar.style.setProperty("--acc",getBtnAcc(tabs[activeIdx]));
- setTimeout(measure,100);setTimeout(measure,350);measure();if(!boxes.length)wakeArc();
+  function measure() {
+    const br = bar.getBoundingClientRect(); if (!br.width || !br.height) return;
+    barWidth = br.width; barHeight = br.height;
+    const rr = Math.max(8, (parseFloat(getComputedStyle(bar).borderTopLeftRadius) || 32) - .75);
+    rimRects.forEach(r => { r.setAttribute("width", Math.max(0, barWidth - 1.5)); r.setAttribute("height", Math.max(0, barHeight - 1.5)); r.setAttribute("rx", rr); r.setAttribute("ry", rr); });
+    boxes = allBtns.map(el => { const r = el.getBoundingClientRect(); return { cx: r.left - br.left + r.width / 2, cy: r.top - br.top + r.height / 2, w: r.width, h: r.height }; });
+    const cur = boxes[visualIdx] || boxes[activeIdx] || boxes[0];
+    if (!cur) return;
+    if (!ax && !ay && !bx && !by) { ax = bx = tx = cur.cx; ay = by = ty = cur.cy; } else { tx = cur.cx; ty = cur.cy; }
+    renderPath(0);
+    if (lens && lens.classList.contains("on") && curLensBtn) glideLens(curLensBtn);
+  }
+  function syncView(idx) {
+    $$(".tb,.sec").forEach(x => x.classList.remove("on"));
+    tabs[idx].classList.add("on");
+    const sec = $("#" + tabs[idx].dataset.v); if (sec) sec.classList.add("on");
+    if (idx === 0 && typeof animBars === "function") animBars();
+  }
+  function setActiveTab(idx, fromDrag = false) {
+    if (idx < 0 || idx >= tabs.length) return;
+    clearTimeout(flashTimer);
+    const changed = idx !== activeIdx; activeIdx = idx; visualIdx = idx;
+    tabs.forEach((t, i) => t.setAttribute("aria-selected", i === idx ? "true" : "false"));
+    bar.style.setProperty("--acc", getBtnAcc(tabs[idx]));
+    if (changed) { syncView(idx); Sfx.select(idx); if (boxes[idx]) ripple(boxes[idx].cx, boxes[idx].cy); if (navigator.vibrate) navigator.vibrate(6); }
+    if (!fromDrag && boxes[idx]) { tx = boxes[idx].cx; ty = boxes[idx].cy; trip = Math.max(1, Math.hypot(tx - ax, ty - ay)); minDist = trip; }
+    wakeArc();
+  }
+  function flashAction(el, idx) {
+    if (!boxes.length) measure();
+    if (!boxes[idx]) return;
+    clearTimeout(flashTimer);
+    visualIdx = idx;
+    bar.style.setProperty("--acc", getBtnAcc(el));
+    tx = boxes[idx].cx; ty = boxes[idx].cy;
+    trip = Math.max(1, Math.hypot(tx - ax, ty - ay)); minDist = trip;
+    Sfx.tap(idx, .75); ripple(tx, ty, .9); if (navigator.vibrate) navigator.vibrate(6);
+    wakeArc();
+    flashTimer = setTimeout(() => {
+      visualIdx = activeIdx;
+      bar.style.setProperty("--acc", getBtnAcc(tabs[activeIdx]));
+      if (boxes[activeIdx]) { tx = boxes[activeIdx].cx; ty = boxes[activeIdx].cy; trip = Math.max(1, Math.hypot(tx - ax, ty - ay)); minDist = trip; }
+      wakeArc();
+    }, 520);
+  }
+  const nearestTab = (x, y) => { let b = 0, bd = 1e9; tabs.forEach((_, i) => { const c = boxes[i]; if (!c) return; const d = Math.hypot(c.cx - x, c.cy - y); if (d < bd) { bd = d; b = i; } }); return b; };
+  function clampTabPoint(x, y) {
+    if (!boxes.length) return { x, y };
+    const first = boxes[0], last = boxes[tabs.length - 1];
+    return { x: Math.max(first.cx, Math.min(last.cx, x)), y: Math.max(Math.min(first.cy, last.cy), Math.min(Math.max(first.cy, last.cy), y)) };
+  }
+  function renderPath(s) {
+    if (!boxes.length) return;
+    const gap = Math.hypot(ax - bx, ay - by), dist = Math.hypot(ax - tx, ay - ty);
+    const midX = (ax + bx) * .5, midY = (ay + by) * .5;
+    const settled = !dragging && gap < 3.5 && dist < 3.5 && s < .45;
+    const rd = ringDims(visualIdx);
+    const d = settled ? ringPath(tx, ty, rd.w, rd.h) : `M ${bx.toFixed(2)} ${by.toFixed(2)} L ${ax.toFixed(2)} ${ay.toFixed(2)}`;
+    [lCore, lBloom, lHalo, lLumen].forEach(p => p.setAttribute("d", d));
+    bar.style.setProperty("--speed", s.toFixed(3));
+    const pct = barWidth > 0 ? midX / barWidth : .5;
+    bar.style.setProperty("--lx", (pct * 100).toFixed(2) + "%");
+    litGrad.setAttribute("cx", midX.toFixed(1)); litGrad.setAttribute("cy", midY.toFixed(1));
+    allBtns.forEach((b, i) => {
+      const c = boxes[i]; if (!c) return;
+      const g = Math.max(0, 1 - Math.hypot(c.cx - midX, c.cy - midY) / 96);
+      b.style.setProperty("--g", g.toFixed(2));
+    });
+    if (settled && !wasSettled && visualIdx === activeIdx) { Sfx.settle(activeIdx); ripple(tx, ty, .65); }
+    wasSettled = settled; Sfx.move(s, pct);
+  }
+  function tick(now) {
+    const dt = Math.min(.032, Math.max(.001, (now - lastT) / 1000)); lastT = now;
+    if (!boxes.length) measure();
+    if (boxes.length) {
+      if (dragging) {
+        avx += (-320 * (ax - tx) - 28 * avx) * dt; avy += (-320 * (ay - ty) - 28 * avy) * dt;
+        bvx += (-110 * (bx - ax) - 18 * bvx) * dt; bvy += (-110 * (by - ay) - 18 * bvy) * dt;
+      } else {
+        minDist = Math.min(minDist, Math.hypot(tx - ax, ty - ay));
+        const home = 1 - ease(trip > 0 ? Math.min(1, minDist / trip) : 0);
+        avx += (-235 * (ax - tx) - 22 * avx) * dt; avy += (-235 * (ay - ty) - 22 * avy) * dt;
+        const kb = 62 + 155 * home, db = 14 + 12 * home;
+        bvx += (-kb * (bx - tx) - db * bvx) * dt; bvy += (-kb * (by - ty) - db * bvy) * dt;
+      }
+      ax += avx * dt; ay += avy * dt; bx += bvx * dt; by += bvy * dt;
+      const da = Math.hypot(ax - tx, ay - ty), db = Math.hypot(bx - tx, by - ty), va = Math.hypot(avx, avy), vb = Math.hypot(bvx, bvy);
+      if (!dragging && da < .25 && db < .25 && va < 1 && vb < 1) { ax = bx = tx; ay = by = ty; avx = avy = bvx = bvy = 0; renderPath(0); arcRaf = 0; return; }
+      renderPath(Math.min(4.8, (va + vb) * .0028));
+    }
+    arcRaf = requestAnimationFrame(tick);
+  }
+  bar.addEventListener("pointerdown", e => {
+    if (e.target.closest(".tb-act")) return;
+    const br = bar.getBoundingClientRect();
+    downX = e.clientX - br.left; downY = e.clientY - br.top;
+    moved = false; dragging = true; capturedId = e.pointerId;
+    const p = clampTabPoint(downX, downY); tx = p.x; ty = p.y; wakeArc();
+  });
+  bar.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const br = bar.getBoundingClientRect(), x = e.clientX - br.left, y = e.clientY - br.top;
+    if (!moved && Math.hypot(x - downX, y - downY) > 6) { moved = true; try { bar.setPointerCapture(capturedId); } catch (_) {} }
+    if (!moved) return;
+    const p = clampTabPoint(x, y); tx = p.x; ty = p.y;
+    const n = nearestTab(p.x, p.y); if (n !== activeIdx) setActiveTab(n, true);
+  });
+  function endDrag(e) {
+    if (!dragging) return;
+    const wasMoved = moved; dragging = false;
+    if (wasMoved) { try { bar.releasePointerCapture(capturedId); } catch (_) {} }
+    capturedId = null;
+    const br = bar.getBoundingClientRect(), x = e.clientX - br.left, y = e.clientY - br.top;
+    const p = wasMoved ? clampTabPoint(x, y) : { x, y };
+    const idx = nearestTab(p.x, p.y);
+    if (!wasMoved && idx === activeIdx) Sfx.tap(idx);
+    setActiveTab(idx, false);
+  }
+  bar.addEventListener("pointerup", endDrag);
+  bar.addEventListener("pointercancel", () => { dragging = false; capturedId = null; setActiveTab(activeIdx, false); });
+  bar.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (document.activeElement && document.activeElement.classList.contains("tb-act")) return;
+    e.preventDefault();
+    setActiveTab((activeIdx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length);
+    tabs[activeIdx].focus();
+  });
+  tabs.forEach((t, i) => t.addEventListener("click", () => { if (!dragging) setActiveTab(i, false); }));
+  acts.forEach((a, j) => a.addEventListener("click", () => flashAction(a, tabs.length + j)));
+  if (window.ResizeObserver) { new ResizeObserver(measure).observe(bar); }
+  addEventListener("resize", measure);
+  bar.style.setProperty("--acc", getBtnAcc(tabs[activeIdx]));
+  bar.style.setProperty("--lc", getBtnAcc(tabs[activeIdx]));
+  setTimeout(measure, 100); setTimeout(measure, 350); measure(); if (!boxes.length) wakeArc();
 })();
  /* ---- Estimulación, onda y sonido cristalino Lumen en las ventanas ---- */
 (()=>{
