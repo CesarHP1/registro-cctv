@@ -1600,6 +1600,11 @@ animation:execPulse .55s cubic-bezier(.16,.84,.3,1) forwards;
   #execLens,#execTip{transition:none!important}
   .bl-swing,.bl-clap,.bl-waves{animation:none!important}
 }
+  .bt.xl{background:linear-gradient(155deg,#ecfdf5,#d1fae5);color:#065f46;border-color:#6ee7b7}
+.bt.xl:hover{background:linear-gradient(155deg,#10b981,#059669);color:#fff;border-color:#059669;box-shadow:0 6px 16px -4px rgba(16,185,129,.45)}
+body.dark .bt.xl{background:linear-gradient(155deg,rgba(16,185,129,.2),rgba(5,150,105,.16));color:#6ee7b7;border-color:rgba(52,211,153,.42)}
+body.dark .bt.xl:hover{background:linear-gradient(155deg,#10b981,#059669);color:#fff;border-color:#34d399}
+@media print{#xlBtn{display:none!important}}
 @media print{#execDock{display:none!important}}
 @media print{#lumenNotif,#lumenToast,#lmxLb{display:none!important}}
 </style>
