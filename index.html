@@ -1448,14 +1448,14 @@ body.dark #execGlass::before{opacity:.92}
 /* Halo líquido deslizante (contenido dentro del cristal) */
 #execLensWrap{position:absolute;inset:0;border-radius:999px;overflow:hidden;pointer-events:none;z-index:1}
 #execLens{
-position:absolute;top:50%;height:56px;margin-top:-28px;left:0;right:100%;
+position:absolute;top:50%;width:56px;height:56px;margin-top:-28px;left:0;
 border-radius:999px;pointer-events:none;opacity:0;
 background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 30%,transparent),color-mix(in srgb,var(--lc) 9%,transparent));
 box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lc) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 20px color-mix(in srgb,var(--lc) 42%,transparent);
-transition:left .5s var(--soft),right .5s var(--soft),opacity .28s ease,transform .3s var(--spring);
+transition:left .22s cubic-bezier(.22,1,.36,1),opacity .28s ease,transform .3s var(--spring);
 }
 #execLens.on{opacity:1}
-#execLens.r,#execLens.l{transition:left .22s cubic-bezier(.22,1,.36,1),right .22s cubic-bezier(.22,1,.36,1),opacity .28s ease,transform .3s var(--spring)}
+#execLens.r,#execLens.l{transition:left .22s cubic-bezier(.22,1,.36,1),opacity .28s ease,transform .3s var(--spring)}
 #execLens.n{transition:opacity .28s ease,transform .3s var(--spring)}
 #execLens.press{transform:scale(.93,.88)}
 #execTip{
@@ -1593,7 +1593,7 @@ animation:execPulse .55s cubic-bezier(.16,.84,.3,1) forwards;
 @media(max-width:620px){
   #execDock{gap:7px;padding:0 10px;height:56px}
   #execDock #dm.orb-btn,#execDock #lumenNotif,#execDock #lumenNotif .lm-btn,#execDock .exec-hit{width:40px;height:40px}
-  #execLens{height:48px;margin-top:-24px}
+  #execLens{width:48px;height:48px;margin-top:-24px}
   .fx{width:22px;height:22px}
 }
 @media(prefers-reduced-motion:reduce){
