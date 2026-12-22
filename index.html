@@ -1791,20 +1791,114 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
    <path id="lLumen" class="light__lumen"/><path id="lHalo" class="light__halo"/><path id="lBloom" class="light__bloom"/><path id="lCore" class="light__core"/>
   </svg>
   <div class="pill-inner">
-   <div class="tablist" role="tablist" aria-label="Navegación">
-    <button type="button" class="tb on" data-kind="tab" data-v="v1" role="tab" aria-selected="true" style="--acc:var(--c1)"><svg viewBox="0 0 24 24"><circle cx="9.2" cy="12" r="2.6"/><circle class="cam-rec" cx="13.5" cy="9" r="1.2"/></svg><span>Estatus</span></button>
-    <button type="button" class="tb" data-kind="tab" data-v="v2" role="tab" aria-selected="false" style="--acc:var(--c2)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Registro</span></button>
-    <button type="button" class="tb" data-kind="tab" data-v="v3" role="tab" aria-selected="false" style="--acc:var(--c3)"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M8 7h8M8 11h6"/></svg><span>Catálogo</span></button>
-    <button type="button" class="tb" data-kind="tab" data-v="v4" role="tab" aria-selected="false" style="--acc:var(--c4)"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Reportes</span></button>
-    <button type="button" class="tb" data-kind="tab" data-v="v5" role="tab" aria-selected="false" style="--acc:var(--c5)"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Inventarios</span></button>
-    <button type="button" class="tb" data-kind="tab" data-v="v6" role="tab" aria-selected="false" style="--acc:var(--cam-color)"><svg viewBox="0 0 24 24"><path d="M16.5 9.4 22 6.5v11l-5.5-2.9"/><rect x="2" y="6" width="14.5" height="12" rx="3"/><circle cx="9.2" cy="12" r="2.6"/></svg><span>Cámaras</span></button>
-   </div>
-   <div class="acts" aria-label="Acciones rápidas">
-    <button type="button" class="tb-act" id="pr" title="Imprimir / PDF" style="--acc:var(--pr-color)"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span>PDF</span></button>
-    <button type="button" class="tb-act act-xl" id="xlBtn" title="Exportar esta vista a Excel con gráficas" style="--acc:var(--xl-color)"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13l6 6M15 13l-6 6"/></svg><span>Excel</span></button>
-    <button type="button" class="tb-act act-nw" id="nw" title="Nueva actividad" style="--acc:var(--nw-color)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Nueva actividad</span></button>
-   </div>
+  <div class="tablist" role="tablist" aria-label="Navegación">
+    <!-- 1. Estatus: tablero con 3 barras redondeadas + punto live -->
+    <button type="button" class="tb on" data-kind="tab" data-v="v1" role="tab" aria-selected="true" style="--acc:var(--c1)">
+      <svg class="ic ic-est" viewBox="0 0 24 24" aria-hidden="true">
+        <rect class="ic-fill" x="2.5" y="3" width="19" height="18" rx="5"/>
+        <rect class="ic-solid eq-1" x="6.1" y="12.2" width="2.7" height="5.3" rx="1.2"/>
+        <rect class="ic-solid eq-2" x="10.65" y="7.2" width="2.7" height="10.3" rx="1.2"/>
+        <rect class="ic-solid eq-3" x="15.2" y="10" width="2.7" height="7.5" rx="1.2"/>
+        <circle class="ic-live" cx="19.5" cy="4.5" r="2.1"/>
+      </svg>
+      <span>Estatus</span>
+    </button>
+
+    <!-- 2. Registro: portapapeles con renglones -->
+    <button type="button" class="tb" data-kind="tab" data-v="v2" role="tab" aria-selected="false" style="--acc:var(--c2)">
+      <svg class="ic ic-reg" viewBox="0 0 24 24" aria-hidden="true">
+        <rect class="ic-fill" x="4.5" y="4.5" width="15" height="16.5" rx="3.2"/>
+        <rect class="ic-solid reg-clip" x="8.8" y="2.2" width="6.4" height="3.8" rx="1.5"/>
+        <path class="reg-ln ln-1" d="M8.3 10.2h7.4"/>
+        <path class="reg-ln ln-2" d="M8.3 13.8h7.4"/>
+        <path class="reg-ln ln-3" d="M8.3 17.4h4.8"/>
+      </svg>
+      <span>Registro</span>
+    </button>
+
+    <!-- 3. Catálogo: libro con separador -->
+    <button type="button" class="tb" data-kind="tab" data-v="v3" role="tab" aria-selected="false" style="--acc:var(--c3)">
+      <svg class="ic ic-cat" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="ic-fill" d="M4.5 5.6A2.6 2.6 0 0 1 7.1 3H19a1.5 1.5 0 0 1 1.5 1.5v13H7a2.5 2.5 0 0 0-2.5 2.5z"/>
+        <path d="M4.5 19.5A2.5 2.5 0 0 1 7 17h13.5v3.2a.8.8 0 0 1-.8.8H7a2.5 2.5 0 0 1-2.5-1.5z"/>
+        <path class="ic-solid cat-bm" d="M14.2 3h3.4v6.6l-1.7-1.3-1.7 1.3z"/>
+        <path class="cat-ln" d="M8.2 9.5h3.8M8.2 13h6"/>
+      </svg>
+      <span>Catálogo</span>
+    </button>
+
+    <!-- 4. Reportes: hoja ejecutiva con gráfica circular -->
+    <button type="button" class="tb" data-kind="tab" data-v="v4" role="tab" aria-selected="false" style="--acc:var(--c4)">
+      <svg class="ic ic-rep" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="ic-fill" d="M13.8 2.8H7.2a2.4 2.4 0 0 0-2.4 2.4v13.6a2.4 2.4 0 0 0 2.4 2.4h9.6a2.4 2.4 0 0 0 2.4-2.4V8.2z"/>
+        <path d="M13.8 2.8v4.2a1.2 1.2 0 0 0 1.2 1.2h4.2"/>
+        <circle class="rep-pie" cx="12" cy="11.4" r="2.7"/>
+        <path class="rep-pie-slice" d="M12 8.7v2.7h2.7"/>
+        <path class="rep-ln" d="M8.2 16.4h7.6M8.2 18.8h5"/>
+      </svg>
+      <span>Reportes</span>
+    </button>
+
+    <!-- 5. Inventarios: engrane giratorio + llave de precisión -->
+    <button type="button" class="tb" data-kind="tab" data-v="v5" role="tab" aria-selected="false" style="--acc:var(--c5)">
+      <svg class="ic ic-inv" viewBox="0 0 24 24" aria-hidden="true">
+        <g class="inv-gear">
+          <circle cx="16.8" cy="7.2" r="3.6" class="ic-fill"/>
+          <circle cx="16.8" cy="7.2" r="3.8" stroke-dasharray="1.8 1.5"/>
+          <circle cx="16.8" cy="7.2" r="1.2" class="ic-solid"/>
+        </g>
+        <path class="ic-fill inv-wr" d="M11.6 10.6a4.2 4.2 0 0 0-5.4-5.4l2.1 2.1-2.2 2.2-2.1-2.1a4.2 4.2 0 0 0 5.4 5.4l6.2 6.2a1.9 1.9 0 0 0 2.7-2.7z"/>
+      </svg>
+      <span>Inventarios</span>
+    </button>
+
+    <!-- 6. Cámaras: CCTV PTZ + lente multicapa + LED REC -->
+    <button type="button" class="tb" data-kind="tab" data-v="v6" role="tab" aria-selected="false" style="--acc:var(--cam-color)">
+      <svg class="ic ic-cam" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="ic-fill" d="M16.2 9.8 21.5 6.8v10.4l-5.3-3z"/>
+        <rect class="ic-fill" x="2.2" y="6" width="14" height="12" rx="3.4"/>
+        <circle class="cam-ring" cx="9.2" cy="12" r="3.2"/>
+        <circle class="ic-solid cam-iris" cx="9.2" cy="12" r="1.35"/>
+        <circle class="cam-rec" cx="13.4" cy="8.7" r="1.15"/>
+      </svg>
+      <span>Cámaras</span>
+    </button>
   </div>
+
+  <div class="acts" aria-label="Acciones rápidas">
+    <!-- 7. PDF: impresora moderna con hoja saliendo -->
+    <button type="button" class="tb-act" id="pr" title="Imprimir / PDF" style="--acc:var(--pr-color)">
+      <svg class="ic ic-pdf" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="ic-fill" d="M6.8 8.8V4.2a1.4 1.4 0 0 1 1.4-1.4h7.6a1.4 1.4 0 0 1 1.4 1.4v4.6"/>
+        <rect class="ic-fill" x="2.6" y="8.6" width="18.8" height="8.2" rx="2.6"/>
+        <circle class="ic-solid pdf-led" cx="17.8" cy="11.6" r="1"/>
+        <g class="pdf-paper">
+          <rect x="6.8" y="13.4" width="10.4" height="7.6" rx="1.4" class="ic-paper"/>
+          <path d="M9.1 16.2h5.8M9.1 18.6h4"/>
+        </g>
+      </svg>
+      <span>PDF</span>
+    </button>
+
+    <!-- 8. Excel: hoja neón con X audaz -->
+    <button type="button" class="tb-act act-xl" id="xlBtn" title="Exportar esta vista a Excel con gráficas" style="--acc:var(--xl-color)">
+      <svg class="ic ic-xl" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="ic-fill" d="M13.8 2.6H6.8a2.3 2.3 0 0 0-2.3 2.3v14.2a2.3 2.3 0 0 0 2.3 2.3h10.4a2.3 2.3 0 0 0 2.3-2.3V8.3z"/>
+        <path d="M13.8 2.6v4.4a1.3 1.3 0 0 0 1.3 1.3h4.4"/>
+        <path class="xl-x" d="M8.8 11.8l5.6 5.6M14.4 11.8l-5.6 5.6"/>
+      </svg>
+      <span>Excel</span>
+    </button>
+
+    <!-- 9. Nueva actividad: + geométrico bold -->
+    <button type="button" class="tb-act act-nw" id="nw" title="Nueva actividad" style="--acc:var(--nw-color)">
+      <svg class="ic ic-nw" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      <span>Nueva actividad</span>
+    </button>
+  </div>
+</div>
  </div>
  <span class="sp"></span>
  <div id="execDock" role="group" aria-label="Tema, Mensajes, Hora, Ajustes y Seguridad">
@@ -4191,17 +4285,154 @@ renderInv();syncBar();cloudPullInv();
   html,body{height:100%;margin:0;padding:0;background:transparent;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   #peso{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none;background:transparent}
   #peso.agarrando{cursor:grabbing}
-  /* ====== #arcBar: Iconos animados al pasar el cursor + Neón nocturno tipo Excel ====== */
+ /* ====== #arcBar: Set de 9 iconos rediseñados + Neón nocturno + Animaciones ====== */
 body.dark {
   --c1: #FF7A2F;        /* Estatus: naranja neón */
   --c2: #38BDF8;        /* Registro: azul cian neón */
   --c3: #2DD4BF;        /* Catálogo: turquesa neón */
   --c4: #C084FC;        /* Reportes: violeta neón */
   --c5: #FBBF24;        /* Inventarios: ámbar neón */
-  --cam-color: #22D3EE; /* Cámaras: cian CCTV neón (distinto al verde de Excel) */
-  --pr-color: #93C5FD;  /* PDF: azul hielo neón (muy legible de noche) */
+  --cam-color: #22D3EE; /* Cámaras: cian CCTV neón */
+  --pr-color: #93C5FD;  /* PDF: azul hielo neón */
   --xl-color: #4ADE80;  /* Excel: verde neón */
   --nw-color: #FF7A2F;  /* Nueva actividad: naranja neón */
+}
+
+/* Base limpia de los iconos nuevos (día y noche) */
+#arcBar .ic {
+  width: 20px; height: 20px;
+  overflow: visible;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  transition: color .25s, transform .3s var(--ease), scale .18s var(--ease), filter .25s;
+}
+#arcBar .ic * { transform-box: view-box; }
+#arcBar .ic .ic-fill { fill: color-mix(in srgb, var(--acc) 14%, transparent); }
+#arcBar .ic .ic-solid { fill: currentColor; stroke: none; }
+#arcBar .ic .ic-paper { fill: #fff; stroke: currentColor; }
+#arcBar .ic .ic-live { fill: #22C55E; stroke: #fff; stroke-width: 1.3; }
+#arcBar .ic .cam-rec { fill: #FF4D4F; stroke: none; opacity: .92; }
+#arcBar .ic .xl-x { stroke-width: 2.2; }
+#arcBar .ic-nw { width: 17px; height: 17px; stroke-width: 2.5; }
+
+/* Día: iconos sobrios con acento sutil */
+body:not(.dark) #arcBar .tb.on .ic,
+body:not(.dark) #arcBar .tb:hover .ic,
+body:not(.dark) #arcBar .tb-act:not(.act-nw):hover .ic { color: var(--acc); }
+body:not(.dark) #arcBar .tb-act.act-xl .ic { color: var(--xl-color); }
+
+/* Noche: NEÓN visible parejo en los 9 iconos (como Excel) */
+body.dark #arcBar .tb,
+body.dark #arcBar .tb-act:not(.act-nw) {
+  color: color-mix(in srgb, var(--acc) 24%, #E2E8F0);
+}
+body.dark #arcBar .tb .ic,
+body.dark #arcBar .tb-act:not(.act-nw) .ic {
+  color: var(--acc);
+  filter:
+    drop-shadow(0 0 3px color-mix(in srgb, var(--acc) 90%, transparent))
+    drop-shadow(0 0 9px color-mix(in srgb, var(--acc) 55%, transparent));
+}
+body.dark #arcBar .ic .ic-fill { fill: color-mix(in srgb, var(--acc) 24%, transparent); }
+body.dark #arcBar .ic .ic-paper { fill: color-mix(in srgb, var(--acc) 22%, #0F172A); }
+body.dark #arcBar .ic .ic-live { fill: #4ADE80; stroke: #0B1120; filter: drop-shadow(0 0 4px #4ADE80); }
+body.dark #arcBar .ic .cam-rec { fill: #FF5252; filter: drop-shadow(0 0 4px #FF5252); }
+
+body.dark #arcBar .tb:hover,
+body.dark #arcBar .tb.on,
+body.dark #arcBar .tb-act:not(.act-nw):hover { color: #fff; }
+body.dark #arcBar .tb:hover .ic,
+body.dark #arcBar .tb.on .ic,
+body.dark #arcBar .tb-act:not(.act-nw):hover .ic {
+  color: color-mix(in srgb, var(--acc) 82%, #fff);
+  filter:
+    drop-shadow(0 0 5px var(--acc))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--acc) 85%, transparent));
+}
+body.dark #arcBar .tb:hover span,
+body.dark #arcBar .tb.on span,
+body.dark #arcBar .tb-act:not(.act-nw):hover span {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--acc) 75%, transparent);
+}
+body.dark #arcBar .tb-act.act-nw::before {
+  background: linear-gradient(180deg, #FF8A3D, #D9480F);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 20px -2px rgba(255,122,47,.62);
+}
+body.dark #arcBar .tb-act.act-nw:hover::before {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 28px 0 rgba(255,122,47,.85);
+}
+
+/* ====== Animaciones individuales al pasar el cursor ====== */
+/* 1. Estatus: barras ecualizador + punto live pulsando */
+#arcBar .ic-est .eq-1, #arcBar .ic-est .eq-2, #arcBar .ic-est .eq-3 { transform-origin: center 17.5px; }
+#arcBar .ic-est .ic-live { transform-origin: 19.5px 4.5px; }
+#arcBar .tb[data-v="v1"]:hover .eq-1 { animation: icBar .55s ease-in-out; }
+#arcBar .tb[data-v="v1"]:hover .eq-2 { animation: icBar .55s ease-in-out .09s; }
+#arcBar .tb[data-v="v1"]:hover .eq-3 { animation: icBar .55s ease-in-out .18s; }
+#arcBar .tb[data-v="v1"]:hover .ic-live { animation: icLivePing .85s ease-out infinite; }
+@keyframes icBar { 0%,100%{transform:scaleY(1)} 35%{transform:scaleY(.35)} 70%{transform:scaleY(1.22)} }
+@keyframes icLivePing { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.42);opacity:.65} }
+
+/* 2. Registro: clip presiona y renglones se escriben */
+#arcBar .ic-reg .reg-clip { transform-origin: 12px 4px; }
+#arcBar .tb[data-v="v2"]:hover .reg-clip { animation: icClip .45s var(--ease); }
+#arcBar .tb[data-v="v2"]:hover .reg-ln { stroke-dasharray: 8; }
+#arcBar .tb[data-v="v2"]:hover .ln-1 { animation: icDraw8 .45s ease-out both; }
+#arcBar .tb[data-v="v2"]:hover .ln-2 { animation: icDraw8 .45s ease-out .1s both; }
+#arcBar .tb[data-v="v2"]:hover .ln-3 { animation: icDraw8 .45s ease-out .2s both; }
+@keyframes icClip { 0%,100%{transform:translateY(0)} 45%{transform:translateY(1.2px) scaleX(1.08)} }
+@keyframes icDraw8 { 0%{stroke-dashoffset:8;opacity:.25} 100%{stroke-dashoffset:0;opacity:1} }
+
+/* 3. Catálogo: libro se inclina y separador baja */
+#arcBar .ic-cat { transform-origin: 5px 19px; }
+#arcBar .tb[data-v="v3"]:hover .ic-cat { animation: icBook .65s cubic-bezier(.34,1.56,.64,1); }
+#arcBar .tb[data-v="v3"]:hover .cat-bm { animation: icRibbon .65s cubic-bezier(.34,1.56,.64,1); }
+@keyframes icBook { 0%,100%{transform:translateY(-2px) rotate(0)} 40%{transform:translateY(-3px) rotate(-9deg) scale(1.08)} 75%{transform:translateY(-1px) rotate(3deg)} }
+@keyframes icRibbon { 0%,100%{transform:translateY(0)} 45%{transform:translateY(2.2px)} }
+
+/* 4. Reportes: hoja se eleva y gráfica circular gira */
+#arcBar .ic-rep .rep-pie, #arcBar .ic-rep .rep-pie-slice { transform-origin: 12px 11.4px; }
+#arcBar .tb[data-v="v4"]:hover .ic-rep { animation: icLift .6s cubic-bezier(.34,1.56,.64,1); }
+#arcBar .tb[data-v="v4"]:hover .rep-pie-slice { animation: icSpin360 .65s cubic-bezier(.34,1.56,.64,1); }
+#arcBar .tb[data-v="v4"]:hover .rep-ln { stroke-dasharray: 9; animation: icDraw8 .65s ease-out both; }
+@keyframes icLift { 0%,100%{transform:translateY(-2px) rotate(0)} 38%{transform:translateY(-4px) rotate(4deg)} 72%{transform:translateY(-1px) rotate(-2deg)} }
+@keyframes icSpin360 { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+
+/* 5. Inventarios: engrane y llave giran encontrados */
+#arcBar .ic-inv .inv-gear { transform-origin: 16.8px 7.2px; transition: transform .85s cubic-bezier(.34,1.56,.64,1); }
+#arcBar .ic-inv .inv-wr { transform-origin: 10px 14px; }
+#arcBar .tb[data-v="v5"]:hover .inv-gear { transform: rotate(120deg); }
+#arcBar .tb[data-v="v5"]:hover .inv-wr { animation: icWrench .75s cubic-bezier(.34,1.56,.64,1); }
+@keyframes icWrench { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-22deg)} 55%{transform:rotate(16deg)} 80%{transform:rotate(-6deg)} }
+
+/* 6. Cámaras: paneo CCTV + lente enfoca + LED REC parpadea */
+#arcBar .ic-cam { transform-origin: 12px 12px; }
+#arcBar .ic-cam .cam-ring, #arcBar .ic-cam .cam-iris { transform-origin: 9.2px 12px; }
+#arcBar .tb[data-v="v6"]:hover .ic-cam { animation: icCamPan .95s ease-in-out; }
+#arcBar .tb[data-v="v6"]:hover .cam-iris { animation: icLens .7s ease-in-out; }
+#arcBar .tb[data-v="v6"]:hover .cam-rec { animation: icBlink .72s steps(2,end) infinite; }
+@keyframes icCamPan { 0%,100%{transform:translateY(-2px) rotate(0)} 28%{transform:translateY(-2px) rotate(-11deg)} 65%{transform:translateY(-2px) rotate(9deg)} }
+@keyframes icLens { 0%,100%{transform:scale(1)} 40%{transform:scale(1.6)} 72%{transform:scale(.8)} }
+@keyframes icBlink { 0%,100%{opacity:1} 50%{opacity:.15} }
+
+/* 7. PDF: impresora vibra y sale la hoja */
+#arcBar #pr:hover .ic-pdf { animation: icHum .48s ease-in-out; }
+#arcBar #pr:hover .pdf-paper { animation: icPrint .72s cubic-bezier(.22,1,.36,1); }
+#arcBar #pr:hover .pdf-led { animation: icBlink .45s steps(2,end) 2; }
+@keyframes icHum { 0%,100%{transform:translateY(-2px)} 25%{transform:translateY(-2px) translateX(-.8px)} 55%{transform:translateY(-2px) translateX(.8px)} }
+@keyframes icPrint { 0%{transform:translateY(-4.5px);opacity:.35} 62%{transform:translateY(2.2px);opacity:1} 100%{transform:translateY(0);opacity:1} }
+
+/* 8. Excel: pop brillante y la X se dibuja */
+#arcBar #xlBtn:hover .ic-xl { animation: icXlPop .6s cubic-bezier(.34,1.56,.64,1); }
+#arcBar #xlBtn:hover .xl-x { stroke-dasharray: 9; animation: icDraw8 .6s ease-out both; }
+@keyframes icXlPop { 0%,100%{transform:translateY(-2px) scale(1.12)} 38%{transform:translateY(-4px) scale(1.22) rotate(-6deg)} 72%{transform:translateY(-1px) scale(1.06) rotate(4deg)} }
+
+/* 9. Nueva actividad: + gira 90° con resorte */
+body #arcBar #nw.tb-act.act-nw .ic-nw { transition: transform .42s cubic-bezier(.34,1.56,.64,1); }
+body #arcBar #nw.tb-act.act-nw:hover .ic-nw { transform: rotate(90deg) scale(1.14); color: #fff; filter: drop-shadow(0 0 6px rgba(255,255,255,.75)); }
+
+@media (prefers-reduced-motion: reduce) {
+  #arcBar .ic, #arcBar .ic * { animation: none !important; transition: none !important; }
 }
 
 /* Neón visible SIEMPRE en modo noche (como Excel) */
