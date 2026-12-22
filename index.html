@@ -1769,25 +1769,34 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
  <div class="bar" id="arcBar">
   <div class="bar__ambient"></div>
   <svg class="rim" aria-hidden="true">
-   <defs><radialGradient id="lit" gradientUnits="userSpaceOnUse" cx="180" cy="31" r="95">
-    <stop offset="0%" stop-color="var(--acc,#E8590C)" stop-opacity=".95"/>
-    <stop offset="45%" stop-color="var(--acc,#E8590C)" stop-opacity=".28"/>
-    <stop offset="100%" stop-color="var(--acc,#E8590C)" stop-opacity="0"/>
+   <defs><radialGradient id="lit" gradientUnits="userSpaceOnUse" cx="180" cy="32" r="95">
+    <stop offset="0%" stop-color="var(--acc)" stop-opacity=".95"/>
+    <stop offset="45%" stop-color="var(--acc)" stop-opacity=".28"/>
+    <stop offset="100%" stop-color="var(--acc)" stop-opacity="0"/>
    </radialGradient></defs>
-   <rect class="rim__base" x=".75" y=".75" rx="19.5" ry="19.5"/>
-   <rect class="rim__lit" x=".75" y=".75" rx="19.5" ry="19.5"/>
+   <rect class="rim__base" x=".75" y=".75" rx="31.25" ry="31.25"/>
+   <rect class="rim__lit" x=".75" y=".75" rx="31.25" ry="31.25"/>
   </svg>
   <div class="ripples" id="ripples"></div>
- <canvas id="arcMotes" aria-hidden="true"></canvas>
+  <canvas id="arcMotes" aria-hidden="true"></canvas>
   <svg class="light" aria-hidden="true">
    <path id="lLumen" class="light__lumen"/><path id="lHalo" class="light__halo"/><path id="lBloom" class="light__bloom"/><path id="lCore" class="light__core"/>
   </svg>
-  <div class="tablist" role="tablist" aria-label="Navegación">
-   <button class="tb on" data-v="v1" role="tab" aria-selected="true" style="--acc:#E8590C"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-6"/></svg><span>Estatus</span></button>
-   <button class="tb" data-v="v2" role="tab" aria-selected="false" style="--acc:#38BDF8"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Registro</span></button>
-   <button class="tb" data-v="v3" role="tab" aria-selected="false" style="--acc:#5EEAD4"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M8 7h8M8 11h6"/></svg><span>Catálogo</span></button>
-   <button class="tb" data-v="v4" role="tab" aria-selected="false" style="--acc:#C4B5FD"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Reportes</span></button>
-    <button class="tb" data-v="v5" role="tab" aria-selected="false" style="--acc:#F59E0B"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Inventarios</span></button>
+  <div class="pill-inner">
+   <div class="tablist" role="tablist" aria-label="Navegación">
+    <button type="button" class="tb on" data-kind="tab" data-v="v1" role="tab" aria-selected="true" style="--acc:var(--c1)"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-6"/></svg><span>Estatus</span></button>
+    <button type="button" class="tb" data-kind="tab" data-v="v2" role="tab" aria-selected="false" style="--acc:var(--c2)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Registro</span></button>
+    <button type="button" class="tb" data-kind="tab" data-v="v3" role="tab" aria-selected="false" style="--acc:var(--c3)"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M8 7h8M8 11h6"/></svg><span>Catálogo</span></button>
+    <button type="button" class="tb" data-kind="tab" data-v="v4" role="tab" aria-selected="false" style="--acc:var(--c4)"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Reportes</span></button>
+    <button type="button" class="tb" data-kind="tab" data-v="v5" role="tab" aria-selected="false" style="--acc:var(--c5)"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Inventarios</span></button>
+    <button type="button" class="tb" data-kind="tab" data-v="v6" role="tab" aria-selected="false" style="--acc:var(--cam-color)"><svg viewBox="0 0 24 24"><path d="M16.5 9.4 22 6.5v11l-5.5-2.9"/><rect x="2" y="6" width="14.5" height="12" rx="3"/><circle cx="9.2" cy="12" r="2.6"/></svg><span>Cámaras</span></button>
+   </div>
+   <div class="sep" aria-hidden="true"></div>
+   <div class="acts" aria-label="Acciones rápidas">
+    <button type="button" class="tb-act" id="pr" title="Imprimir / PDF" style="--acc:var(--pr-color)"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span>PDF</span></button>
+    <button type="button" class="tb-act act-xl" id="xlBtn" title="Exportar esta vista a Excel con gráficas" style="--acc:var(--xl-color)"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13l6 6M15 13l-6 6"/></svg><span>Excel</span></button>
+    <button type="button" class="tb-act act-nw" id="nw" title="Nueva actividad" style="--acc:var(--nw-color)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Nueva actividad</span></button>
+   </div>
   </div>
  </div>
  <span class="sp"></span>
