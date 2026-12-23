@@ -5087,7 +5087,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  $lb.onclick=e=>{if(e.target===$lb)$lb.classList.remove('show');};
 
  const $btn=$id('lmBtn'),$panel=$id('lmPanel'),$badge=$id('lmBadge'),$stream=$id('lmStream'),
-       $input=$id('lmInput'),$send=$id('lmSend'),$comp=$id('lmComp'),
+       $input=$id('lmInput'),$inHi=$id('lmInputHi'),$send=$id('lmSend'),$comp=$id('lmComp'),
        $drop=$id('lmDrop'),$chip=$id('lmIdChip'),$target=$id('lmTarget'),$sync=$id('lmSyncBtn'),
        $mPop=$id('lmMentionPop'),$mList=$id('lmMentionList');
 
@@ -5568,7 +5568,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
     if(cand.length===name.length&&normTxt(cand)===normTxt(name)){
      const nx=text[at+1+name.length];
      if(nx===undefined||/[\s.,;:!?)\]}>"'—–<-]/.test(nx)){
-      ranges.push({start:at,end:at+1+name.length,isMe:normTxt(name)===nme||normTxt(name)==='todos'});
+      ranges.push({start:at,end:at+1+name.length,isMe:normTxt(name)===nme||normTxt(name)==='todos',isAll:normTxt(name)==='todos'});
       i=at+1+name.length; matched=true; break;
      }
     }
@@ -5797,11 +5797,34 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  $id('lmModeMsg').addEventListener('click',()=>setMode('chat'));
  $id('lmModeAviso').addEventListener('click',()=>setMode('aviso'));
 
+function syncInputHiScroll(){ if($inHi)$inHi.scrollTop=$input.scrollTop; }
+ function renderInputHi(){
+  if(!$inHi)return;
+  $inHi.replaceChildren();
+  const src=$input.value||'';
+  if(!src)return;
+  const users=getRealUsers(), names=users.map(u=>u.nombre), me=findUser(meId()).nombre;
+  const mRanges=findMentionRanges(src,names,me);
+  let pos=0;
+  mRanges.forEach(mr=>{
+   if(mr.start>pos)$inHi.appendChild(document.createTextNode(src.slice(pos,mr.start)));
+   const sp=document.createElement('span');
+   sp.className='lm-inhi-m'+(mr.isAll?' all':(mr.isMe?' me':''));
+   sp.textContent=src.slice(mr.start,mr.end);
+   $inHi.appendChild(sp);
+   pos=mr.end;
+  });
+  if(pos<src.length)$inHi.appendChild(document.createTextNode(src.slice(pos)));
+  if(src.endsWith('\n'))$inHi.appendChild(document.createTextNode('\u200b'));
+  syncInputHiScroll();
+ }
  function grow(){
   $input.style.height='auto';
   $input.style.height=Math.min($input.scrollHeight,104)+'px';
   $send.disabled=!($input.value.trim()||(pend&&pend.url&&!pend.loading&&!pend.err));
+  renderInputHi();
  }
+ $input.addEventListener('scroll',syncInputHiScroll,{passive:true});
  /* === MENCIONES @ === */
 $input.addEventListener('input',()=>{grow(); updateMentionState();});
 $input.addEventListener('click',updateMentionState);
