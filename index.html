@@ -1732,6 +1732,14 @@ body.dark .bt.xl:hover{background:linear-gradient(155deg,#10b981,#059669);color:
 @media print{#execDock{display:none!important}}
 @media print{#lumenNotif,#lumenToast,#lmxLb{display:none!important}}
 #arcBar #arc3dCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;border-radius:inherit;filter:drop-shadow(0 2px 3px rgba(0,0,0,.48))}
+@media(min-width:781px){
+  #arcBar.has-3d-icons{max-width:1180px;height:72px}
+  #arcBar.has-3d-icons #arcLens{height:58px;margin-top:-29px}
+  #arcBar.has-3d-icons .tb,#arcBar.has-3d-icons .tb-act{gap:5px;padding:7px 8px}
+  #arcBar.has-3d-icons .tb-act:not(.act-nw){min-width:92px;padding:7px 14px}
+  #arcBar.has-3d-icons .tb::before,#arcBar.has-3d-icons .tb-act:not(.act-nw)::before{inset:6px 4px;border-radius:999px}
+  #arcBar.has-3d-icons .tb-act.act-nw::before{inset:14px 4px}
+}
 #arcBar.has-3d-icons .pill-inner{z-index:3}
 #arcBar.has-3d-icons .tb svg,#arcBar.has-3d-icons #pr svg,#arcBar.has-3d-icons #xlBtn svg{opacity:0!important;transform:none!important;animation:none!important}
 @media print{#arc3dCanvas{display:none!important}}
@@ -6976,7 +6984,7 @@ btn.addEventListener('click',runExport);
       if (!sr.width || sr.right < nr.left || sr.left > nr.right) continue;
       const box = Math.round(Math.max(34, sr.height * 2.35));
       const cx = (sr.left + sr.width * 0.5) - nr.left;
-      const cy = nr.bottom - (sr.top + sr.height * 0.5);
+      const cy = nr.bottom - (sr.top + sr.height * 0.5) + 1.5;
       const vx = Math.floor((cx - box * 0.5) * dpr);
       const vy = Math.floor((cy - box * 0.5) * dpr);
       const vw = Math.max(1, Math.floor(box * dpr));
@@ -6986,7 +6994,7 @@ btn.addEventListener('click',runExport);
       gl.scissor(vx, vy, vw, vh);
       gl.clear(gl.DEPTH_BUFFER_BIT);
 
-      const dist = 2.30 - st.hover * 0.36 - (isActive ? 0.14 : 0);
+      const dist = 2.72 - st.hover * 0.24 - (isActive ? 0.10 : 0);
       const proj = mat4Persp(34, vw / vh, 0.1, 30);
       const view = mat4View(st.yaw, st.pitch, dist);
       const stim = Math.min(1, st.hover + (isActive ? 0.30 : 0));
