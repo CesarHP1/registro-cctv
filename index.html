@@ -1404,8 +1404,55 @@ body.dark .lm-mas{background:#1a2030; color:#a5b4fc; box-shadow:0 0 0 2px #12172
 .lm-pill{flex:1; min-width:0; display:flex; align-items:flex-end; gap:2px; padding:3px 6px; border-radius:21px; border:1px solid var(--lline); background:var(--lbtn-bg); transition:border-color .2s,box-shadow .2s}
 .lm-pill:focus-within{border-color:#818cf8; box-shadow:0 0 0 3px rgba(129,140,248,.16)}
 .lm-comp.aviso-mode .lm-pill:focus-within{border-color:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.16)}
-.lm-pill textarea{flex:1; min-width:0; border:0; background:transparent; resize:none; min-height:36px; max-height:104px; padding:8px 4px; font-size:13.5px; line-height:1.4; color:var(--link); outline:none}
-.lm-pill textarea::placeholder{color:var(--lfnt)}
+.lm-inwrap{position:relative; flex:1; min-width:0; display:flex; align-items:stretch}
+.lm-inhi,.lm-pill textarea{
+  margin:0; border:0; box-sizing:border-box;
+  min-height:36px; max-height:104px; padding:8px 4px;
+  font-family:var(--lm-font,"Plus Jakarta Sans",system-ui,sans-serif);
+  font-size:13.5px; font-weight:400; font-style:normal;
+  letter-spacing:0; line-height:1.4; tab-size:4;
+  white-space:pre-wrap; overflow-wrap:break-word; word-wrap:break-word; word-break:break-word;
+  scrollbar-width:none;
+}
+.lm-inhi::-webkit-scrollbar,.lm-pill textarea::-webkit-scrollbar{display:none; width:0; height:0}
+.lm-inhi{
+  position:absolute; inset:0; z-index:0; pointer-events:none;
+  overflow:hidden; color:var(--link); background:transparent;
+}
+.lm-inhi-m{
+  border-radius:4px;
+  color:#4338ca; background:rgba(99,102,241,.16);
+  box-shadow:0 0 0 1px rgba(99,102,241,.16), 0 0 0 1.8px rgba(99,102,241,.38);
+  -webkit-box-decoration-break:clone; box-decoration-break:clone;
+}
+body.dark .lm-inhi-m{
+  color:#c7d2fe; background:rgba(99,102,241,.32);
+  box-shadow:0 0 0 1px rgba(99,102,241,.32), 0 0 0 1.8px rgba(129,140,248,.52);
+}
+.lm-inhi-m.me{
+  color:#0369a1; background:rgba(14,165,233,.16);
+  box-shadow:0 0 0 1px rgba(14,165,233,.16), 0 0 0 1.8px rgba(14,165,233,.38);
+}
+body.dark .lm-inhi-m.me{
+  color:#bae6fd; background:rgba(56,189,248,.26);
+  box-shadow:0 0 0 1px rgba(56,189,248,.26), 0 0 0 1.8px rgba(56,189,248,.46);
+}
+.lm-inhi-m.all,.lm-comp.aviso-mode .lm-inhi-m{
+  color:#b45309; background:rgba(245,158,11,.18);
+  box-shadow:0 0 0 1px rgba(245,158,11,.18), 0 0 0 1.8px rgba(245,158,11,.44);
+}
+body.dark .lm-inhi-m.all,body.dark .lm-comp.aviso-mode .lm-inhi-m{
+  color:#fde68a; background:rgba(245,158,11,.28);
+  box-shadow:0 0 0 1px rgba(245,158,11,.28), 0 0 0 1.8px rgba(251,191,36,.48);
+}
+.lm-pill textarea{
+  position:relative; z-index:1; flex:1; width:100%; min-width:0;
+  background:transparent; resize:none; overflow-y:auto;
+  color:transparent; -webkit-text-fill-color:transparent;
+  caret-color:var(--link); outline:none;
+}
+.lm-pill textarea::selection{background:rgba(129,140,248,.34); color:transparent; -webkit-text-fill-color:transparent}
+.lm-pill textarea::placeholder{color:var(--lfnt); -webkit-text-fill-color:var(--lfnt)}
 .lmx-b{flex:none; width:32px; height:36px; border:0; border-radius:50%; background:none; cursor:pointer; display:grid; place-items:center; color:var(--lmut); transition:background .16s,color .16s,transform .16s}
 .lmx-b[hidden]{display:none}
 .lmx-b svg{width:18px; height:18px}
@@ -1486,7 +1533,7 @@ body.dark .lm-aviso .lm-mention{color:#fcd34d; background:rgba(245,158,11,.18); 
   .lm-target{width:100%}
   .lm-select-wrap{flex:1}
   .lm-select-wrap select{width:100%; max-width:none}
-  .lm-pill textarea{font-size:16px}
+  .lm-inhi,.lm-pill textarea{font-size:16px}
 }
 @property --lc{syntax:"<color>";inherits:true;initial-value:#22d3ee}
 
@@ -2040,7 +2087,10 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
       <button type="button" class="lmx-b" id="lmxEmo" title="Emojis" aria-label="Emojis">
        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
       </button>
-      <textarea id="lmInput" rows="1" maxlength="400" placeholder="Mensaje como CCTV…" aria-label="Escribe un mensaje"></textarea>
+      <div class="lm-inwrap">
+ <div class="lm-inhi" id="lmInputHi" aria-hidden="true"></div>
+ <textarea id="lmInput" rows="1" maxlength="400" placeholder="Mensaje como CCTV…" aria-label="Escribe un mensaje"></textarea>
+</div>
       <button type="button" class="lmx-b" id="lmxClip" title="Adjuntar imagen, Excel o documento" aria-label="Adjuntar archivo">
        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
       </button>
