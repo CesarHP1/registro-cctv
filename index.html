@@ -5752,8 +5752,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   $input.style.height=Math.min($input.scrollHeight,104)+'px';
   $send.disabled=!($input.value.trim()||(pend&&pend.url&&!pend.loading&&!pend.err));
  }
- $input.addEventListener('input',grow);
- $input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$comp.requestSubmit();}});
+ /* === MENCIONES @ === */
+$input.addEventListener('input',()=>{grow(); updateMentionState();});
+$input.addEventListener('click',updateMentionState);
+$input.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))updateMentionState();});
+$input.addEventListener('keydown',e=>{
+ if($mPop&&$mPop.classList.contains('open')){
+  if(e.key==='ArrowDown'&&mItems.length){e.preventDefault(); setMentionActive(mIdx+1); return;}
+  if(e.key==='ArrowUp'&&mItems.length){e.preventDefault(); setMentionActive(mIdx-1); return;}
+  if((e.key==='Enter'||e.key==='Tab')&&mItems.length&&!e.shiftKey){e.preventDefault(); pickMention(mItems[mIdx]); return;}
+  if(e.key==='Escape'){e.preventDefault(); e.stopPropagation(); closeMentionPop(); return;}
+ }
+ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$comp.requestSubmit();}
+});
  $comp.addEventListener('submit',e=>{
   e.preventDefault();
   const texto=$input.value.trim().slice(0,400);
@@ -5761,7 +5772,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   if(!texto&&!att)return;
   const me=meId(), dest=$target.value||'todos';
   const m={id:uid(),userId:me,tipo:mode,para:dest,texto,att,ts:Date.now(),readBy:[me],_new:true};
-  pend=null; renderPend(); closePop();
+  pend=null; renderPend(); closePop(); closeMentionPop();
   msgs.push(m); if(msgs.length>300)msgs.shift();
   saveMsgs(); appendMsg(m); updateBadge(); ding(mode==='aviso');
   $send.classList.remove('pop'); void $send.offsetWidth; $send.classList.add('pop');
