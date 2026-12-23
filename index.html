@@ -1731,6 +1731,10 @@ body.dark .bt.xl:hover{background:linear-gradient(155deg,#10b981,#059669);color:
 @media print{#xlBtn{display:none!important}}
 @media print{#execDock{display:none!important}}
 @media print{#lumenNotif,#lumenToast,#lmxLb{display:none!important}}
+#arcBar #arc3dCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;border-radius:inherit}
+#arcBar.has-3d-icons .pill-inner{z-index:3}
+#arcBar.has-3d-icons .tb svg,#arcBar.has-3d-icons #pr svg,#arcBar.has-3d-icons #xlBtn svg{opacity:0!important;transform:none!important;animation:none!important}
+@media print{#arc3dCanvas{display:none!important}}
 </style>
 <script>
 (function(){var h=location.hostname,l=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
@@ -6368,6 +6372,624 @@ function runExport(){
   }
 }
 btn.addEventListener('click',runExport);
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+  const navEl = document.getElementById('arcBar');
+  if (!navEl || document.getElementById('arc3dCanvas')) return;
+
+  const D2R = Math.PI / 180;
+  const norm2 = (x, y) => { const l = Math.hypot(x, y); return l > 1e-6 ? [x / l, y / l] : [1, 0]; };
+  const cross2 = (ax, ay, bx, by) => ax * by - ay * bx;
+  const dot2 = (ax, ay, bx, by) => ax * bx + ay * by;
+  const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-6 ? [v[0]/l, v[1]/l, v[2]/l] : [0,0,1]; };
+  const sub3 = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const add3 = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+  const mul3 = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+  const cross3 = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+
+  function addArc(pts, cx, cy, r, deg0, deg1, segs) {
+    for (let i = 0; i <= segs; i++) {
+      const a = (deg0 + (deg1 - deg0) * i / segs) * D2R;
+      const p = [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      const last = pts[pts.length - 1];
+      if (!last || Math.hypot(last[0] - p[0], last[1] - p[1]) > 1e-5) pts.push(p);
+    }
+  }
+  function roundRect(cx, cy, w, h, r, segs = 8) {
+    const hw = w * 0.5, hh = h * 0.5;
+    r = Math.min(r, Math.min(hw, hh) - 1e-4);
+    const pts = [];
+    addArc(pts, cx + hw - r, cy - hh + r, r, -90, 0, segs);
+    addArc(pts, cx + hw - r, cy + hh - r, r, 0, 90, segs);
+    addArc(pts, cx - hw + r, cy + hh - r, r, 90, 180, segs);
+    addArc(pts, cx - hw + r, cy - hh + r, r, 180, 270, segs);
+    return pts;
+  }
+  function capsule(x0, y0, x1, y1, r, segs = 9) {
+    const ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+    const pts = [];
+    addArc(pts, x1, y1, r, ang - 90, ang + 90, segs);
+    addArc(pts, x0, y0, r, ang + 90, ang + 270, segs);
+    return pts;
+  }
+  function circle(cx, cy, r, segs = 32) {
+    const pts = [];
+    for (let i = 0; i < segs; i++) {
+      const a = 2 * Math.PI * i / segs;
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+    }
+    return pts;
+  }
+  function roundPoly(corners, radii, segs = 5) {
+    const n = corners.length, pts = [];
+    for (let i = 0; i < n; i++) {
+      const prev = corners[(i - 1 + n) % n], curr = corners[i], next = corners[(i + 1) % n];
+      let r = radii ? radii[i] : 0;
+      if (r <= 1e-4) { pts.push(curr); continue; }
+      let d1x = prev[0] - curr[0], d1y = prev[1] - curr[1], l1 = Math.hypot(d1x, d1y);
+      let d2x = next[0] - curr[0], d2y = next[1] - curr[1], l2 = Math.hypot(d2x, d2y);
+      d1x /= l1; d1y /= l1; d2x /= l2; d2y /= l2;
+      const dot = Math.max(-0.999, Math.min(0.999, dot2(d1x, d1y, d2x, d2y)));
+      const halfA = Math.acos(dot) * 0.5;
+      let td = r / Math.tan(halfA), md = Math.min(l1, l2) * 0.45;
+      if (td > md) { td = md; r = td * Math.tan(halfA); }
+      const p1 = [curr[0] + d1x * td, curr[1] + d1y * td];
+      const p2 = [curr[0] + d2x * td, curr[1] + d2y * td];
+      const cr = cross2(d1x, d1y, d2x, d2y);
+      const [bx, by] = norm2(d1x + d2x, d1y + d2y);
+      const cd = r / Math.sin(halfA);
+      const c = [curr[0] + bx * cd, curr[1] + by * cd];
+      let a1 = Math.atan2(p1[1] - c[1], p1[0] - c[0]) * 180 / Math.PI;
+      let a2 = Math.atan2(p2[1] - c[1], p2[0] - c[0]) * 180 / Math.PI;
+      if (cr < 0) { while (a2 < a1) a2 += 360; } else { while (a2 > a1) a2 -= 360; }
+      addArc(pts, c[0], c[1], r, a1, a2, segs);
+    }
+    if (pts.length > 1 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1e-4) pts.pop();
+    return pts;
+  }
+  function createPart(id, rgb, opts = {}) {
+    return { id, color: [rgb[0]/255, rgb[1]/255, rgb[2]/255], emissive: opts.emissive ?? 0.04, metal: opts.metal ?? 0.28, rough: opts.rough ?? 0.22, pivot: opts.pivot ?? [0,0,0], pos: [], norm: [], idx: [] };
+  }
+  function addTri(p, a, b, c, na, nb, nc) {
+    const i = p.pos.length / 3;
+    p.pos.push(...a, ...b, ...c);
+    p.norm.push(...norm3(na), ...norm3(nb), ...norm3(nc));
+    p.idx.push(i, i + 1, i + 2);
+  }
+  function addFlatTri(p, a, b, c) { const n = norm3(cross3(sub3(b, a), sub3(c, a))); addTri(p, a, b, c, n, n, n); }
+  function addFlatQuad(p, a, b, c, d) { addFlatTri(p, a, b, c); addFlatTri(p, a, c, d); }
+  function addSmoothQuad(p, a, b, c, d, na, nb, nc, nd) {
+    const i = p.pos.length / 3;
+    p.pos.push(...a, ...b, ...c, ...d);
+    p.norm.push(...norm3(na), ...norm3(nb), ...norm3(nc), ...norm3(nd));
+    p.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  }
+  function ensureCCW(poly) {
+    let a = 0;
+    for (let i = 0; i < poly.length; i++) { const p0 = poly[i], p1 = poly[(i+1)%poly.length]; a += p0[0]*p1[1] - p1[0]*p0[1]; }
+    return a < 0 ? [...poly].reverse() : [...poly];
+  }
+  function insetCCW(poly, inset) {
+    const n = poly.length, res = [];
+    for (let i = 0; i < n; i++) {
+      const p0 = poly[(i-1+n)%n], p1 = poly[i], p2 = poly[(i+1)%n];
+      const [e1x, e1y] = norm2(p1[0]-p0[0], p1[1]-p0[1]);
+      const [e2x, e2y] = norm2(p2[0]-p1[0], p2[1]-p1[1]);
+      const n1x = -e1y, n1y = e1x, n2x = -e2y, n2y = e2x;
+      const bx = n1x+n2x, by = n1y+n2y, bl = Math.hypot(bx, by);
+      if (bl < 1e-5) res.push([p1[0]+n1x*inset, p1[1]+n1y*inset]);
+      else {
+        const ux = bx/bl, uy = by/bl;
+        const d = Math.min(inset*2.2, inset/Math.max(0.35, dot2(ux, uy, n1x, n1y)));
+        res.push([p1[0]+ux*d, p1[1]+uy*d]);
+      }
+    }
+    return res;
+  }
+  function earClip(poly) {
+    const n = poly.length, tris = [], verts = Array.from({ length: n }, (_, i) => i);
+    const inTri = (p, a, b, c) => cross2(b[0]-a[0],b[1]-a[1],p[0]-a[0],p[1]-a[1])>=-1e-6 && cross2(c[0]-b[0],c[1]-b[1],p[0]-b[0],p[1]-b[1])>=-1e-6 && cross2(a[0]-c[0],a[1]-c[1],p[0]-c[0],p[1]-c[1])>=-1e-6;
+    let guard = 0;
+    while (verts.length > 3 && guard++ < n * n * 2) {
+      let ok = false;
+      for (let i = 0; i < verts.length; i++) {
+        const i0 = verts[(i-1+verts.length)%verts.length], i1 = verts[i], i2 = verts[(i+1)%verts.length];
+        const a = poly[i0], b = poly[i1], c = poly[i2];
+        if (cross2(b[0]-a[0],b[1]-a[1],c[0]-a[0],c[1]-a[1]) <= 1e-7) continue;
+        let empty = true;
+        for (let j = 0; j < verts.length; j++) { const ij = verts[j]; if (ij!==i0 && ij!==i1 && ij!==i2 && inTri(poly[ij], a, b, c)) { empty = false; break; } }
+        if (empty) { tris.push([i0,i1,i2]); verts.splice(i,1); ok = true; break; }
+      }
+      if (!ok) break;
+    }
+    if (verts.length === 3) tris.push([...verts]);
+    return tris;
+  }
+  function extrudeSolid(part, rawPoly, z0, z1, bevel) {
+    const outer = ensureCCW(rawPoly);
+    bevel = Math.min(bevel, (z1 - z0) * 0.44);
+    const bSteps = 3, rings = [], zF = [], zB = [], cosA = [], sinA = [];
+    for (let s = 0; s <= bSteps; s++) {
+      const th = Math.PI * 0.5 * s / bSteps;
+      cosA.push(Math.cos(th)); sinA.push(Math.sin(th));
+      rings.push(s === 0 ? outer : insetCCW(outer, bevel * (1 - cosA[s])));
+      zF.push(z1 - bevel * (1 - sinA[s])); zB.push(z0 + bevel * (1 - sinA[s]));
+    }
+    const inner = rings[bSteps], tris = earClip(inner), n = outer.length;
+    for (const t of tris) {
+      addFlatTri(part, [inner[t[0]][0],inner[t[0]][1],z1], [inner[t[1]][0],inner[t[1]][1],z1], [inner[t[2]][0],inner[t[2]][1],z1]);
+      addFlatTri(part, [inner[t[0]][0],inner[t[0]][1],z0], [inner[t[2]][0],inner[t[2]][1],z0], [inner[t[1]][0],inner[t[1]][1],z0]);
+    }
+    const vNorms = outer.map((_, i) => {
+      const ep = norm2(outer[i][0]-outer[(i-1+n)%n][0], outer[i][1]-outer[(i-1+n)%n][1]);
+      const en = norm2(outer[(i+1)%n][0]-outer[i][0], outer[(i+1)%n][1]-outer[i][1]);
+      return norm2(ep[1]+en[1], -ep[0]-en[0]);
+    });
+    for (let i = 0; i < n; i++) {
+      const j = (i+1)%n, o0 = outer[i], o1 = outer[j];
+      const edge = norm2(o1[0]-o0[0], o1[1]-o0[1]), fn2 = [edge[1], -edge[0]];
+      const sharp = dot2(vNorms[i][0],vNorms[i][1],fn2[0],fn2[1])<0.85 || dot2(vNorms[j][0],vNorms[j][1],fn2[0],fn2[1])<0.85;
+      const xy0 = sharp ? fn2 : vNorms[i], xy1 = sharp ? fn2 : vNorms[j];
+      const wn0 = [xy0[0],xy0[1],0], wn1 = [xy1[0],xy1[1],0];
+      addSmoothQuad(part, [o0[0],o0[1],zB[0]], [o1[0],o1[1],zB[0]], [o1[0],o1[1],zF[0]], [o0[0],o0[1],zF[0]], wn0, wn1, wn1, wn0);
+      for (let s = 0; s < bSteps; s++) {
+        const a0 = rings[s][i], a1 = rings[s][j], b0 = rings[s+1][i], b1 = rings[s+1][j];
+        addSmoothQuad(part, [a0[0],a0[1],zF[s]], [a1[0],a1[1],zF[s]], [b1[0],b1[1],zF[s+1]], [b0[0],b0[1],zF[s+1]], [xy0[0]*cosA[s],xy0[1]*cosA[s],sinA[s]], [xy1[0]*cosA[s],xy1[1]*cosA[s],sinA[s]], [xy1[0]*cosA[s+1],xy1[1]*cosA[s+1],sinA[s+1]], [xy0[0]*cosA[s+1],xy0[1]*cosA[s+1],sinA[s+1]]);
+        addSmoothQuad(part, [b0[0],b0[1],zB[s+1]], [b1[0],b1[1],zB[s+1]], [a1[0],a1[1],zB[s]], [a0[0],a0[1],zB[s]], [xy0[0]*cosA[s+1],xy0[1]*cosA[s+1],-sinA[s+1]], [xy1[0]*cosA[s+1],xy1[1]*cosA[s+1],-sinA[s+1]], [xy1[0]*cosA[s],xy1[1]*cosA[s],-sinA[s]], [xy0[0]*cosA[s],xy0[1]*cosA[s],-sinA[s]]);
+      }
+    }
+  }
+  function capArc(part, pos, outDir, r, z0, z1, bevel, segs = 10) {
+    const sa = Math.atan2(outDir[1], outDir[0]) - Math.PI * 0.5, bSteps = 3;
+    const cF = [pos[0], pos[1], z1], cB = [pos[0], pos[1], z0];
+    for (let i = 0; i < segs; i++) {
+      const a0 = sa + Math.PI * i / segs, a1 = sa + Math.PI * (i + 1) / segs;
+      const d0 = [Math.cos(a0), Math.sin(a0)], d1 = [Math.cos(a1), Math.sin(a1)], rIn = r - bevel;
+      addFlatTri(part, cF, [pos[0]+d0[0]*rIn,pos[1]+d0[1]*rIn,z1], [pos[0]+d1[0]*rIn,pos[1]+d1[1]*rIn,z1]);
+      addFlatTri(part, cB, [pos[0]+d1[0]*rIn,pos[1]+d1[1]*rIn,z0], [pos[0]+d0[0]*rIn,pos[1]+d0[1]*rIn,z0]);
+      addSmoothQuad(part, [pos[0]+d0[0]*r,pos[1]+d0[1]*r,z0+bevel], [pos[0]+d1[0]*r,pos[1]+d1[1]*r,z0+bevel], [pos[0]+d1[0]*r,pos[1]+d1[1]*r,z1-bevel], [pos[0]+d0[0]*r,pos[1]+d0[1]*r,z1-bevel], [d0[0],d0[1],0], [d1[0],d1[1],0], [d1[0],d1[1],0], [d0[0],d0[1],0]);
+      for (let s = 0; s < bSteps; s++) {
+        const th0 = Math.PI*0.5*s/bSteps, th1 = Math.PI*0.5*(s+1)/bSteps;
+        const c0 = Math.cos(th0), s0 = Math.sin(th0), c1 = Math.cos(th1), s1 = Math.sin(th1);
+        const ra = r-bevel*(1-c0), rb = r-bevel*(1-c1), zfa = z1-bevel*(1-s0), zfb = z1-bevel*(1-s1), zba = z0+bevel*(1-s0), zbb = z0+bevel*(1-s1);
+        addSmoothQuad(part, [pos[0]+d0[0]*ra,pos[1]+d0[1]*ra,zfa], [pos[0]+d1[0]*ra,pos[1]+d1[1]*ra,zfa], [pos[0]+d1[0]*rb,pos[1]+d1[1]*rb,zfb], [pos[0]+d0[0]*rb,pos[1]+d0[1]*rb,zfb], [d0[0]*c0,d0[1]*c0,s0], [d1[0]*c0,d1[1]*c0,s0], [d1[0]*c1,d1[1]*c1,s1], [d0[0]*c1,d0[1]*c1,s1]);
+        addSmoothQuad(part, [pos[0]+d0[0]*rb,pos[1]+d0[1]*rb,zbb], [pos[0]+d1[0]*rb,pos[1]+d1[1]*rb,zbb], [pos[0]+d1[0]*ra,pos[1]+d1[1]*ra,zba], [pos[0]+d0[0]*ra,pos[1]+d0[1]*ra,zba], [d0[0]*c1,d0[1]*c1,-s1], [d1[0]*c1,d1[1]*c1,-s1], [d1[0]*c0,d1[1]*c0,-s0], [d0[0]*c0,d0[1]*c0,-s0]);
+      }
+    }
+  }
+  function sweptRibbon(part, path, closed, hw, z0, z1, bevel, roundCaps = true) {
+    const n = path.length; if (n < 2) return;
+    const zm = (z0+z1)*0.5, hz = (z1-z0)*0.5;
+    bevel = Math.min(bevel, Math.min(hw*0.48, hz*0.48));
+    const prof = [], cu = hw-bevel, cv = hz-bevel;
+    for (const [cx, cy, a0] of [[cu,cv,0],[-cu,cv,90],[-cu,-cv,180],[cu,-cv,270]])
+      for (let i = 0; i <= 2; i++) { const a = (a0+i*45)*D2R; prof.push([cx+bevel*Math.cos(a), cy+bevel*Math.sin(a)]); }
+    const dirs = [], nrs = [], ms = [];
+    for (let i = 0; i < n; i++) {
+      let tp, tn;
+      if (closed) { tp = norm2(path[i][0]-path[(i-1+n)%n][0], path[i][1]-path[(i-1+n)%n][1]); tn = norm2(path[(i+1)%n][0]-path[i][0], path[(i+1)%n][1]-path[i][1]); }
+      else { tp = i>0 ? norm2(path[i][0]-path[i-1][0], path[i][1]-path[i-1][1]) : norm2(path[1][0]-path[0][0], path[1][1]-path[0][1]); tn = i<n-1 ? norm2(path[i+1][0]-path[i][0], path[i+1][1]-path[i][1]) : norm2(path[n-1][0]-path[n-2][0], path[n-1][1]-path[n-2][1]); }
+      let tx = tp[0]+tn[0], ty = tp[1]+tn[1];
+      if (Math.hypot(tx, ty) < 1e-5) { tx = tn[0]; ty = tn[1]; }
+      const t = norm2(tx, ty); dirs.push(t);
+      const nr = [t[1], -t[0]]; nrs.push(nr);
+      ms.push(Math.min(1.8, 1/Math.max(0.45, dot2(nr[0], nr[1], tn[1], -tn[0]))));
+    }
+    const segs = closed ? n : n-1, m = prof.length;
+    for (let s = 0; s < segs; s++) {
+      const i0 = s, i1 = (s+1)%n, p0 = path[i0], p1 = path[i1];
+      const nr0 = [nrs[i0][0]*ms[i0], nrs[i0][1]*ms[i0]], nr1 = [nrs[i1][0]*ms[i1], nrs[i1][1]*ms[i1]];
+      const smooth = dot2(dirs[i0][0],dirs[i0][1],dirs[i1][0],dirs[i1][1]) > 0.85;
+      for (let k = 0; k < m; k++) {
+        const kn = (k+1)%m, uv0 = prof[k], uv1 = prof[kn];
+        const a = [p0[0]+uv0[0]*nr0[0], p0[1]+uv0[0]*nr0[1], zm+uv0[1]];
+        const b = [p1[0]+uv0[0]*nr1[0], p1[1]+uv0[0]*nr1[1], zm+uv0[1]];
+        const c = [p1[0]+uv1[0]*nr1[0], p1[1]+uv1[0]*nr1[1], zm+uv1[1]];
+        const d = [p0[0]+uv1[0]*nr0[0], p0[1]+uv1[0]*nr0[1], zm+uv1[1]];
+        if (smooth) {
+          const outU = uv1[1]-uv0[1], outV = -(uv1[0]-uv0[0]);
+          addSmoothQuad(part, a, b, c, d, [outU*nrs[i0][0],outU*nrs[i0][1],outV], [outU*nrs[i1][0],outU*nrs[i1][1],outV], [outU*nrs[i1][0],outU*nrs[i1][1],outV], [outU*nrs[i0][0],outU*nrs[i0][1],outV]);
+        } else addFlatQuad(part, a, b, c, d);
+      }
+    }
+    if (!closed && roundCaps) { capArc(part, path[0], [-dirs[0][0],-dirs[0][1]], hw, z0, z1, bevel); capArc(part, path[n-1], dirs[n-1], hw, z0, z1, bevel); }
+  }
+  function beveledRing(part, cx, cy, rIn, rOut, z0, z1, bevel, segs = 36) {
+    sweptRibbon(part, circle(cx, cy, (rIn+rOut)*0.5, segs), true, (rOut-rIn)*0.5, z0, z1, bevel, false);
+  }
+  function addSphere(part, cx, cy, cz, r, st = 12, sl = 20) {
+    const sdir = (phi, th) => [Math.cos(phi)*Math.cos(th), Math.cos(phi)*Math.sin(th), Math.sin(phi)];
+    for (let i = 0; i < st; i++) {
+      const p0 = Math.PI*(-0.5+i/st), p1 = Math.PI*(-0.5+(i+1)/st);
+      for (let j = 0; j < sl; j++) {
+        const t0 = 2*Math.PI*j/sl, t1 = 2*Math.PI*(j+1)/sl;
+        const n00 = sdir(p0,t0), n10 = sdir(p0,t1), n11 = sdir(p1,t1), n01 = sdir(p1,t0);
+        const a = add3([cx,cy,cz],mul3(n00,r)), b = add3([cx,cy,cz],mul3(n10,r)), c = add3([cx,cy,cz],mul3(n11,r)), d = add3([cx,cy,cz],mul3(n01,r));
+        if (i > 0) addTri(part, a, b, c, n00, n10, n11);
+        if (i < st - 1) addTri(part, a, c, d, n00, n11, n01);
+      }
+    }
+  }
+  function addGear(part, cx, cy, rHole, rRoot, rTip, teeth, z0, z1, bevel) {
+    sweptRibbon(part, circle(cx, cy, (rHole+rRoot)*0.5, teeth*5), true, (rRoot-rHole)*0.5+0.004, z0, z1, bevel, false);
+    const rBase = rRoot - 0.014, sec = 2*Math.PI/teeth;
+    for (let t = 0; t < teeth; t++) {
+      const am = t * sec;
+      extrudeSolid(part, [[cx+rBase*Math.cos(am-sec*0.23),cy+rBase*Math.sin(am-sec*0.23)],[cx+rTip*Math.cos(am-sec*0.13),cy+rTip*Math.sin(am-sec*0.13)],[cx+rTip*Math.cos(am+sec*0.13),cy+rTip*Math.sin(am+sec*0.13)],[cx+rBase*Math.cos(am+sec*0.23),cy+rBase*Math.sin(am+sec*0.23)]], z0+0.002, z1-0.002, bevel*0.85);
+    }
+  }
+
+  const ICON_SPECS = [
+    { sel: '.tb[data-v="v1"]',
+      build() {
+        const frame = createPart('frame', [255,122,47], { emissive:0.18, metal:0.35, rough:0.18 });
+        const fp = [[0.38,0.17]];
+        addArc(fp,0.26,-0.26,0.12,0,-90,8); addArc(fp,-0.26,-0.26,0.12,-90,-180,8); addArc(fp,-0.26,0.26,0.12,-180,-270,8);
+        fp.push([0.17,0.38]); fp.reverse();
+        sweptRibbon(frame, fp, false, 0.044, -0.078, 0.078, 0.020, true);
+        const b0 = createPart('bar0', [255,174,102], { emissive:0.30, metal:0.25, rough:0.16, pivot:[-0.16,-0.17,0] });
+        extrudeSolid(b0, capsule(-0.16,-0.17,-0.16,0.00,0.052,9), -0.058, 0.110, 0.020);
+        const b1 = createPart('bar1', [255,192,128], { emissive:0.36, metal:0.25, rough:0.15, pivot:[0,-0.17,0] });
+        extrudeSolid(b1, capsule(0,-0.17,0,0.17,0.056,9), -0.058, 0.132, 0.022);
+        const b2 = createPart('bar2', [255,174,102], { emissive:0.30, metal:0.25, rough:0.16, pivot:[0.16,-0.17,0] });
+        extrudeSolid(b2, capsule(0.16,-0.17,0.16,0.06,0.052,9), -0.058, 0.110, 0.020);
+        const badge = createPart('badge', [255,186,118], { emissive:0.34, metal:0.30, rough:0.14, pivot:[0.33,0.33,0.03] });
+        beveledRing(badge, 0.33, 0.33, 0.042, 0.096, -0.062, 0.116, 0.016, 28);
+        addSphere(badge, 0.33, 0.33, 0.032, 0.050, 12, 18);
+        return [frame, b0, b1, b2, badge];
+      },
+      animatePart(p, t, h) {
+        if (p.id==='bar0') return { sy: 1 + h*(0.18 + 0.18*Math.sin(t*7.2)) };
+        if (p.id==='bar1') return { sy: 1 + h*(0.14 + 0.16*Math.sin(t*7.2 + 1.2)) };
+        if (p.id==='bar2') return { sy: 1 + h*(0.18 + 0.18*Math.sin(t*7.2 + 2.4)) };
+        if (p.id==='badge') { const s = 1 + h*0.16*(0.5+0.5*Math.sin(t*6.5)); return { sx:s, sy:s, sz:s, dz:h*0.04, rz:h*t*2.2 }; }
+        return null;
+      }
+    },
+    { sel: '.tb[data-v="v2"]',
+      build() {
+        const board = createPart('board', [118,210,252], { emissive:0.12, metal:0.36, rough:0.20 });
+        sweptRibbon(board, roundRect(0,-0.04,0.64,0.78,0.09,8), true, 0.042, -0.075, 0.075, 0.018, false);
+        const clip = createPart('clip', [204,240,255], { emissive:0.14, metal:0.45, rough:0.16, pivot:[0,0.36,0.02] });
+        sweptRibbon(clip, roundRect(0,0.36,0.32,0.15,0.055,6), true, 0.038, -0.095, 0.130, 0.016, false);
+        const l0 = createPart('line0', [214,244,255], { emissive:0.14, metal:0.35, rough:0.18 });
+        extrudeSolid(l0, capsule(-0.15,0.11,0.15,0.11,0.038,8), -0.05, 0.110, 0.015);
+        const l1 = createPart('line1', [214,244,255], { emissive:0.14, metal:0.35, rough:0.18 });
+        extrudeSolid(l1, capsule(-0.15,-0.06,0.15,-0.06,0.038,8), -0.05, 0.110, 0.015);
+        const l2 = createPart('line2', [214,244,255], { emissive:0.14, metal:0.35, rough:0.18 });
+        extrudeSolid(l2, capsule(-0.15,-0.23,0.04,-0.23,0.038,8), -0.05, 0.110, 0.015);
+        return [board, clip, l0, l1, l2];
+      },
+      animatePart(p, t, h) {
+        if (p.id==='clip') return { dy: h*0.045*(0.6+0.4*Math.sin(t*6.0)), dz: h*0.04 };
+        if (p.id==='line0') return { dz: h*0.055*(0.5+0.5*Math.sin(t*6.0)) };
+        if (p.id==='line1') return { dz: h*0.055*(0.5+0.5*Math.sin(t*6.0-0.8)) };
+        if (p.id==='line2') return { dz: h*0.055*(0.5+0.5*Math.sin(t*6.0-1.6)) };
+        return null;
+      }
+    },
+    { sel: '.tb[data-v="v3"]',
+      build() {
+        const cover = createPart('cover', [96,226,210], { emissive:0.10, metal:0.32, rough:0.22 });
+        sweptRibbon(cover, roundPoly([[-0.31,-0.40],[0.31,-0.40],[0.31,0.40],[-0.31,0.40]],[0.11,0.03,0.03,0.11],7), true, 0.042, -0.105, 0.105, 0.018, false);
+        extrudeSolid(cover, capsule(-0.24,-0.21,0.24,-0.21,0.036,6), -0.095, 0.095, 0.014);
+        extrudeSolid(cover, capsule(-0.14,-0.02,0.10,-0.02,0.034,6), -0.05, 0.128, 0.014);
+        const pages = createPart('pages', [236,252,249], { emissive:0.06, metal:0.12, rough:0.36 });
+        extrudeSolid(pages, roundPoly([[-0.24,-0.35],[0.25,-0.35],[0.25,-0.255],[-0.24,-0.255]],[0.04,0.01,0.01,0.035],4), -0.070, 0.070, 0.010);
+        const ribbon = createPart('ribbon', [160,248,232], { emissive:0.16, metal:0.36, rough:0.18, pivot:[0.14,0.44,0.06] });
+        extrudeSolid(ribbon, [[0.06,0.44],[0.06,0.11],[0.14,0.19],[0.22,0.11],[0.22,0.44]], -0.03, 0.150, 0.014);
+        return [cover, pages, ribbon];
+      },
+      animatePart(p, t, h) {
+        if (p.id==='ribbon') return { rz: h*0.13*Math.sin(t*5.2), dz: h*0.035 };
+        return null;
+      }
+    },
+    { sel: '.tb[data-v="v4"]',
+      build() {
+        const page = createPart('page', [208,180,252], { emissive:0.10, metal:0.32, rough:0.22 });
+        sweptRibbon(page, roundPoly([[-0.31,-0.41],[0.31,-0.41],[0.31,0.17],[0.08,0.41],[-0.31,0.41]],[0.06,0.06,0.02,0.02,0.06],5), true, 0.042, -0.078, 0.078, 0.018, false);
+        extrudeSolid(page, roundPoly([[0.08,0.38],[0.08,0.17],[0.28,0.17]],[0.015,0.03,0.015],4), -0.04, 0.112, 0.012);
+        const ring = createPart('ring', [240,232,255], { emissive:0.14, metal:0.42, rough:0.16, pivot:[-0.02,0.12,0.04] });
+        beveledRing(ring, -0.02, 0.12, 0.065, 0.136, -0.045, 0.125, 0.016, 32);
+        const dot = createPart('dot', [200,152,255], { emissive:0.28, metal:0.35, rough:0.15, pivot:[-0.02,0.12,0.04] });
+        addSphere(dot, -0.02, 0.12, 0.042, 0.044, 12, 18);
+        const bars = createPart('bars', [240,232,255], { emissive:0.12, metal:0.36, rough:0.18 });
+        extrudeSolid(bars, capsule(-0.15,-0.14,0.14,-0.14,0.038,8), -0.045, 0.112, 0.014);
+        extrudeSolid(bars, capsule(-0.15,-0.27,0.05,-0.27,0.036,8), -0.045, 0.112, 0.014);
+        return [page, ring, dot, bars];
+      },
+      animatePart(p, t, h) {
+        if (p.id==='ring') return { dz: h*0.04, ry: h*0.35*Math.sin(t*3.8) };
+        if (p.id==='dot') { const s = 1 + h*0.25*(0.5+0.5*Math.sin(t*6.4)); return { sx:s, sy:s, sz:s, dz: h*0.06 }; }
+        if (p.id==='bars') return { dz: h*0.03 };
+        return null;
+      }
+    },
+    { sel: '.tb[data-v="v5"]',
+      build() {
+        const gear = createPart('gear', [245,190,68], { emissive:0.08, metal:0.70, rough:0.22, pivot:[0.16,0.16,-0.06] });
+        addGear(gear, 0.16, 0.16, 0.068, 0.172, 0.248, 8, -0.12, -0.01, 0.018);
+        beveledRing(gear, 0.16, 0.16, 0.066, 0.115, -0.132, 0.005, 0.010, 28);
+        const wrench = createPart('wrench', [252,226,154], { emissive:0.08, metal:0.65, rough:0.18, pivot:[-0.04,-0.04,0.06] });
+        const lw = [[-0.062,-0.36],[0.062,-0.36],[0.062,0.11],[0.148,0.18],[0.158,0.33],[0.088,0.41],[0.056,0.27],[0,0.23],[-0.056,0.27],[-0.088,0.41],[-0.158,0.33],[-0.148,0.18],[-0.062,0.11]];
+        const a = 42*D2R, ca = Math.cos(a), sa = Math.sin(a);
+        const rw = lw.map(p => [p[0]*ca-p[1]*sa-0.04, p[0]*sa+p[1]*ca-0.04]);
+        extrudeSolid(wrench, roundPoly(rw,[0.055,0.055,0.03,0.04,0.04,0.015,0.015,0.02,0.015,0.015,0.04,0.04,0.03],5), 0, 0.125, 0.020);
+        return [gear, wrench];
+      },
+      animatePart(p, t, h) {
+        if (p.id==='gear') return { rz: -h*t*2.2 };
+        if (p.id==='wrench') return { rz: h*0.16*Math.sin(t*5.0), dz: h*0.035 };
+        return null;
+      }
+    },
+    { sel: '.tb[data-v="v6"]',
+      build() {
+        const body = createPart('body', [88,218,236], { emissive:0.08, metal:0.38, rough:0.22 });
+        extrudeSolid(body, roundRect(-0.14,0,0.54,0.44,0.11,8), -0.14, 0.14, 0.028);
+        const hood = createPart('hood', [186,244,252], { emissive:0.12, metal:0.48, rough:0.16 });
+        extrudeSolid(hood, roundPoly([[0.14,-0.10],[0.41,-0.21],[0.41,0.21],[0.14,0.10]],[0.02,0.04,0.04,0.02],4), -0.11, 0.11, 0.020);
+        beveledRing(hood, -0.14, 0, 0.065, 0.138, 0.135, 0.190, 0.014, 30);
+        beveledRing(hood, -0.14, 0, 0.065, 0.138, -0.190, -0.135, 0.014, 30);
+        const lens = createPart('lens', [20,44,58], { emissive:0, metal:0.85, rough:0.08 });
+        extrudeSolid(lens, circle(-0.14,0,0.072,26), -0.168, 0.168, 0.008);
+        extrudeSolid(lens, roundRect(0.405,0,0.03,0.31,0.01,3), -0.075, 0.075, 0.005);
+        const led = createPart('led', [255,82,82], { emissive:0.55, metal:0.15, rough:0.18, pivot:[-0.32,0.14,0.142] });
+        addSphere(led, -0.32, 0.14, 0.142, 0.028, 10, 16);
+        return [body, hood, lens, led];
+      },
+      animatePart(p, t, h) {
+        if (p.id==='led') { const pulse = 0.5+0.5*Math.sin(t*9.0); const s = 1+h*0.25*pulse; return { sx:s, sy:s, sz:s, emBoost: h*0.45*pulse }; }
+        return { ry: h*0.24*Math.sin(t*3.2) };
+      }
+    },
+    { sel: '#pr',
+      build() {
+        const body = createPart('body', [168,204,248], { emissive:0.06, metal:0.46, rough:0.22 });
+        extrudeSolid(body, roundRect(0,0.02,0.78,0.36,0.09,8), -0.14, 0.14, 0.028);
+        const topPaper = createPart('topPaper', [244,248,255], { emissive:0.05, metal:0.08, rough:0.38 });
+        extrudeSolid(topPaper, roundPoly([[-0.21,0.19],[0.21,0.19],[0.21,0.41],[-0.21,0.41]],[0.01,0.01,0.03,0.03],4), -0.045, 0.045, 0.014);
+        const botPaper = createPart('botPaper', [244,248,255], { emissive:0.05, metal:0.08, rough:0.38 });
+        extrudeSolid(botPaper, roundPoly([[-0.21,-0.41],[0.21,-0.41],[0.21,-0.08],[-0.21,-0.08]],[0.03,0.03,0.01,0.01],4), 0.05, 0.165, 0.015);
+        const slot = createPart('slot', [48,60,78], { emissive:0, metal:0.55, rough:0.28 });
+        extrudeSolid(slot, capsule(-0.23,-0.065,0.23,-0.065,0.022,6), 0.125, 0.155, 0.005);
+        const ink = createPart('ink', [48,60,78], { emissive:0, metal:0.50, rough:0.30 });
+        extrudeSolid(ink, capsule(-0.12,-0.22,0.12,-0.22,0.022,6), 0.155, 0.180, 0.006);
+        extrudeSolid(ink, capsule(-0.12,-0.31,0.06,-0.31,0.022,6), 0.155, 0.180, 0.006);
+        const led = createPart('led', [96,224,255], { emissive:0.48, metal:0.15, rough:0.18, pivot:[0.25,0.09,0.145] });
+        addSphere(led, 0.25, 0.09, 0.145, 0.030, 10, 16);
+        return [body, topPaper, botPaper, slot, ink, led];
+      },
+      animatePart(p, t, h) {
+        const slide = -0.05*(0.5-0.5*Math.cos(t*4.5))*h;
+        if (p.id==='botPaper' || p.id==='ink') return { dy: slide, dz: h*0.02 };
+        if (p.id==='topPaper') return { dy: slide*0.55 };
+        if (p.id==='led') return { emBoost: h*0.45*(0.5+0.5*Math.sin(t*8.0)) };
+        return null;
+      }
+    },
+    { sel: '#xlBtn',
+      build() {
+        const page = createPart('page', [74,222,128], { emissive:0.14, metal:0.28, rough:0.20 });
+        sweptRibbon(page, roundPoly([[-0.31,-0.41],[0.31,-0.41],[0.31,0.17],[0.08,0.41],[-0.31,0.41]],[0.06,0.06,0.02,0.02,0.06],5), true, 0.044, -0.078, 0.078, 0.018, false);
+        extrudeSolid(page, roundPoly([[0.08,0.38],[0.08,0.17],[0.28,0.17]],[0.015,0.03,0.015],4), -0.04, 0.112, 0.012);
+        const xMark = createPart('xMark', [148,255,186], { emissive:0.28, metal:0.34, rough:0.16, pivot:[0,-0.04,0.04] });
+        const arm = 0.16, d = 0.056*1.4142135;
+        const xp = [[0,-d-0.04],[arm-d,-arm-0.04],[arm,-arm+d-0.04],[d,-0.04],[arm,arm-d-0.04],[arm-d,arm-0.04],[0,d-0.04],[-arm+d,arm-0.04],[-arm,arm-d-0.04],[-d,-0.04],[-arm,-arm+d-0.04],[-arm+d,-arm-0.04]];
+        extrudeSolid(xMark, roundPoly(xp,[0.01,0.02,0.02,0.01,0.02,0.02,0.01,0.02,0.02,0.01,0.02,0.02],4), -0.045, 0.132, 0.018);
+        return [page, xMark];
+      },
+      animatePart(p, t, h) {
+        if (p.id==='xMark') { const s = 1+h*0.12; return { dz: h*0.055, ry: h*0.28*Math.sin(t*4.4), sx:s, sy:s, sz:s }; }
+        return null;
+      }
+    }
+  ];
+
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      const b0=b[c*4], b1=b[c*4+1], b2=b[c*4+2], b3=b[c*4+3];
+      for (let r = 0; r < 4; r++) out[c*4+r] = a[r]*b0 + a[4+r]*b1 + a[8+r]*b2 + a[12+r]*b3;
+    }
+    return out;
+  }
+  function mat4Persp(fovDeg, aspect, near, far) {
+    const f = 1/Math.tan(fovDeg*D2R*0.5), nf = 1/(near-far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  }
+  function mat4View(yawDeg, pitchDeg, dist) {
+    const y=yawDeg*D2R, p=pitchDeg*D2R, cy=Math.cos(y), sy=Math.sin(y), cp=Math.cos(p), sp=Math.sin(p);
+    return new Float32Array([cy,sp*sy,-cp*sy,0, 0,cp,sp,0, sy,-sp*cy,cp*cy,0, 0,0,-dist,1]);
+  }
+  function mat4Part(pivot, tr) {
+    if (!tr) return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+    const px=pivot[0], py=pivot[1], pz=pivot[2];
+    const sx=tr.sx??1, sy=tr.sy??1, sz=tr.sz??1, rx=tr.rx??0, ry=tr.ry??0, rz=tr.rz??0;
+    const dx=tr.dx??0, dy=tr.dy??0, dz=tr.dz??0;
+    const cx=Math.cos(rx), srx=Math.sin(rx), cy=Math.cos(ry), sry=Math.sin(ry), cz=Math.cos(rz), srz=Math.sin(rz);
+    const m00=cz*cy*sx, m01=(cz*sry*srx-srz*cx)*sy, m02=(cz*sry*cx+srz*srx)*sz;
+    const m10=srz*cy*sx, m11=(srz*sry*srx+cz*cx)*sy, m12=(srz*sry*cx-cz*srx)*sz;
+    const m20=-sry*sx, m21=cy*srx*sy, m22=cy*cx*sz;
+    return new Float32Array([m00,m10,m20,0, m01,m11,m21,0, m02,m12,m22,0, px+dx-(m00*px+m01*py+m02*pz), py+dy-(m10*px+m11*py+m12*pz), pz+dz-(m20*px+m21*py+m22*pz), 1]);
+  }
+  function mat3Norm(m) {
+    const a00=m[0],a01=m[4],a02=m[8],a10=m[1],a11=m[5],a12=m[9],a20=m[2],a21=m[6],a22=m[10];
+    const b01=a22*a11-a12*a21, b11=-a22*a10+a12*a20, b21=a21*a10-a11*a20;
+    let det = a00*b01 + a01*b11 + a02*b21;
+    if (Math.abs(det) < 1e-8) return new Float32Array([1,0,0,0,1,0,0,0,1]);
+    det = 1/det;
+    return new Float32Array([b01*det,(-a22*a01+a02*a21)*det,(a12*a01-a02*a11)*det, b11*det,(a22*a00-a02*a20)*det,(-a12*a00+a02*a10)*det, b21*det,(-a21*a00+a01*a20)*det,(a11*a00-a01*a10)*det]);
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.id = 'arc3dCanvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  navEl.appendChild(canvas);
+
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false });
+  if (!gl) { canvas.remove(); return; }
+
+  const vsSrc = `#version 300 es
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNorm;
+    uniform mat4 uProj, uMV;
+    uniform mat3 uNMat;
+    out vec3 vNorm, vPos;
+    void main() {
+      vec4 vp = uMV * vec4(aPos, 1.0);
+      vPos = vp.xyz;
+      vNorm = normalize(uNMat * aNorm);
+      gl_Position = uProj * vp;
+    }`;
+  const fsSrc = `#version 300 es
+    precision highp float;
+    in vec3 vNorm, vPos;
+    uniform vec3 uColor;
+    uniform float uEmissive, uMetal, uRough, uHoverBoost, uDark;
+    out vec4 fragColor;
+    void main() {
+      vec3 N = normalize(vNorm), V = normalize(-vPos), R = reflect(-V, N);
+      vec3 L1 = normalize(vec3(0.42, 0.76, 0.68)), L2 = normalize(vec3(-0.75, 0.22, 0.45));
+      float d1 = max(dot(N, L1), 0.0), d2 = max(dot(N, L2), 0.0);
+      float envSky = smoothstep(-0.25, 0.85, R.y);
+      vec3 envCol = mix(vec3(0.08,0.12,0.22), vec3(0.75,0.88,1.0), envSky*0.65);
+      float strip = smoothstep(0.62, 0.96, dot(R, normalize(vec3(0.25, 0.82, 0.52))));
+      float shine = mix(96.0, 18.0, uRough);
+      float spec1 = pow(max(dot(N, normalize(L1+V)), 0.0), shine) * mix(0.45, 0.95, 1.0-uRough);
+      float spec2 = pow(max(dot(N, normalize(L2+V)), 0.0), shine*0.6) * 0.28;
+      float fres = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+      vec3 baseCol = mix(uColor * 0.62, uColor, uDark);
+      vec3 baseDiff = baseCol * (0.28 + 0.78*d1 + 0.26*d2);
+      vec3 spec = mix(vec3(1.0), baseCol, uMetal) * (spec1 + spec2 + strip*0.35*(1.0-uRough)) + envCol*fres*(0.20+0.32*uMetal);
+      vec3 rim = baseCol * fres * (0.26 + 0.52*uHoverBoost);
+      vec3 em = baseCol * (uEmissive * mix(0.25, 1.0, uDark) + uHoverBoost*0.24*uDark);
+      vec3 col = baseDiff + spec + rim + em;
+      col = col / (col + vec3(0.45)) * 1.42;
+      fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`;
+
+  const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+  const vs = compile(gl.VERTEX_SHADER, vsSrc), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+  if (!vs || !fs) { canvas.remove(); return; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); return; }
+  gl.useProgram(prog);
+
+  const loc = {
+    uProj: gl.getUniformLocation(prog, 'uProj'),
+    uMV: gl.getUniformLocation(prog, 'uMV'),
+    uNMat: gl.getUniformLocation(prog, 'uNMat'),
+    uColor: gl.getUniformLocation(prog, 'uColor'),
+    uEmissive: gl.getUniformLocation(prog, 'uEmissive'),
+    uMetal: gl.getUniformLocation(prog, 'uMetal'),
+    uRough: gl.getUniformLocation(prog, 'uRough'),
+    uHoverBoost: gl.getUniformLocation(prog, 'uHoverBoost'),
+    uDark: gl.getUniformLocation(prog, 'uDark')
+  };
+
+  function upload(parts) {
+    return parts.map(p => {
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p.pos), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      const nbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p.norm), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+      const ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(p.idx), gl.STATIC_DRAW);
+      return { id: p.id, pivot: p.pivot, color: p.color, emissive: p.emissive, metal: p.metal, rough: p.rough, vao, ibo, count: p.idx.length };
+    });
+  }
+
+  const states = ICON_SPECS.map(spec => {
+    const btn = navEl.querySelector(spec.sel);
+    const svg = btn ? btn.querySelector('svg') : null;
+    if (!btn || !svg) return null;
+    const st = { spec, btn, svg, gpu: upload(spec.build()), hover: 0, targetHover: 0, mx: 0, my: 0, yaw: -8, pitch: 8 };
+    btn.addEventListener('pointerenter', () => { st.targetHover = 1; }, { passive: true });
+    btn.addEventListener('pointermove', (e) => {
+      const r = btn.getBoundingClientRect();
+      st.mx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      st.my = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    }, { passive: true });
+    btn.addEventListener('pointerleave', () => { st.targetHover = 0; st.mx = 0; st.my = 0; }, { passive: true });
+    return st;
+  }).filter(Boolean);
+
+  if (!states.length) { canvas.remove(); return; }
+  navEl.classList.add('has-3d-icons');
+
+  function frame(nowMs) {
+    const t = nowMs * 0.001;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nr = canvas.getBoundingClientRect();
+    const nw = Math.max(1, Math.floor(nr.width * dpr));
+    const nh = Math.max(1, Math.floor(nr.height * dpr));
+    if (canvas.width !== nw || canvas.height !== nh) { canvas.width = nw; canvas.height = nh; }
+
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, nw, nh);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.CULL_FACE);
+    gl.enable(gl.SCISSOR_TEST);
+
+    gl.uniform1f(loc.uDark, document.body.classList.contains('dark') ? 1.0 : 0.0);
+
+    for (const st of states) {
+      const isActive = st.btn.classList.contains('on');
+      st.hover += (st.targetHover - st.hover) * 0.16;
+      const tYaw = st.targetHover ? st.mx * 26 : (isActive ? Math.sin(t * 1.4) * 10 : -8);
+      const tPitch = st.targetHover ? st.my * 22 + 8 : (isActive ? 10 : 8);
+      st.yaw += (tYaw - st.yaw) * 0.15;
+      st.pitch += (tPitch - st.pitch) * 0.15;
+
+      const sr = st.svg.getBoundingClientRect();
+      if (!sr.width || sr.right < nr.left || sr.left > nr.right) continue;
+      const box = Math.round(Math.max(30, sr.height * 2.05));
+      const cx = (sr.left + sr.width * 0.5) - nr.left;
+      const cy = nr.bottom - (sr.top + sr.height * 0.5);
+      const vx = Math.floor((cx - box * 0.5) * dpr);
+      const vy = Math.floor((cy - box * 0.5) * dpr);
+      const vw = Math.max(1, Math.floor(box * dpr));
+      const vh = Math.max(1, Math.floor(box * dpr));
+
+      gl.viewport(vx, vy, vw, vh);
+      gl.scissor(vx, vy, vw, vh);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+
+      const dist = 2.65 - st.hover * 0.42 - (isActive ? 0.16 : 0);
+      const proj = mat4Persp(34, vw / vh, 0.1, 30);
+      const view = mat4View(st.yaw, st.pitch, dist);
+      const stim = Math.min(1, st.hover + (isActive ? 0.30 : 0));
+
+      gl.uniformMatrix4fv(loc.uProj, false, proj);
+      for (const g of st.gpu) {
+        const tr = st.spec.animatePart ? st.spec.animatePart(g, t, stim) : null;
+        const mv = mat4Mul(view, mat4Part(g.pivot, tr));
+        gl.bindVertexArray(g.vao);
+        gl.uniformMatrix4fv(loc.uMV, false, mv);
+        gl.uniformMatrix3fv(loc.uNMat, false, mat3Norm(mv));
+        gl.uniform3fv(loc.uColor, g.color);
+        gl.uniform1f(loc.uEmissive, g.emissive + (tr && tr.emBoost ? tr.emBoost : 0));
+        gl.uniform1f(loc.uMetal, g.metal);
+        gl.uniform1f(loc.uRough, g.rough);
+        gl.uniform1f(loc.uHoverBoost, stim);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ibo);
+        gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 })();
 </script>
 </body>
