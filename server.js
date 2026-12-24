@@ -6,15 +6,22 @@ const os = require("node:os");
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, "public");
-const DATA_DIR = path.join(__dirname, "data");
+const DATA_DIR = path.join(DATA_DIR_BASE = __dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 const TMP_FILE = path.join(DATA_DIR, "db.tmp.json");
 const BAK_FILE = path.join(DATA_DIR, "db.bak.json");
 const BACKUP_DIR = path.join(DATA_DIR, "backups");
 const DEST_FILE = path.join(DATA_DIR, "respaldo-destino.txt");
+const GH_STATE_FILE = path.join(DATA_DIR, "gh-state.json");
+const NO_UPDATE_FILE = path.join(DATA_DIR, "sin-auto-update.txt");
+
+/* Repo de GitHub del que se actualizan index.html y supabase-local.js solos */
+const GH_REPO = process.env.GH_REPO || "CesarHP1/registro-cctv";
+const GH_BRANCH = process.env.GH_BRANCH || "main";
+const GH_EVERY_MS = Number(process.env.GH_EVERY_MS || 10 * 60 * 1000); // cada 10 min
 
 const TABLES = new Set(["cctv_actividades", "cctv_cortes", "cctv_inventarios", "cctv_config", "cctv_accesos"]);
-const SYNC_TABLES = new Set(["cctv_actividades", "cctv_cortes", "cctv_inventarios"]);
+const SYNC_TABLES = new Set(["cctv_actividades", "cctv_cortes", "cctv_inventarios", "cctv_config"]);
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
@@ -44,7 +51,6 @@ function loadDB() {
       }
     } catch (e) {}
   }
-  // si habia un db.json danado, lo guardamos aparte antes de empezar vacio
   try { if (fs.existsSync(DB_FILE)) fs.copyFileSync(DB_FILE, path.join(DATA_DIR, "db.danado." + Date.now() + ".json")); } catch (e) {}
   const fresh = emptyDB();
   fs.writeFileSync(DB_FILE, JSON.stringify(fresh), "utf8");
@@ -67,7 +73,7 @@ function scheduleSave() {
   });
 }
 
-/* ---- respaldos: diario dentro de data/backups y, si quieres, copia fuera de esta carpeta ---- */
+/* ---- respaldos ---- */
 function today() {
   const d = new Date(), p = n => String(n).padStart(2, "0");
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
@@ -108,6 +114,67 @@ function backupNow(label) {
 setTimeout(backupDaily, 2000);
 setInterval(backupDaily, 3 * 60 * 60 * 1000);
 
+/* ---- auto-actualizacion de index.html y supabase-local.js desde GitHub (ETag: 0 bytes si no cambio) ---- */
+const GH_FILES = [
+  { name: "index.html", ok: s => s.length > 20000 && /<!DOCTYPE html>/i.test(s) && /<\/html>/i.test(s) && /SB_URL/.test(s) },
+  { name: "supabase-local.js", ok: s => s.length > 500 && /window\.supabase/.test(s) && /createClient/.test(s) }
+];
+let ghState = {};
+try { ghState = JSON.parse(fs.readFileSync(GH_STATE_FILE, "utf8")); } catch (e) {}
+let ghRunning = false, ghWarned = false;
+
+async function checkGithubUpdate() {
+  if (ghRunning || fs.existsSync(NO_UPDATE_FILE)) return;
+  ghRunning = true;
+  try {
+    let changed = false;
+    for (const f of GH_FILES) {
+      const url = `https://raw.githubusercontent.com/${GH_REPO}/${GH_BRANCH}/${f.name}`;
+      const headers = {};
+      if (ghState[f.name]) headers["If-None-Match"] = ghState[f.name];
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
+      if (res.status === 304) continue;
+      if (!res.ok) throw new Error(`${f.name}: HTTP ${res.status}`);
+      const text = await res.text();
+      if (!f.ok(text)) { console.log(`[github] ${f.name} ignorado (contenido incompleto)`); continue; }
+
+      const targets = [path.join(__dirname, f.name)];
+      const pubFile = path.join(PUBLIC_DIR, f.name);
+      if (fs.existsSync(pubFile)) targets.push(pubFile);
+
+      let sameAll = true;
+      for (const dst of targets) {
+        try { if (fs.readFileSync(dst, "utf8") === text) continue; } catch (e) {}
+        sameAll = false;
+        fs.mkdirSync(BACKUP_DIR, { recursive: true });
+        if (fs.existsSync(dst)) fs.copyFileSync(dst, path.join(BACKUP_DIR, f.name + ".prev"));
+        const tmp = dst + ".tmp";
+        fs.writeFileSync(tmp, text, "utf8");
+        fs.renameSync(tmp, dst);
+        console.log(`[github] ${f.name} actualizado desde GitHub -> recarga la pagina con F5`);
+      }
+      const etag = res.headers.get("etag");
+      if (etag) { ghState[f.name] = etag; changed = true; }
+      if (sameAll && etag) changed = true;
+    }
+    if (changed) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(GH_STATE_FILE, JSON.stringify(ghState), "utf8");
+    }
+    ghWarned = false;
+  } catch (e) {
+    if (!ghWarned) {
+      ghWarned = true;
+      console.log("[github] sin revision por ahora (" + e.message.slice(0, 80) + "). Sigo usando los archivos locales.");
+    }
+  } finally {
+    ghRunning = false;
+  }
+}
+setTimeout(checkGithubUpdate, 5000);
+setInterval(checkGithubUpdate, GH_EVERY_MS);
+
+/* ---- eventos SSE en tiempo real ---- */
 const sseClients = new Set();
 function broadcast(payload) {
   const line = "data: " + JSON.stringify(payload) + "\n\n";
@@ -121,7 +188,7 @@ setInterval(() => {
   }
 }, 25000);
 
-/* ---- sincronizacion automatica con Supabase (ver sync.js) ---- */
+/* ---- sincronizacion automatica con Supabase ---- */
 const sync = require("./sync.js")({ db, scheduleSave, broadcast, dataDir: DATA_DIR, appDir: __dirname, backupNow });
 
 function readJson(req, limit = 50 * 1024 * 1024) {
@@ -194,7 +261,7 @@ const server = http.createServer(async (req, res) => {
         db[table] = db[table].sort((a, b) => String(b.ts || b.fecha || "").localeCompare(String(a.ts || a.fecha || ""))).slice(0, 200);
       }
       scheduleSave();
-      if (SYNC_TABLES.has(table)) sync.kick();
+      if (SYNC_TABLES.has(table) || table === "cctv_accesos") sync.kick(table);
       if (events.length > 3) broadcast({ eventType: "RELOAD", table, clientId: body.clientId });
       else events.forEach(ev => broadcast(ev));
       return sendJson(res, 200, { ok: true, count: events.length });
@@ -212,7 +279,7 @@ const server = http.createServer(async (req, res) => {
         scheduleSave();
         broadcast({ eventType: "DELETE", table, old: { id: body.id }, clientId: body.clientId });
       }
-      if (SYNC_TABLES.has(table)) sync.kick();
+      if (SYNC_TABLES.has(table)) sync.kick(table);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -253,5 +320,6 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log("Datos:   " + DB_FILE);
   console.log("Respaldo diario: " + BACKUP_DIR);
   console.log("Nube:    sincronizacion automatica con Supabase (revisa cada minuto)");
+  console.log("GitHub:  auto-actualiza index.html y supabase-local.js (cada 10 min)");
   console.log("Presiona Ctrl+C para detener.\n");
 });
