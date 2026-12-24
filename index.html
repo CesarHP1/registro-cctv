@@ -715,7 +715,7 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
  #arcBar{height:auto;min-height:110px;touch-action:manipulation}
  .pill-inner{flex-direction:column;padding:4px 8px 6px;gap:0}
  .tablist{width:100%;height:54px}
- .acts{width:100%;display:grid;grid-template-columns:1fr 1fr 1.65fr;height:50px;gap:2px}
+ .acts{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;height:50px;gap:2px}
  #arcBar .tb-act{min-width:0;padding:4px 4px}
  #arcBar .tb-act.act-nw{padding:0 10px;gap:5px}
  #arcBar .tb-act.act-nw::before{inset:6px 2px}
@@ -1733,7 +1733,7 @@ body.dark .bt.xl:hover{background:linear-gradient(155deg,#10b981,#059669);color:
 @media print{#lumenNotif,#lumenToast,#lmxLb{display:none!important}}
 #arcBar #arc3dCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;border-radius:inherit;filter:drop-shadow(0 2px 3px rgba(0,0,0,.48))}
 @media(min-width:781px){
-  #arcBar.has-3d-icons{max-width:1180px;height:72px}
+  #arcBar.has-3d-icons{max-width:1260px;height:72px}
   #arcBar.has-3d-icons #arcLens{height:58px;margin-top:-29px}
   #arcBar.has-3d-icons .tb,#arcBar.has-3d-icons .tb-act{gap:5px;padding:7px 8px}
   #arcBar.has-3d-icons .tb-act:not(.act-nw){min-width:92px;padding:7px 14px}
@@ -1742,6 +1742,32 @@ body.dark .bt.xl:hover{background:linear-gradient(155deg,#10b981,#059669);color:
 }
 #arcBar.has-3d-icons .pill-inner{z-index:3}
 #arcBar.has-3d-icons .tb svg,#arcBar.has-3d-icons #pr svg,#arcBar.has-3d-icons #xlBtn svg{opacity:0!important;transform:none!important;animation:none!important}
+#ultronBtn{--acc:#ef4444;position:relative}
+#ultronBtn .ul-orb{
+  width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 38% 35%,#ff9aa2 0%,#ef4444 42%,#7f1d1d 100%);
+  box-shadow:0 0 10px rgba(239,68,68,.55),inset 0 0 4px rgba(255,255,255,.6);
+  position:relative;flex:0 0 auto;transition:transform .25s ease,box-shadow .25s ease;
+}
+#ultronBtn .ul-orb::after{
+  content:"";position:absolute;inset:-4px;border-radius:999px;border:1.5px solid rgba(239,68,68,.75);
+  opacity:0;transform:scale(.82);pointer-events:none;
+}
+#ultronBtn:hover .ul-orb{transform:scale(1.12);box-shadow:0 0 16px rgba(239,68,68,.85),inset 0 0 6px rgba(255,255,255,.75)}
+#ultronBtn.ul-listen .ul-orb{box-shadow:0 0 16px rgba(239,68,68,.95),0 0 28px rgba(220,38,38,.55)}
+#ultronBtn.ul-listen .ul-orb::after{opacity:1;animation:ulPing 1.8s ease-out infinite}
+#ultronBtn.ul-open .ul-orb{transform:scale(1.18)}
+@keyframes ulPing{0%{transform:scale(.85);opacity:.85}100%{transform:scale(1.55);opacity:0}}
+#ultronOverlay{
+  position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;
+  background:rgba(248,250,252,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .38s ease,visibility .38s ease;
+}
+body.dark #ultronOverlay{background:rgba(5,7,12,.74)}
+#ultronOverlay.on{opacity:1;visibility:visible;pointer-events:auto}
+#ultronCv{width:100%;height:100%;display:block;cursor:pointer;touch-action:none}
+@media print{#ultronBtn,#ultronOverlay{display:none!important}}
 @media print{#arc3dCanvas{display:none!important}}
 </style>
 <script>
@@ -1981,6 +2007,11 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
         <path class="xl-x" d="M8.8 11.8l5.6 5.6M14.4 11.8l-5.6 5.6"/>
       </svg>
       <span>Excel</span>
+    </button>
+
+    <button type="button" class="tb-act act-ul" id="ultronBtn" title="Ultron (clic: activar escucha / abrir)" aria-label="Activar Ultron" style="--acc:#ef4444">
+      <span class="ul-orb" aria-hidden="true"></span>
+      <span>Ultron</span>
     </button>
 
     <!-- 9. Nueva actividad: + geométrico bold -->
