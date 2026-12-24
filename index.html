@@ -7117,7 +7117,7 @@ btn.addEventListener('click',runExport);
   const TAU=Math.PI*2;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const rnd=(a,b)=>a+Math.random()*(b-a);
-  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches?.35:1;
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches?.2:1;
   const movil=/Android|iPhone|iPad/i.test(navigator.userAgent);
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
@@ -7148,7 +7148,7 @@ btn.addEventListener('click',runExport);
   mctx.setTransform(mDpr,0,0,mDpr,0,0);
   mctx.lineCap=mctx.lineJoin='round';
 
-  // Overlay + canvas grande + panel de conversación
+  // Overlay + canvas grande + panel de conversación (sin textos abajo del canvas)
   let ov=document.getElementById('ultronOverlay');
   if(!ov){
     ov=document.createElement('div');
@@ -7174,14 +7174,15 @@ btn.addEventListener('click',runExport);
   const $status=document.getElementById('ultronStatus');
   const $msgs=document.getElementById('ultronMsgs');
 
-  let W=0,H=0,R=120;
+  let W=0,H=0,cx=0,cy=0,R=140;
   function resize(){
     const d=Math.min(2.5,devicePixelRatio||1);
     W=innerWidth;H=innerHeight;
     cv.width=Math.round(W*d);cv.height=Math.round(H*d);
     ctx.setTransform(d,0,0,d,0,0);
     ctx.lineCap=ctx.lineJoin='round';
-    R=Math.max(76,Math.min(W*.22,H*.19,170));
+    cx=W/2;cy=H*.4;
+    R=Math.max(78,Math.min(W*.26,H*.22,190));
   }
   addEventListener('resize',resize);
   resize();
@@ -7216,12 +7217,28 @@ btn.addEventListener('click',runExport);
     if(liveEl){liveEl.remove();liveEl=null;}
   }
 
-  // Normalización y detección de frases
+  // Normalización y detección de frases (incluye variantes fonéticas de Chrome)
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
-  const hasName=t=>/\b(ul+tr[ao]{1,2}[nm]?|oltr[ao]n?|utr[ao]n?|altr[ao]n?)\b/.test(t);
-  const esCierre=t=>/\b(cierrate|cerrate|ya es todo|listo gracias|muchas gracias)\b/.test(t)||(/\b(gracias|cerrar|cierra|descansa|adios|hasta luego|apagate|duerme|silencio|bye|chao)\b/.test(t)&&hasName(t));
-  const esWake=t=>hasName(t)||/\b(hola|que onda|oye|ey|despierta|activa|abre|llama a)\s+(ul+tr|oltr|utr|altr)/.test(t);
+  const hasName=t=>/\b(ul+tr[ao]{1,2}[nm]?|oltr[ao]n?|utr[ao]n?|altr[ao]n?|ultra)\b|\b(el|un|al)\s+tron\b/.test(t);
+  const esWake=t=>hasName(t)||/\b(hola|que onda|oye|ey|despierta|activa|abre|llama a)\s+(ul+tr|oltr|utr|altr|el tron|un tron)/.test(t);
+
+  // Cierres claros (funcionan incluso en resultados parciales)
+  const esCierre=t=>
+    /\b(cierrate|cerrate|cierralo|cierra eso|apagate|duermete|duerme|descansa|retirate|callate|guarda silencio|en pausa|modo reposo|terminamos)\b/.test(t)
+    || /\b(luego|despues|mas tarde|al rato|ahorita)\s+(te\s+(necesito|hablo|llamo|busco|aviso)|nos vemos|hablamos)\b/.test(t)
+    || /\b(ya\s+no|no)\s+te\s+necesito\b/.test(t)
+    || /\b(ya es todo|eso es todo|seria todo|eso seria todo|por hoy es todo|por ahora es todo|nada mas|ya nada mas|no necesito nada mas|es todo gracias|ya estuvo)\b/.test(t)
+    || /\b(muchas gracias|muchisimas gracias|mil gracias|listo gracias|ya gracias|ok gracias|okey gracias|vale gracias|perfecto gracias|excelente gracias|genial gracias|todo bien gracias|gracias por ahora|gracias por todo|gracias por tu ayuda)\b/.test(t)
+    || /\b(hasta luego|hasta pronto|hasta manana|nos vemos|adios|chao|bye|see you)\b/.test(t)
+    || (/\b(gracias|cerrar|cierra|apaga|silencio|pausa|listo|ya|vete|descansa)\b/.test(t)&&hasName(t));
+
+  // Cierres cortos (solo cuando el reconocimiento ya terminó la frase)
+  const esCierreFinal=t=>esCierre(t)||/^(gracias|ok|okey|listo|ya|cerrar|cierra|silencio|pausa|nada|nada gracias|no gracias|estoy bien gracias|todo bien|perfecto gracias)(\s+(gracias|por favor|ya))?$/.test(t);
+
   const esExcel=t=>/\b(excel|exel|excell)\b/.test(t)||(/\b(descarg|baj|export|gener|sac|dam|pas|mand)\w*/.test(t)&&/\b(hoja|xlsx|archivo|tabla)\b/.test(t));
+  const esFecha=t=>/\b(que dia|que fecha|en que dia|a que estamos|dime el dia|dime la fecha|fecha de hoy|dia es hoy|dia de hoy|que dia estamos)\b/.test(t);
+  const esHora=t=>/\b(que hora|dime la hora|tienes la hora|hora es|que horas son)\b/.test(t);
+  const esClima=t=>/\b(temperatura|cuantos grados|que grados|grados hay|grados hace|clima|el tiempo|hace frio|hace calor|pronostico|llover|lluvia)\b/.test(t);
 
   function getUserName(){
     try{
@@ -7231,25 +7248,35 @@ btn.addEventListener('click',runExport);
     }catch(_){return 'usuario';}
   }
 
+  function byePhrase(t){
+    const u=getUserName();
+    if(/\b(necesito|hablo|llamo|busco|aviso|al rato|mas tarde|luego|despues)\b/.test(t)) return 'Aquí estoy cuando me necesites, '+u+'.';
+    if(/\b(adios|nos vemos|hasta luego|hasta pronto|hasta manana|chao|bye|descansa|duerme)\b/.test(t)) return 'Nos vemos, '+u+'.';
+    if(/\b(gracias)\b/.test(t)) return 'De nada, '+u+'.';
+    return 'Listo, '+u+'.';
+  }
+
+  function stimPulse(ms=3800,withBurst=true){
+    wakeUntil=Math.max(wakeUntil,performance.now()+ms);
+    if(withBurst){
+      ripple(1.15);
+      spawnArc();
+      if(calm===1) for(let i=0;i<10;i++) sparks.push({a:rnd(0,TAU),r:R*.5,v:R*rnd(.6,1.5),life:rnd(.4,.85)});
+    }
+  }
+
   // Estado general
-  let listening=false,pausedByApp=false,isOpen=false,closing=false;
+  let listening=false,pausedByApp=false,isOpen=false,closing=false,closePending=false;
+  let closeFallback=null;
   let speaking=false,speakLockUntil=0,speakSafety=null,speakTimer=null;
   let rec=null,recActive=false,retry=null,autoStarted=false,synthUnlocked=false;
   let hitWake=-1,hitClose=-1,hitFinal=-1,lastCmdNorm='',lastCmdAt=0;
   let ac=null,an=null,stream=null,td=null,fd=null,meterPending=false;
-  let noise=.012,peak=.09;
-  let raf=null,miniRaf=null,lastT=0,miniLast=0,time=0,openT=0,energy=0,stim=0,burst=0;
-  let originX=W/2,originY=H-44,originR=11;
-  let ripples=[];
-  const sparks=Array.from({length:42},()=>({
-    a:rnd(0,TAU),r:rnd(1.08,1.9),s:rnd(.12,.4)*(Math.random()<.5?-1:1),
-    sz:rnd(1,2.5),p:rnd(0,TAU),sp:rnd(.8,2.2)
-  }));
-
-  function addRipple(str=1){
-    ripples.push({r:R*.56,a:.72*str,w:2.2+str*1.4,v:R*(1.1+str*.85)});
-    if(ripples.length>8) ripples.shift();
-  }
+  let noise=.01,peak=.08;
+  let raf=null,miniRaf=null,last=performance.now(),miniLast=0;
+  let t=0,S=0,slow=0,rot=0,phase=0,auto=0,lastPeak=0,openT=0,wakeUntil=0;
+  let originX=W/2,originY=H-44,originR=12;
+  let cur=null;
 
   // Voz masculina propia (sin pisar onvoiceschanged de la app)
   let ulVoice=null;
@@ -7301,18 +7328,21 @@ btn.addEventListener('click',runExport);
     clearTimeout(speakSafety);
     clearTimeout(speakTimer);
     speaking=true;
-    setStatus('Hablando…');
+    wakeUntil=Math.max(wakeUntil,performance.now()+3500);
+    if(!closePending) setStatus('Hablando…');
     try{if(rec&&recActive)rec.stop();}catch(_){}
 
+    let called=false;
     const finish=()=>{
-      if(!speaking) return;
+      if(called) return;
+      called=true;
       speaking=false;
       clearTimeout(speakSafety);
       clearTimeout(speakTimer);
-      speakLockUntil=performance.now()+520;
-      if(isOpen&&!closing) setStatus('Escuchando…');
+      speakLockUntil=performance.now()+480;
+      if(isOpen&&!closing&&!closePending) setStatus('Escuchando…');
       clearTimeout(retry);
-      retry=setTimeout(safeStartRec,240);
+      retry=setTimeout(safeStartRec,280);
       if(onDone) onDone();
     };
 
@@ -7320,7 +7350,7 @@ btn.addEventListener('click',runExport);
       if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();
     }catch(_){}
 
-    // Pequeña pausa para evitar el bug de Chrome donde cancel()+speak() juntos se callan
+    // Pausa corta para evitar el bug de Chrome donde cancel()+speak() juntos se callan
     speakTimer=setTimeout(()=>{
       try{
         speechSynthesis.resume();
@@ -7333,16 +7363,16 @@ btn.addEventListener('click',runExport);
         if(ulVoice) u.voice=ulVoice;
         u.onend=finish;
         u.onerror=finish;
-        speakSafety=setTimeout(finish,Math.max(4500,text.length*110));
+        speakSafety=setTimeout(finish,Math.max(4000,text.length*95));
         speechSynthesis.speak(u);
       }catch(_){finish();}
     },75);
   }
 
-  // Acción de prueba: descargar Excel
+  // Acción: descargar Excel
   function runExcelCommand(prefix){
     const xlBtn=document.getElementById('xlBtn');
-    burst=1;stim=1;addRipple(1.3);
+    stimPulse(4500,true);
     if(!xlBtn){
       speak((prefix||'')+'No encontré el botón de Excel en esta pantalla.');
       return;
@@ -7351,89 +7381,199 @@ btn.addEventListener('click',runExport);
     speak((prefix||'')+'Listo, '+getUserName()+'. Ya estoy descargando el Excel.');
   }
 
+  // Acción: fecha y/o hora actual
+  function runDateTimeCommand(wantDate,wantTime,prefix){
+    const now=new Date();
+    const u=getUserName();
+    stimPulse(4200,true);
+    const fecha=now.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    const hora=now.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',hour12:true});
+    if(wantDate&&wantTime) speak((prefix||'')+'Hoy es '+fecha+' y son las '+hora+', '+u+'.');
+    else if(wantTime) speak((prefix||'')+'Son las '+hora+', '+u+'.');
+    else speak((prefix||'')+'Hoy es '+fecha+', '+u+'.');
+  }
+
+  // Acción: temperatura y clima en la ubicación actual (Open-Meteo, gratis sin API key)
+  const wmoDesc=c=>{
+    if(c===0) return 'cielo despejado';
+    if(c<=2) return 'parcialmente nublado';
+    if(c===3) return 'nublado';
+    if(c===45||c===48) return 'con niebla';
+    if(c>=51&&c<=57) return 'con llovizna';
+    if(c>=61&&c<=67) return 'con lluvia';
+    if(c>=71&&c<=77) return 'con nieve';
+    if(c>=80&&c<=82) return 'con chubascos';
+    if(c>=95) return 'con tormenta eléctrica';
+    return '';
+  };
+
+  function runWeatherCommand(prefix){
+    const u=getUserName();
+    stimPulse(7000,true);
+    if(!navigator.geolocation){
+      speak((prefix||'')+'Este navegador no permite obtener tu ubicación.');
+      return;
+    }
+    setStatus('Consultando clima…');
+    navigator.geolocation.getCurrentPosition(async pos=>{
+      try{
+        const lat=pos.coords.latitude.toFixed(4);
+        const lon=pos.coords.longitude.toFixed(4);
+        const wUrl='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,apparent_temperature,weather_code&timezone=auto';
+        const gUrl='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=es';
+        const [wRes,gRes]=await Promise.all([
+          fetch(wUrl),
+          fetch(gUrl).catch(()=>null)
+        ]);
+        if(!wRes||!wRes.ok) throw new Error('weather');
+        const w=await wRes.json();
+        const curW=w.current||{};
+        const temp=Math.round(curW.temperature_2m);
+        const feels=Math.round(curW.apparent_temperature);
+        const desc=wmoDesc(curW.weather_code);
+        let place='tu ubicación';
+        if(gRes&&gRes.ok){
+          try{
+            const g=await gRes.json();
+            place=g.city||g.locality||g.principalSubdivision||place;
+          }catch(_){}
+        }
+        let msg=(prefix||'')+'En '+place+' hay '+temp+' grados';
+        if(!Number.isNaN(feels)&&Math.abs(feels-temp)>=2) msg+=', con sensación de '+feels;
+        if(desc) msg+=', '+desc;
+        msg+='.';
+        if(isOpen&&!closing&&!closePending){
+          stimPulse(4500,true);
+          speak(msg);
+        }
+      }catch(_){
+        if(isOpen&&!closing&&!closePending) speak((prefix||'')+'No pude consultar la temperatura ahorita. Revisa tu conexión.');
+      }
+    },err=>{
+      if(!isOpen||closing||closePending) return;
+      if(err&&err.code===1) speak((prefix||'')+'No tengo permiso para ver tu ubicación, '+u+'. Actívalo en el ícono de la barra del navegador y vuelve a preguntarme.');
+      else speak((prefix||'')+'No pude obtener tu ubicación en este momento, '+u+'.');
+    },{enableHighAccuracy:false,timeout:9000,maximumAge:600000});
+  }
+
+  function routeAction(t,prefix){
+    if(esExcel(t)){runExcelCommand(prefix);return true;}
+    if(esClima(t)){runWeatherCommand(prefix);return true;}
+    const wantD=esFecha(t),wantT=esHora(t);
+    if(wantD||wantT){runDateTimeCommand(wantD,wantT,prefix);return true;}
+    return false;
+  }
+
   // Procesador de instrucciones (listo para crecer)
   function handleCommand(raw){
-    const t=norm(raw);
-    if(!t) return;
+    if(closePending||closing) return;
+    const tNorm=norm(raw);
+    if(!tNorm) return;
     const now=performance.now();
-    if(t===lastCmdNorm&&now-lastCmdAt<1800) return;
-    lastCmdNorm=t;lastCmdAt=now;
+    if(tNorm===lastCmdNorm&&now-lastCmdAt<1800) return;
+    lastCmdNorm=tNorm;lastCmdAt=now;
 
     addMsg('u',raw);
-    burst=1;stim=1;addRipple(1.1);
+    stimPulse(4500,true);
 
-    if(esCierre(t)){
-      closeCore(true);
+    if(esCierre(tNorm)){
+      closeCore(true,byePhrase(tNorm));
       return;
     }
-    if(esExcel(t)){
-      runExcelCommand('');
+    if(routeAction(tNorm,'')) return;
+    if(esCierreFinal(tNorm)){
+      closeCore(true,byePhrase(tNorm));
       return;
     }
-    if(/\b(como estas|que tal|que haces|todo bien)\b/.test(t)){
-      speak('Todo listo, '+getUserName()+'. Puedes pedirme el Excel o hablarme cuando quieras.');
+    if(/\b(como estas|que tal|que haces|todo bien)\b/.test(tNorm)){
+      speak('Todo listo, '+getUserName()+'. Puedes preguntarme el día, la temperatura o pedirme el Excel.');
       return;
     }
-    if(/\b(me escuchas|estas ahi|sigues ahi|me oyes|funciona)\b/.test(t)){
+    if(/\b(me escuchas|estas ahi|sigues ahi|me oyes|funciona)\b/.test(tNorm)){
       speak('Te escucho fuerte y claro, '+getUserName()+'.');
       return;
     }
-    if(/\b(quien eres|como te llamas)\b/.test(t)){
+    if(/\b(quien eres|como te llamas)\b/.test(tNorm)){
       speak('Soy Ultron, tu asistente por voz.');
       return;
     }
-    if(/^(hola|buenos dias|buenas tardes|buenas noches|que onda|hey|ey)\b/.test(t)){
+    if(/^(hola|buenos dias|buenas tardes|buenas noches|que onda|hey|ey)\b/.test(tNorm)){
       speak('Hola, '+getUserName()+'. ¿En qué te ayudo?');
       return;
     }
 
     // Hook para el futuro agente
     window.onUltronCommand(raw);
-    speak('Te escuché, '+getUserName()+'. Por ahora puedes pedirme descargar el Excel o decirme gracias Ultron para cerrar.');
+    speak('Te escuché, '+getUserName()+'. Puedes preguntarme qué día es hoy, la temperatura, pedirme el Excel o decirme gracias Ultron para cerrar.');
   }
 
   function updateOrigin(){
     const br=btn.getBoundingClientRect();
     originX=br.left+br.width/2;
     originY=br.top+br.height/2;
-    originR=Math.max(10,Math.min(br.width,br.height)*.28);
+    originR=Math.max(10,Math.min(br.width,br.height)*.3);
   }
 
   // Abrir / cerrar núcleo
   function openCore(greet=true,initialRaw=''){
-    if(isOpen&&!closing){
-      if(initialRaw&&esExcel(norm(initialRaw))) handleCommand(initialRaw);
+    if(isOpen&&!closing&&!closePending){
+      if(initialRaw){
+        const tn=norm(initialRaw);
+        if(esExcel(tn)||esClima(tn)||esFecha(tn)||esHora(tn)) handleCommand(initialRaw);
+      }
       return;
     }
+    clearTimeout(closeFallback);
     updateOrigin();
-    isOpen=true;closing=false;
+    isOpen=true;closing=false;closePending=false;
     ov.classList.add('on');
     btn.classList.add('ul-open','ul-away');
     hitClose=-1;hitFinal=-1;
     clearLive();
     setStatus('Escuchando…');
-    addRipple(1.1);
+    wakeUntil=0;
     startLoop();
     const u=getUserName();
-    if(initialRaw&&esExcel(norm(initialRaw))){
+    const initNorm=initialRaw?norm(initialRaw):'';
+    if(initNorm&&(esExcel(initNorm)||esClima(initNorm)||esFecha(initNorm)||esHora(initNorm))){
       addMsg('u',initialRaw);
-      runExcelCommand('Hola, '+u+'. ');
+      routeAction(initNorm,'Hola, '+u+'. ');
     }else if(greet){
-      burst=Math.max(burst,.85);
+      stimPulse(2600,true);
       speak('Hola, '+u+'. ¿En qué te ayudo?');
     }
   }
 
-  function closeCore(sayBye=false){
+  function closeCore(sayBye=false,customBye=''){
     if(!isOpen||closing) return;
     clearLive();
+    clearTimeout(closeFallback);
+    wakeUntil=0;
+
     const doClose=()=>{
+      clearTimeout(closeFallback);
+      if(!isOpen||closing) return;
+      closePending=false;
       closing=true;
       updateOrigin();
       btn.classList.remove('ul-open');
+      clearTimeout(retry);
+      retry=setTimeout(safeStartRec,320);
     };
-    if(sayBye) speak('De nada, '+getUserName()+'.',doClose);
-    else doClose();
+
+    if(!sayBye){
+      try{if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();}catch(_){}
+      speaking=false;
+      doClose();
+      return;
+    }
+    if(closePending){doClose();return;}
+    closePending=true;
+    setStatus('Cerrando…');
+    const msg=customBye||('De nada, '+getUserName()+'.');
+    // Respaldo garantizado: nunca se queda pegado si Chrome falla en u.onend
+    closeFallback=setTimeout(doClose,Math.min(2800,Math.max(1600,msg.length*75+500)));
+    speak(msg,doClose);
   }
 
   // Medidor de audio (solo escritorio)
@@ -7464,6 +7604,19 @@ btn.addEventListener('click',runExport);
     an=null;
   }
 
+  function listenLevel(dt){
+    if(!an||!ac||ac.state!=='running'||!td||!fd) return 0;
+    an.getFloatTimeDomainData(td);
+    an.getByteFrequencyData(fd);
+    let q=0;
+    for(let i=0;i<td.length;i++) q+=td[i]*td[i];
+    const rms=Math.sqrt(q/td.length);
+    noise+=(rms-noise)*Math.min(1,dt*(rms<noise?6:.08));
+    peak=Math.max(rms,peak*Math.exp(-dt*.2),noise*5,.04);
+    const gate=noise*1.8+.006;
+    return Math.pow(clamp((rms-gate)/(peak-gate),0,1),.65);
+  }
+
   function syncBtn(){
     btn.classList.toggle('ul-listen',listening&&!pausedByApp);
   }
@@ -7490,7 +7643,7 @@ btn.addEventListener('click',runExport);
       if(showFeedback) sayToast('Ultron escuchando — di «Hola Ultron»');
     };
     r.onresult=e=>{
-      if(speaking||performance.now()<speakLockUntil) return;
+      if(speaking||closePending||closing||performance.now()<speakLockUntil) return;
       for(let i=e.resultIndex;i<e.results.length;i++){
         const res=e.results[i];
         const alts=Array.from(res).map(a=>a.transcript||'');
@@ -7504,20 +7657,20 @@ btn.addEventListener('click',runExport);
           }
         }else{
           if(primary){
-            burst=Math.max(burst,.7);
-            stim=Math.max(stim,.82);
+            wakeUntil=Math.max(wakeUntil,performance.now()+4500);
             if(!res.isFinal) setLive(primary);
           }
           if(i!==hitClose&&norms.some(esCierre)){
             hitClose=i;
             addMsg('u',primary);
-            closeCore(true);
+            closeCore(true,byePhrase(norms.find(esCierre)||norm(primary)));
             return;
           }
           if(res.isFinal&&i!==hitFinal&&primary){
             hitFinal=i;
             clearLive();
             handleCommand(primary);
+            return;
           }
         }
       }
@@ -7538,7 +7691,7 @@ btn.addEventListener('click',runExport);
       recActive=false;
       if(listening&&!pausedByApp&&!speaking&&rec===r){
         clearTimeout(retry);
-        retry=setTimeout(safeStartRec,380);
+        retry=setTimeout(safeStartRec,280);
       }
     };
     safeStartRec();
@@ -7588,11 +7741,13 @@ btn.addEventListener('click',runExport);
     startListening(false);
   },{once:true,passive:true});
 
-  // Respaldo de emergencia: clic fuera del núcleo o Esc cierran sin apagar el micrófono
+  // Interacción sobre el núcleo grande (mirada, estimulación o clic afuera para cerrar)
+  cv.addEventListener('pointermove',e=>{cur=[e.clientX,e.clientY];});
+  cv.addEventListener('pointerleave',()=>{cur=null;});
   cv.addEventListener('click',e=>{
-    const targetY=Math.max(R*1.12,H*.36);
+    const targetY=Math.max(R*1.12,H*.4);
     if(Math.hypot(e.clientX-W/2,e.clientY-targetY)<=R*1.25){
-      burst=1;stim=1;addRipple(1.1);
+      stimPulse(2600,true);
     }else{
       closeCore(false);
     }
@@ -7601,161 +7756,125 @@ btn.addEventListener('click',runExport);
     if(e.key==='Escape'&&isOpen) closeCore(false);
   });
 
-  function readAudio(dt){
-    if(speaking) return .45+.28*Math.abs(Math.sin(time*9.2))+.18*Math.abs(Math.sin(time*15.7));
-    if(!an||!td) return burst*.55;
-    an.getByteFrequencyData(fd);
-    an.getFloatTimeDomainData(td);
-    let sum=0;
-    for(let i=0;i<td.length;i++) sum+=td[i]*td[i];
-    const rms=Math.sqrt(sum/td.length);
-    noise=Math.max(.004,noise*(1-dt*.6)+Math.min(rms,noise*1.8)*dt*.6);
-    peak=Math.max(noise*2.8,peak*(1-dt*.22),rms);
-    const lvl=clamp((rms-noise*1.35)/Math.max(.025,peak-noise*1.35),0,1);
-    return clamp(lvl+burst*.5,0,1);
+  /* ===== Dibujo exacto del núcleo Lumen ===== */
+  const red=(a,c='215,14,40')=>`rgba(${c},${a})`;
+  const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,TAU);};
+  const fill=(x,y,r,s)=>{circle(x,y,r);ctx.fillStyle=s;ctx.fill();};
+  const stroke=(s,w,p)=>{ctx.strokeStyle=s;ctx.lineWidth=w;p?ctx.stroke(p):ctx.stroke();};
+  const line=(pts,s,w)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));stroke(s,w);};
+  function rad(x,y,r0,r1,...st){
+    const g=ctx.createRadialGradient(x,y,r0,x,y,r1);
+    for(let i=0;i<st.length;i+=2)g.addColorStop(st[i],st[i+1]);
+    return g;
   }
 
-  // Dibujo unificado del núcleo Ultron (mini en el botón y grande al abrir)
-  function drawCore(g,x,y,rad,t,act,dark,isMini){
-    g.save();
-    g.translate(x,y);
-
-    // Aura exterior
-    const auraR=rad*(isMini?1.85:2.05+act*.45);
-    const aura=g.createRadialGradient(0,0,rad*.2,0,0,auraR);
-    aura.addColorStop(0,`rgba(255,48,68,${(dark?.55:.36)+act*.24})`);
-    aura.addColorStop(.5,`rgba(220,38,38,${(dark?.22:.16)+act*.14})`);
-    aura.addColorStop(1,'rgba(220,38,38,0)');
-    g.fillStyle=aura;
-    g.beginPath();g.arc(0,0,auraR,0,TAU);g.fill();
-
-    // Ondas expansivas (solo en grande)
-    if(!isMini){
-      for(let i=ripples.length-1;i>=0;i--){
-        const rp=ripples[i];
-        g.strokeStyle=`rgba(239,68,68,${clamp(rp.a,0,1)*(dark?.75:.55)})`;
-        g.lineWidth=rp.w;
-        g.beginPath();g.arc(0,0,rp.r,0,TAU);g.stroke();
+  const gyros=[
+    [.95,.35,.28,.62,2,'0,180,255',3.4],
+    [1.1,.49,-.52,-.48,3,'140,60,255',2.8],
+    [1.24,.27,1.04,.36,2,'255,145,0',2.6]
+  ].map(([r,tilt,rz,sp,n,col,lw])=>({r,tilt,rz,sp,n,col,lw,a:rnd(0,TAU)}));
+  const dots=Array.from({length:90},()=>({
+    a:rnd(0,TAU),r:rnd(.56,1.26),sp:rnd(.08,.34)*(Math.random()<.5?-1:1),
+    s:rnd(1.4,3.4),w:rnd(0,TAU),al:rnd(.28,.78),gx:0,gy:0,x:0,y:0
+  }));
+  const bars=new Array(64).fill(0),arcs=[],ripples=[],sparks=[];
+  const ripple=(life,soft)=>ripples.push({life,max:life,soft});
+  function spawnArc(){
+    if(arcs.length>10) return;
+    const a=rnd(0,TAU),r0=R*.44,r1=R*rnd(.76,1.18);
+    arcs.push({life:.24,p:Array.from({length:7},(_,i)=>[a+(i%6?rnd(-.16,.16):0),r0+(r1-r0)*i/6])});
+  }
+  function gyro(g,RR,front,Sv){
+    const rx=RR*g.r,ry=rx*clamp(g.tilt+Sv*.1*Math.sin(t*2.4+g.r*3),.16,.72),d=Math.sign(g.sp),k=front?1:.45;
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(g.rz+Math.sin(t*.22+g.r)*(.05+Sv*.09));
+    ctx.save();ctx.beginPath();ctx.rect(-rx*1.45,front?-.5:-ry*1.45,rx*2.9,ry*1.45+1);ctx.clip();
+    const arc=(a0,a1,c,w)=>{ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,a0,a1,a1<a0);stroke(c,w);};
+    arc(0,TAU,red(.24*k+Sv*.15,g.col),1);
+    ctx.lineCap='butt';
+    const L=TAU/g.n*.78,N=18,w=g.lw*(front?1:.65)*(1+Sv*.4);
+    for(let c=0;c<g.n;c++){
+      const head=g.a+c/g.n*TAU;
+      for(let j=0;j<N;j++){
+        const a0=head-d*L*(1-j/N),a1=head-d*L*(1-(j+1)/N),q=(j+1)/N;
+        arc(a0,a1,red(q*q*.16*k,g.col),w*q*4.5);
+        arc(a0,a1,red(q*k,g.col),w*(.25+q*.75));
+        if(front&&q>.6)arc(a0,a1,red((q-.6)*2.2,'255,255,255'),w*q*.35);
       }
     }
-
-    // Corona de barras de espectro
-    const bars=isMini?24:64;
-    for(let i=0;i<bars;i++){
-      const ang=(i/bars)*TAU+t*(.18+act*.35);
-      let bin=0;
-      if(!isMini&&fd&&!speaking) bin=fd[Math.floor((i/bars)*(fd.length*.45))]/255;
-      else bin=(Math.sin(i*(isMini?.9:.45)+t*5.6)*.5+.5)*(.28+act*.72);
-      const len=rad*(.09+bin*(isMini?.26:.19+act*.3)+act*.06);
-      const r0=rad*1.02,r1=r0+len;
-      g.strokeStyle=`rgba(${dark?'255,70,85':'215,24,42'},${clamp(.3+bin*.68,.2,1)})`;
-      g.lineWidth=Math.max(isMini?.9:1.8,rad*(isMini?.09:.018));
-      g.beginPath();
-      g.moveTo(Math.cos(ang)*r0,Math.sin(ang)*r0);
-      g.lineTo(Math.cos(ang)*r1,Math.sin(ang)*r1);
-      g.stroke();
-    }
-
-    // Anillos orbitales segmentados
-    const rings=isMini
-      ?[{r:1.22,w:1,sp:.65,segs:3,span:1.2,a:.8}]
-      :[
-        {r:1.22,w:2.2,sp:.42*calm,segs:3,span:1.35,a:.72},
-        {r:1.36,w:1.6,sp:-.3*calm,segs:4,span:.92,a:.5},
-        {r:1.5,w:1.2,sp:.18*calm,segs:6,span:.52,a:.34}
-      ];
-    rings.forEach(rg=>{
-      const rot=t*rg.sp*(1+act*1.2);
-      g.strokeStyle=`rgba(239,68,68,${clamp(rg.a+act*.25,0,1)})`;
-      g.lineWidth=rg.w;
-      for(let s=0;s<rg.segs;s++){
-        const a0=rot+(s/rg.segs)*TAU;
-        g.beginPath();g.arc(0,0,rad*rg.r,a0,a0+rg.span);g.stroke();
+    ctx.restore();
+    for(let c=0;c<g.n;c++){
+      const a=g.a+c/g.n*TAU;
+      if((Math.sin(a)>=0)!==front) continue;
+      const x=Math.cos(a)*rx,y=Math.sin(a)*ry,z=(front?5:3.2)*RR/210+1.2+Sv*2;
+      fill(x,y,z*3.4,rad(x,y,0,z*3.4,0,'#fff',.16,red(k,g.col),.45,red(.35*k,g.col),1,red(0,g.col)));
+      fill(x,y,z*.5,'#fff');
+      if(front){
+        const f=z*(3.6+Math.sin(t*5+c)*.8);
+        line([[x-f,y],[x+f,y]],red(.7,g.col),1);line([[x,y-f*.7],[x,y+f*.7]],red(.7,g.col),1);
       }
-    });
-
-    // Onda interior viva
-    if(!isMini){
-      g.strokeStyle=dark?'rgba(255,155,165,.88)':'rgba(190,18,38,.8)';
-      g.lineWidth=Math.max(2,rad*.016);
-      g.beginPath();
-      const pts=96;
-      for(let i=0;i<=pts;i++){
-        const th=(i/pts)*TAU;
-        let wave=0;
-        if(td&&!speaking) wave=td[Math.floor((i/pts)*(td.length-1))]*rad*(.42+act*.5);
-        else wave=Math.sin(th*6+t*8)*rad*(.025+act*.09)+Math.cos(th*11-t*6)*rad*(.012+act*.04);
-        const rr=rad*.72+wave;
-        if(i===0) g.moveTo(Math.cos(th)*rr,Math.sin(th)*rr);
-        else g.lineTo(Math.cos(th)*rr,Math.sin(th)*rr);
-      }
-      g.closePath();g.stroke();
     }
-
-    // Núcleo incandescente
-    const coreG=g.createRadialGradient(-rad*.12,-rad*.14,rad*.04,0,0,rad*.62);
-    coreG.addColorStop(0,'#fff5f5');
-    coreG.addColorStop(.28,'#ff6b78');
-    coreG.addColorStop(.62,'#dc2626');
-    coreG.addColorStop(1,'rgba(127,29,29,.9)');
-    g.fillStyle=coreG;
-    g.beginPath();g.arc(0,0,rad*(.54+act*.08),0,TAU);g.fill();
-
-    // Brillo central pulsante
-    const hot=g.createRadialGradient(0,0,0,0,0,rad*.28);
-    hot.addColorStop(0,`rgba(255,255,255,${.78+act*.22})`);
-    hot.addColorStop(1,'rgba(255,120,130,0)');
-    g.fillStyle=hot;
-    g.beginPath();g.arc(0,0,rad*.28,0,TAU);g.fill();
-
-    // Partículas flotantes (solo en grande)
-    if(!isMini){
-      sparks.forEach(sp=>{
-        const rr=rad*(sp.r+Math.sin(t*sp.sp+sp.p)*.08+act*.14);
-        const alpha=clamp(.25+.45*(Math.sin(t*sp.sp+sp.p)*.5+.5)+act*.25,0,1);
-        g.fillStyle=`rgba(${dark?'255,130,140':'220,38,38'},${alpha})`;
-        g.beginPath();g.arc(Math.cos(sp.a)*rr,Math.sin(sp.a)*rr,sp.sz*(1+act*.35),0,TAU);g.fill();
-      });
-    }
-
-    g.restore();
+    ctx.restore();
   }
 
-  // Bucle del mini núcleo dentro del botón
+  // Mini núcleo Lumen dentro del botón junto a Excel
   function miniLoop(now){
     if(now-miniLast>32){
-      const dt=clamp((now-miniLast)/1000,.01,.08);
       miniLast=now;
-      const dark=document.body.classList.contains('dark');
       const live=listening&&!pausedByApp;
-      const act=live?.35+.2*Math.sin(now*.0045):.04;
-      const rad=(mSize*.31)*(1+(live?.07*Math.sin(now*.005):.02*Math.sin(now*.002)));
+      const sp=now*.001*(live?1.25:.45);
+      const mr=mSize*.25*(1+(live?.06*Math.sin(now*.005):.02*Math.sin(now*.002)));
+      const mx=mSize/2,my=mSize/2;
       mctx.clearRect(0,0,mSize,mSize);
+      mctx.save();
       mctx.globalAlpha=live?1:.55;
-      drawCore(mctx,mSize/2,mSize/2,rad,now*.001*(live?1.15:.4),act,dark,true);
-      mctx.globalAlpha=1;
-      if(!isOpen) time+=dt*.2;
+      // halo
+      const hg=mctx.createRadialGradient(mx,my,mr*.2,mx,my,mSize*.49);
+      hg.addColorStop(0,'rgba(255,32,62,.55)');
+      hg.addColorStop(.6,'rgba(215,14,40,.18)');
+      hg.addColorStop(1,'rgba(255,24,48,0)');
+      mctx.fillStyle=hg;mctx.beginPath();mctx.arc(mx,my,mSize*.49,0,TAU);mctx.fill();
+      // 3 mini giroscopios con tus colores
+      [['0,180,255',.98,.35,.28,1.1],['140,60,255',1.15,.5,-.52,-.9],['255,145,0',1.32,.28,1.04,.7]].forEach(([col,rk,ti,rz,ve],idx)=>{
+        mctx.save();mctx.translate(mx,my);mctx.rotate(rz);
+        mctx.strokeStyle=`rgba(${col},.72)`;mctx.lineWidth=.9;
+        const a0=sp*ve+idx*2;
+        mctx.beginPath();mctx.ellipse(0,0,mr*1.5*rk,mr*1.5*rk*ti,0,a0,a0+TAU*.62);mctx.stroke();
+        mctx.restore();
+      });
+      // esfera líquida
+      const bg=mctx.createRadialGradient(mx-mr*.25,my-mr*.28,0,mx,my,mr*1.1);
+      bg.addColorStop(0,'#ff8ea0');
+      bg.addColorStop(.38,'#f5123a');
+      bg.addColorStop(.78,'#94031f');
+      bg.addColorStop(1,'#3d0010');
+      mctx.fillStyle=bg;mctx.beginPath();mctx.arc(mx,my,mr,0,TAU);mctx.fill();
+      // brillo blanco central
+      const cg=mctx.createRadialGradient(mx,my,0,mx,my,mr*.55);
+      cg.addColorStop(0,'rgba(255,255,255,.95)');
+      cg.addColorStop(.4,'rgba(255,160,175,.55)');
+      cg.addColorStop(1,'rgba(255,24,48,0)');
+      mctx.fillStyle=cg;mctx.beginPath();mctx.arc(mx,my,mr*.55,0,TAU);mctx.fill();
+      mctx.restore();
     }
     miniRaf=requestAnimationFrame(miniLoop);
   }
   miniRaf=requestAnimationFrame(miniLoop);
 
-  // Bucle del núcleo grande (vuela y crece desde el botón hasta el centro)
+  // Bucle principal del núcleo grande (idéntico al diseño Lumen, vuela desde el botón)
   function startLoop(){
     if(raf) return;
-    lastT=performance.now();
+    last=performance.now();
     raf=requestAnimationFrame(frame);
   }
 
   function frame(now){
-    const dt=clamp((now-lastT)/1000,.001,.05);
-    lastT=now;
-    time+=dt;
+    const dt=clamp((now-last)/1000,0,.05);
+    last=now;t+=dt;
 
     if(closing){
       openT=Math.max(0,openT-dt*3.1);
       if(openT<=0){
-        closing=false;isOpen=false;
+        closing=false;isOpen=false;closePending=false;S=0;wakeUntil=0;
         ov.classList.remove('on');
         btn.classList.remove('ul-away');
         ctx.clearRect(0,0,W,H);
@@ -7767,33 +7886,156 @@ btn.addEventListener('click',runExport);
     }
 
     const ease=1-Math.pow(1-openT,3);
-    const dark=document.body.classList.contains('dark');
-    burst=Math.max(0,burst-dt*1.65);
-    stim=Math.max(0,stim-dt*.9);
-
-    const lvl=readAudio(dt);
-    energy+=(lvl-energy)*clamp(dt*12,0,1);
-    const act=clamp(Math.max(energy,stim*.65),0,1);
-
-    sparks.forEach(sp=>{sp.a+=sp.s*dt*(1+act*1.4);});
-    for(let i=ripples.length-1;i>=0;i--){
-      ripples[i].r+=ripples[i].v*dt;
-      ripples[i].a-=dt*.9;
-      if(ripples[i].a<=0) ripples.splice(i,1);
-    }
+    const raw=listenLevel(dt);
+    const awake=speaking||now<wakeUntil;
+    const synth=clamp(.5+.2*Math.sin(t*11.5)+.14*Math.sin(t*19.3),.25,.9);
+    const voice=awake?(speaking?synth:raw):0;
+    const goal=awake?Math.max(voice,(an&&!speaking)?.4:synth):0;
+    S+=(goal-S)*Math.min(1,dt*(goal>S?16:3.2));
+    rot+=dt*(.28+S*1.65)*calm;
+    phase+=dt*(.42+S*1.85)*TAU;
 
     const targetX=W/2;
-    const targetY=Math.max(R*1.12,H*.36);
-    const curX=originX+(targetX-originX)*ease;
-    const curY=originY+(targetY-originY)*ease;
-    const breathe=Math.sin(time*1.8)*.032;
-    const curR=(originR+(R-originR)*ease)*(1+breathe+act*.13);
+    const targetY=Math.max(R*1.12,H*.4);
+    cx=originX+(targetX-originX)*ease;
+    cy=originY+(targetY-originY)*ease;
+
+    const br=.5+.5*Math.sin(phase);
+    const baseR=originR+(R-originR)*ease;
+    const RR=baseR*(1+br*(.012+S*.03)+S*.07);
+    const pol=(r,a,x=cx,y=cy)=>[x+Math.cos(a)*r,y+Math.sin(a)*r];
+
+    if(goal>slow+.22&&now-lastPeak>220){
+      lastPeak=now;ripple(1.15);spawnArc();
+      if(calm===1) for(let i=0;i<12;i++) sparks.push({a:rnd(0,TAU),r:RR*.5,v:RR*rnd(.6,1.6),life:rnd(.4,.9)});
+    }
+    slow+=(goal-slow)*Math.min(1,dt*6);
+    auto+=dt;
+    if(auto>(S>.18?1.15:5.4)){auto=0;ripple(S>.18?1:1.9,S<=.18);}
 
     ctx.clearRect(0,0,W,H);
-    drawCore(ctx,curX,curY,curR,time,act,dark,false);
-    raf=requestAnimationFrame(frame);
-  }
-})();
-</script>
+
+    // Sombra inferior y aura exterior
+    ctx.save();ctx.translate(cx,cy+RR*.86);ctx.scale(1,.18);
+    fill(0,0,RR*.95,rad(0,0,0,RR*.95,0,red(.08+S*.05,'110,8,22'),.5,red(.03+S*.025),1,red(0)));
+    ctx.restore();
+    const hr=RR*(1.75+br*.14+S*.6);
+    fill(cx,cy,hr,rad(cx,cy,RR*.18,hr,0,red(.18+S*.26,'255,24,48'),.36,red(.09+S*.15),.72,red(.03+S*.05,'255,80,98'),1,'rgba(255,255,255,0)'));
+
+    circle(cx,cy,RR*1.12);stroke(red(.16+S*.24),1);
+    for(let i=0;i<72;i++){
+      const a=-rot*.32+i/72*TAU,long=i%6===0,len=long?8+S*6:4+S*3;
+      line([pol(RR*.79,a),pol(RR*.79+len,a)],red((long?.46:.2)+S*.28),long?1.2:.8);
+    }
+
+    // Giroscopios (mitad trasera)
+    for(const g of gyros) g.a+=dt*g.sp*(1+S*3.4)*calm;
+    for(const g of gyros) gyro(g,RR,false,S);
+
+    // Red de 90 puntos con gravedad del cursor
+    for(const p of dots){
+      p.a+=p.sp*dt*(.55+S*3.1)*calm;p.w+=dt*(1+S*1.6);
+      const [x,y]=pol(RR*(p.r+Math.sin(p.w)*(.035+S*.055)+S*.1),p.a);
+      let tx=0,ty=0;
+      if(cur){const dx=cur[0]-x,dy=cur[1]-y,k=clamp(1-Math.hypot(dx,dy)/(RR*1.9),0,1)*.1;tx=dx*k;ty=dy*k;}
+      p.gx+=(tx-p.gx)*dt*4;p.gy+=(ty-p.gy)*dt*4;p.x=x+p.gx;p.y=y+p.gy;
+    }
+    const th=RR*(.24+S*.06);
+    for(let i=0,n=0;i<dots.length&&n<90;i++) for(let j=i+1;j<dots.length&&n<90;j++){
+      const a=dots[i],b=dots[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<th){line([[a.x,a.y],[b.x,b.y]],red((1-d/th)*(.12+S*.26)),.75+S*.35);n++;}
+    }
+    for(const p of dots) fill(p.x,p.y,p.s*(.9+S*.55),red(p.al*(.55+S*.45)));
+
+    // Ondas expansivas
+    for(let i=ripples.length-1;i>=0;i--){
+      const r=ripples[i];r.life-=dt;
+      if(r.life<=0){ripples.splice(i,1);continue;}
+      const k=1-r.life/r.max;
+      circle(cx,cy,RR*(.46+k*(r.soft?1.05:1.55)));
+      stroke(red((1-k)*(r.soft?.18:.46)),(r.soft?1.4:3.2)*(1-k)+.6);
+    }
+
+    // Núcleo Lumen: esfera de luz líquida
+    const look=i=>clamp(cur?(cur[i]-(i?cy:cx))*.032:(i?Math.cos(t*.29):Math.sin(t*.36))*RR*.018,-RR*.055,RR*.055);
+    const x=cx+look(0),y=cy+look(1),Ro=RR*.47*(1+S*.05),clear='rgba(255,24,48,0)';
+    for(let k=0;k<2;k++){
+      const n=k?18:12,turn=(k?-1:1)*(t*.07+rot*.12),w=k?.025:.065;
+      ctx.beginPath();
+      for(let i=0;i<n;i++){
+        const a=turn+i/n*TAU,len=Ro*(1.5+S*.7+Math.sin(t*1.7+i*2.3+k)*.2);
+        ctx.moveTo(x,y);ctx.lineTo(...pol(len,a-w,x,y));ctx.lineTo(...pol(len,a+w,x,y));ctx.closePath();
+      }
+      ctx.fillStyle=rad(x,y,Ro*.8,Ro*(1.9+S*.6),0,red(.22+S*.25,'255,24,60'),1,clear);
+      ctx.fill();
+    }
+    fill(x,y,Ro*1.55,rad(x,y,Ro*.8,Ro*1.55,0,red(.45+S*.35+br*.08,'255,20,55'),.4,red(.14+S*.16,'255,50,90'),1,clear));
+
+    const skin=new Path2D();
+    for(let i=0;i<=90;i++){
+      const a=i/90*TAU,d=1+(S*.05+.006)*Math.sin(a*4+t*9)+S*.035*Math.sin(a*7-t*13);
+      const q=pol(Ro*d,a,x,y);
+      i?skin.lineTo(...q):skin.moveTo(...q);
+    }
+    skin.closePath();
+    const body=ctx.createRadialGradient(x-Ro*.25,y-Ro*.3,0,x,y,Ro*1.1);
+    [[0,'#ff7a8c'],[.35,'#f5123a'],[.72,'#94031f'],[1,'#3d0010']].forEach(c=>body.addColorStop(...c));
+    ctx.fillStyle=body;ctx.fill(skin);
+
+    ctx.save();ctx.clip(skin);ctx.globalCompositeOperation='lighter';
+    for(let k=0;k<5;k++){
+      const turn=k*TAU/5+t*(.25+k*.07)*(k%2?-1:1)+rot*.3,flat=.28+.5*Math.abs(Math.sin(t*.5+k*1.4));
+      const c=Math.cos(turn),sn=Math.sin(turn);
+      const pts=Array.from({length:73},(_,i)=>{
+        const a=i/72*TAU,r=Ro*(.7+.07*Math.sin(a*3+t*2+k)+S*.2*Math.sin(a*5-t*8+k*2));
+        const u=Math.cos(a)*r,v=Math.sin(a)*r*flat;
+        return [x+u*c-v*sn,y+u*sn+v*c];
+      });
+      line(pts,red(.12+S*.12,'255,90,110'),Ro*.09);
+      line(pts,red(.55+S*.4,k%2?'255,190,150':'255,170,200'),1.3+S*1.4);
+    }
+    const cr=Ro*(.42+br*.05+S*.3);
+    fill(x,y,cr,rad(x,y,0,cr,0,'#fff',.18,'rgba(255,240,235,.95)',.45,'rgba(255,110,130,.55)',1,clear));
+    for(let i=0;i<16;i++){
+      const a=i*2.4+t*(.2+(i%3)*.15+S*.4),r=Ro*(.25+(i*.618%1)*.65);
+      fill(...pol(r,a,x,y),1+S*1.5,red(.5+.4*Math.sin(t*3+i),'255,235,230'));
+    }
+    ctx.restore();
+
+    const shine=ctx.createLinearGradient(x,y-Ro*.85,x,y-Ro*.25);
+    shine.addColorStop(0,'rgba(255,255,255,.75)');shine.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.beginPath();ctx.ellipse(x-Ro*.12,y-Ro*.56,Ro*.52,Ro*.28,-.25,0,TAU);ctx.fillStyle=shine;ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,Ro*.86,.3,1.9);stroke('rgba(255,190,200,.45)',Ro*.035);
+    ctx.save();ctx.shadowColor='#ff1e46';ctx.shadowBlur=20+S*35;
+    stroke('#ff2a48',2.5,skin);stroke('rgba(255,235,238,.85)',1,skin);ctx.restore();
+    const fl=RR*(.5+S*.55),fg=ctx.createLinearGradient(x-fl,y,x+fl,y);
+    fg.addColorStop(0,clear);fg.addColorStop(.5,red(.6+S*.4,'255,245,246'));fg.addColorStop(1,clear);
+    line([[x-fl,y],[x+fl,y]],fg,1.4+S);
+
+    // Giroscopios (mitad delantera)
+    for(const g of gyros) gyro(g,RR,true,S);
+
+    // Corona de 64 barras de espectro
+    for(let i=0;i<64;i++){
+      const k=i<=32?i:64-i;
+      let amp=(Math.sin(t*2.2+i*TAU/8)*.5+.5)*.09+.03;
+      if(an&&fd&&!speaking&&voice>.02){
+        const bin=clamp(Math.round(90*Math.pow(55,k/32)/(ac.sampleRate/an.fftSize)),0,fd.length-1);
+        amp+=fd[bin]/255*S*1.1;
+      }else amp+=S*(Math.sin(t*11+k*.6)*.3+.5);
+      amp=clamp(amp,.04,1.1);
+      bars[i]+=(amp-bars[i])*(amp>bars[i]?.55:.16);
+      const a=i/64*TAU-Math.PI/2,w=RR*.515;
+      line([pol(w,a),pol(w+RR*(.014+bars[i]*(.085+S*.22)),a)],red(Math.min(1,.28+bars[i]*.66)),1.9+bars[i]*1.2);
+    }
+
+    // Onda viva de 129 puntos alrededor del núcleo
+    if(S>.04){
+      const wave=Array.from({length:129},(_,i)=>{
+        const k=i<=64?i:128-i;
+        const v=an&&td&&!speaking&&voice>.02&&k*7<td.length?clamp(td[k*7]/Math.max(.04,peak),-1.5,1.5):Math.sin(k*.45+t*14)*.6;
+        return pol(RR*(.9+v*S*.09),i/128*TAU-Math.PI/2);
+      });
+      line(wave,red(S*.1
 </body>
 </html> 
