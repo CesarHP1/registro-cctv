@@ -2229,6 +2229,16 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
 <dialog id="dlgInv"><form id="fiInv"></form></dialog>
 <dialog id="dlgLog"><div class="log-box"><div class="log-hd"><h2>🕒 Historial de inicios de sesión</h2><span class="vinfo" id="logCnt"></span></div><div class="log-tw"><table><thead><tr><th>Folio de acceso</th><th>Usuario</th><th>Fecha</th><th>Hora de entrada</th><th>Dispositivo / Navegador</th></tr></thead><tbody id="logTb"></tbody></table></div><div class="ac2"><button type="button" class="bt" id="logClr">Limpiar historial</button><button type="button" class="bt pr" id="logCls">Cerrar</button></div></div></dialog>
 <dialog id="dlgRep" style="width:min(1080px,95vw)"><div class="log-box"><div class="log-hd"><h2 id="repTtl">📁 Actividades del corte</h2><span class="vinfo" id="repSub"></span></div><div class="log-tw"><table><thead><tr><th>Folio</th><th>Fecha</th><th>Tipo</th><th>Ubicación / Área</th><th>Equipo</th><th>Actividad / Falla</th><th>Prioridad</th><th>Estatus</th><th style="text-align:right">Ahorro ($)</th></tr></thead><tbody id="repTb"></tbody></table></div><div class="ac2"><button type="button" class="bt pr" id="repCls">Cerrar</button></div></div></dialog>
+<dialog id="dlgDelRep" style="width:min(420px,92vw)"><form id="delRepForm">
+ <h2 class="w">🔒 Confirmar eliminación</h2>
+ <p class="w" id="delRepSub" style="margin:0;opacity:.85"></p>
+ <label class="w">Contraseña principal <input id="delRepPwd" type="password" autocomplete="current-password" required placeholder="Escribe tu contraseña para borrar"></label>
+ <div class="w" id="delRepErr" style="color:#ff6b6b;font-size:13px;min-height:18px"></div>
+ <div class="w ac2">
+  <button type="button" class="bt" id="delRepCancel">Cancelar</button>
+  <button type="submit" class="bt pr">Borrar reporte</button>
+ </div>
+</form></dialog>
 <dialog id="dlgAuth"><form id="fa">
  <h2>⚙️ Seguridad y cambio de contraseña</h2>
  <div class="w cld-info">Sesión actual: <b id="auWho">CCTV</b>. Los cambios se guardan para todos.</div>
@@ -3630,7 +3640,7 @@ function rep(){
 const cTotAh=c=>{const sn=cSnap(c),s=cSets(c),ids=new Set(s.closed.concat(s.open)),lim=c.d2||"9999-12-31",L=sn||A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim);return L.reduce((x,a)=>x+numA(a),0)};
  const H=["Reporte","Periodo","Cerrado el","Actividades","Concluidas","Pendientes","Avance","Ahorro ($)",""],
  s=C.slice().sort((a,b)=>String(a.folio).localeCompare(String(b.folio),undefined,{numeric:true}));
- $("#rep").innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(s.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${esc(rg(c.d1,c.d2))}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td style="text-align:right;white-space:nowrap"><b>${mxn(cTotAh(c))}</b></td><td class="ac"><button class="bt pr" data-est="${c.id}">Ver estatus</button> <button class="bt" data-act="${c.id}">Ver actividades</button> <button class="bt" data-x="${c.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="9" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. Al terminar tu semana ve a Estatus y pulsa «Cerrar periodo».</td></tr>`)+`</tbody>`;
+ $("#rep").innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(s.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${esc(rg(c.d1,c.d2))}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td style="text-align:right;white-space:nowrap"><b>${mxn(cTotAh(c))}</b></td><td class="ac"><button class="bt pr" data-est="${c.id}">Ver estatus</button> <button class="bt" data-act="${c.id}">Ver actividades</button> <button class="bt" data-x="${c.id}" title="Eliminar (requiere contraseña)">✕</button> <button class="bt" data-cost="${c.id}" title="Costos de este reporte">💰 Costos</button></td></tr>`).join("")||`<tr><td colspan="9" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. Al terminar tu semana ve a Estatus y pulsa «Cerrar periodo».</td></tr>`)+`</tbody>`;
  $$("#rep tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.l=H[i]));
  syncBar();
 }
@@ -3663,10 +3673,43 @@ $("#vRep").onchange=e=>{VIEW=e.target.value||null;all();snd("pop")};
 $("#vClose").onclick=$("#vClose2").onclick=cerrarPeriodo;
 $("#vActs").onclick=()=>{if(VIEW==="__INV__"){$$(".tb")[4].click();return}const c=C.find(x=>x.id===VIEW);if(c)openRepModal(c)};
 $("#rfx").onclick=()=>setRF(null);
-$("#rep").onclick=e=>{const d=e.target.dataset;
+let delRepId=null;
+function askDelRep(id){
+ const c=C.find(x=>x.id===id);if(!c)return;
+ delRepId=id;
+ $("#delRepSub").textContent=`Se eliminará ${c.folio} (${rg(c.d1,c.d2)}). Sus actividades concluidas volverán a aparecer en «Actual».`;
+ $("#delRepPwd").value="";
+ $("#delRepErr").textContent="";
+ $("#dlgDelRep").showModal();
+ setTimeout(()=>$("#delRepPwd").focus(),40);
+ if(typeof snd==="function")snd("open");
+}
+$("#delRepCancel").onclick=()=>{$("#dlgDelRep").close();$("#delRepPwd").value="";delRepId=null};
+$("#dlgDelRep").onclick=e=>{if(e.target===$("#dlgDelRep")){$("#dlgDelRep").close();$("#delRepPwd").value="";delRepId=null}};
+$("#delRepForm").onsubmit=e=>{
+ e.preventDefault();
+ if(!delRepId)return;
+ const pwd=$("#delRepPwd").value||"";
+ if(pwd!==getAuth().pass){
+  $("#delRepErr").textContent="Contraseña incorrecta. No se eliminó el reporte.";
+  $("#delRepPwd").value="";$("#delRepPwd").focus();
+  if(typeof snd==="function")snd("err");
+  return;
+ }
+ const id=delRepId;delRepId=null;
+ $("#dlgDelRep").close();$("#delRepPwd").value="";
+ C=C.filter(c=>c.id!==id);if(VIEW===id)VIEW=null;if(RF)setRF(null);
+ saveC();all();if(typeof snd==="function")snd("del");cloudDeleteCorte(id);
+ if(typeof toast==="function")toast("🗑️ Reporte eliminado");
+};
+$("#rep").onclick=e=>{
+ const btn=e.target.closest("button");if(!btn)return;
+ const d=btn.dataset;
  if(d.est){VIEW=d.est;all();$$(".tb")[0].click()}
  else if(d.act){openRepModal(C.find(x=>x.id===d.act))}
- else if(d.x&&confirm("¿Eliminar este reporte? Sus actividades concluidas volverán a aparecer en «Actual».")){C=C.filter(c=>c.id!==d.x);if(VIEW===d.x)VIEW=null;if(RF)setRF(null);saveC();all();snd("del");cloudDeleteCorte(d.x)}};
+ else if(d.cost){const c=C.find(x=>x.id===d.cost);if(c&&typeof toast==="function")toast("💰 Próximamente: costos de "+c.folio);if(typeof snd==="function")snd("pop")}
+ else if(d.x){askDelRep(d.x)}
+};
 all();
   /* ---- COLA DE PENDIENTES: guarda en el equipo y sube cuando vuelva la nube ---- */
 const KPEND="registroCCTV.pend";
