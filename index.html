@@ -2228,7 +2228,7 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
 <dialog id="dlg"><form id="f"></form></dialog>
 <dialog id="dlgInv"><form id="fiInv"></form></dialog>
 <dialog id="dlgLog"><div class="log-box"><div class="log-hd"><h2>🕒 Historial de inicios de sesión</h2><span class="vinfo" id="logCnt"></span></div><div class="log-tw"><table><thead><tr><th>Folio de acceso</th><th>Usuario</th><th>Fecha</th><th>Hora de entrada</th><th>Dispositivo / Navegador</th></tr></thead><tbody id="logTb"></tbody></table></div><div class="ac2"><button type="button" class="bt" id="logClr">Limpiar historial</button><button type="button" class="bt pr" id="logCls">Cerrar</button></div></div></dialog>
- <dialog id="dlgRep" style="width:min(980px,95vw)"><div class="log-box"><div class="log-hd"><h2 id="repTtl">📁 Actividades del corte</h2><span class="vinfo" id="repSub"></span></div><div class="log-tw"><table><thead><tr><th>Folio</th><th>Fecha</th><th>Tipo</th><th>Ubicación / Área</th><th>Equipo</th><th>Actividad / Falla</th><th>Prioridad</th><th>Estatus</th></tr></thead><tbody id="repTb"></tbody></table></div><div class="ac2"><button type="button" class="bt pr" id="repCls">Cerrar</button></div></div></dialog> 
+<dialog id="dlgRep" style="width:min(1080px,95vw)"><div class="log-box"><div class="log-hd"><h2 id="repTtl">📁 Actividades del corte</h2><span class="vinfo" id="repSub"></span></div><div class="log-tw"><table><thead><tr><th>Folio</th><th>Fecha</th><th>Tipo</th><th>Ubicación / Área</th><th>Equipo</th><th>Actividad / Falla</th><th>Prioridad</th><th>Estatus</th><th style="text-align:right">Ahorro ($)</th></tr></thead><tbody id="repTb"></tbody></table></div><div class="ac2"><button type="button" class="bt pr" id="repCls">Cerrar</button></div></div></dialog>
 <dialog id="dlgAuth"><form id="fa">
  <h2>⚙️ Seguridad y cambio de contraseña</h2>
  <div class="w cld-info">Sesión actual: <b id="auWho">CCTV</b>. Los cambios se guardan para todos.</div>
@@ -3627,9 +3627,10 @@ function syncBar(){
  $("#vInfo").textContent=isInv?`Inventario de herramientas · ${INV.length} registro(s)`:(c?`Reporte ${c.folio} · cerrado el ${fmt(c.creado)}`:`${scope().length} actividad(es) en el periodo actual`);
 }
 function rep(){
- const H=["Reporte","Periodo","Cerrado el","Actividades","Concluidas","Pendientes","Avance",""],
+const cTotAh=c=>{const sn=cSnap(c),s=cSets(c),ids=new Set(s.closed.concat(s.open)),lim=c.d2||"9999-12-31",L=sn||A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim);return L.reduce((x,a)=>x+numA(a),0)};
+ const H=["Reporte","Periodo","Cerrado el","Actividades","Concluidas","Pendientes","Avance","Ahorro ($)",""],
  s=C.slice().sort((a,b)=>String(a.folio).localeCompare(String(b.folio),undefined,{numeric:true}));
- $("#rep").innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(s.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${esc(rg(c.d1,c.d2))}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td class="ac"><button class="bt pr" data-est="${c.id}">Ver estatus</button> <button class="bt" data-act="${c.id}">Ver actividades</button> <button class="bt" data-x="${c.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="8" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. Al terminar tu semana ve a Estatus y pulsa «Cerrar periodo».</td></tr>`)+`</tbody>`;
+ $("#rep").innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(s.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${esc(rg(c.d1,c.d2))}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td style="text-align:right;white-space:nowrap"><b>${mxn(cTotAh(c))}</b></td><td class="ac"><button class="bt pr" data-est="${c.id}">Ver estatus</button> <button class="bt" data-act="${c.id}">Ver actividades</button> <button class="bt" data-x="${c.id}" title="Eliminar">✕</button></td></tr>`).join("")||`<tr><td colspan="9" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. Al terminar tu semana ve a Estatus y pulsa «Cerrar periodo».</td></tr>`)+`</tbody>`;
  $$("#rep tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.l=H[i]));
  syncBar();
 }
@@ -3639,8 +3640,9 @@ function openRepModal(c){
  const sn=cSnap(c),s=cSets(c),ids=new Set(s.closed.concat(s.open)),lim=c.d2||"9999-12-31",
  L=(sn||A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim)).slice().sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true}));
  $("#repTtl").textContent=`📁 ${c.folio} · ${rg(c.d1,c.d2)}`;
- $("#repSub").textContent=`Cerrado: ${fmt(c.creado)} · ${c.t} act. (${c.conc} concluidas, ${c.pend} pendientes)`;
- $("#repTb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.accion||a.falla)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]||"#9AA0AB"}">${esc(a.prioridad)}</span>`:""}</td><td><span class="pill" style="background:${EC[a.estatus]||"#5B6270"}">${esc(a.estatus)}</span></td></tr>`).join("")||`<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--sl)">No se encontraron actividades guardadas para este corte.</td></tr>`;
+const totAh=L.reduce((x,a)=>x+numA(a),0);
+ $("#repSub").textContent=`Cerrado: ${fmt(c.creado)} · ${c.t} act. (${c.conc} concluidas, ${c.pend} pendientes) · Ahorro: ${mxn(totAh)}`;
+ $("#repTb").innerHTML=L.map(a=>`<tr><td><b>${esc(a.folio)}</b></td><td>${fmt(a.fecha)}</td><td>${esc(a.tipo)}</td><td>${esc(a.ubicacion)}</td><td>${esc(a.equipo)}</td><td>${esc(a.accion||a.falla)}</td><td>${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]||"#9AA0AB"}">${esc(a.prioridad)}</span>`:""}</td><td><span class="pill" style="background:${EC[a.estatus]||"#5B6270"}">${esc(a.estatus)}</span></td><td style="text-align:right;white-space:nowrap"><b>${numA(a)?mxn(numA(a)):"—"}</b></td></tr>`).join("")||`<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--sl)">No se encontraron actividades guardadas para este corte.</td></tr>`;
  $("#dlgRep").showModal();snd("open");
 }
 $("#repCls").onclick=()=>$("#dlgRep").close();
