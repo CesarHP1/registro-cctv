@@ -2009,7 +2009,7 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
       <span>Excel</span>
     </button>
 
-    <button type="button" class="tb-act act-ul" id="ultronBtn" title="Ultron (clic: activar escucha / abrir)" aria-label="Activar Ultron" style="--acc:#ef4444">
+    <button type="button" class="tb-act act-ul" id="ultronBtn" title="Ultron (solo voz · clic: pausar/activar micrófono)" aria-label="Activar Ultron" style="--acc:#ef4444">
       <span class="ul-orb" aria-hidden="true"></span>
       <span>Ultron</span>
     </button>
@@ -5499,8 +5499,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  else{
   const rec=new SR(); rec.lang='es-MX';
   rec.onresult=e=>ins(($input.value&&!/\s$/.test($input.value)?' ':'')+[...e.results].map(r=>r[0].transcript).join(' ').trim());
-  rec.onend=rec.onerror=()=>$mic.classList.remove('on');
-  $mic.onclick=()=>{if($mic.classList.contains('on')){rec.stop();return;}try{rec.start();$mic.classList.add('on');}catch(_){}};
+ rec.onend=rec.onerror=()=>{$mic.classList.remove('on');window.ultronPause&&window.ultronPause(false);};
+  $mic.onclick=()=>{if($mic.classList.contains('on')){rec.stop();return;}window.ultronPause&&window.ultronPause(true);try{rec.start();$mic.classList.add('on');}catch(_){window.ultronPause&&window.ultronPause(false);}};
  }
 
  /* ---- Render ---- */
@@ -7094,6 +7094,480 @@ btn.addEventListener('click',runExport);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+})();
+</script>
+  <script>
+(()=>{
+  "use strict";
+  const TAU=Math.PI*2;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches?.35:1;
+  const movil=/Android|iPhone|iPad/i.test(navigator.userAgent);
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+  const btn=document.getElementById('ultronBtn');
+  if(!btn) return;
+
+  // Hook listo para conectar un agente en el futuro
+  window.onUltronCommand=window.onUltronCommand||function(texto){
+    console.log('[ULTRON comando]',texto);
+  };
+
+  // Overlay + canvas (sin textos abajo)
+  let ov=document.getElementById('ultronOverlay');
+  if(!ov){
+    ov=document.createElement('div');
+    ov.id='ultronOverlay';
+    ov.innerHTML='<canvas id="ultronCv" role="img" aria-label="Núcleo Ultron"></canvas>';
+    document.body.appendChild(ov);
+  }
+  const cv=document.getElementById('ultronCv');
+  const ctx=cv.getContext('2d');
+
+  let W=0,H=0,cx=0,cy=0,R=120;
+  function resize(){
+    const d=Math.min(2.5,devicePixelRatio||1);
+    W=innerWidth;H=innerHeight;
+    cv.width=Math.round(W*d);cv.height=Math.round(H*d);
+    ctx.setTransform(d,0,0,d,0,0);
+    ctx.lineCap=ctx.lineJoin='round';
+    cx=W/2;cy=H/2;
+    R=Math.max(92,Math.min(W*.26,H*.26,220));
+  }
+  addEventListener('resize',resize);
+  resize();
+
+  // Normalización y patrones de voz
+  const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+  const hasName=t=>/\b(ul+tr[ao]{1,2}[nm]?|oltr[ao]n?|utr[ao]n?|altr[ao]n?)\b/.test(t);
+  const esCierre=t=>/\b(cierrate|cerrate|ya es todo|listo gracias|muchas gracias)\b/.test(t)||(/\b(gracias|cerrar|cierra|descansa|adios|hasta luego|apagate|duerme|silencio|bye|chao)\b/.test(t)&&hasName(t));
+  const esWake=t=>hasName(t)||/\b(hola|que onda|oye|ey|despierta|activa|abre|llama a)\s+(ul+tr|oltr|utr|altr)/.test(t);
+
+  // Nombre del usuario actual
+  function getUserName(){
+    try{
+      const raw=(typeof getCurUser==='function'?getCurUser():'')||'';
+      const clean=String(raw).split('@')[0].replace(/[._-]+/g,' ').trim();
+      return clean||'usuario';
+    }catch(_){return 'usuario';}
+  }
+
+  // Estado
+  let listening=false,pausedByApp=false,isOpen=false,closing=false;
+  let speaking=false,speakLockUntil=0,speakSafety=null;
+  let rec=null,retry=null,autoStarted=false;
+  let hitWake=-1,hitClose=-1,hitFinal=-1;
+  let ac=null,an=null,stream=null,td=null,fd=null,meterPending=false;
+  let noise=.012,peak=.09;
+  let raf=null,lastT=0,time=0,openT=0,energy=0,stim=0,burst=0;
+  let ripples=[];
+  const sparks=Array.from({length:42},()=>({
+    a:rnd(0,TAU),r:rnd(1.08,1.95),s:rnd(.12,.42)*(Math.random()<.5?-1:1),
+    sz:rnd(1,2.6),p:rnd(0,TAU),sp:rnd(.8,2.2)
+  }));
+
+  function addRipple(str=1){
+    ripples.push({r:R*.58,a:.72*str,w:2.2+str*1.5,v:R*(1.1+str*.9)});
+    if(ripples.length>8) ripples.shift();
+  }
+
+  // Voz masculina propia (separada de vozSistema)
+  let ulVoice=null;
+  function pickVoice(){
+    if(!('speechSynthesis' in window)) return null;
+    const vs=speechSynthesis.getVoices()||[];
+    const es=vs.filter(v=>/^es\b/i.test(v.lang));
+    if(!es.length) return null;
+    const maleRx=/jorge|diego|juan|carlos|miguel|pablo|alvaro|andres|raul|alonso|tomas|mateo|david|male|hombre|\bm\b/i;
+    const femRx=/paulina|monica|helena|sabina|laura|marisol|conchita|lucia|female|mujer/i;
+    return es.find(v=>/es[-_](mx|us)/i.test(v.lang)&&maleRx.test(v.name))
+      || es.find(v=>maleRx.test(v.name))
+      || es.find(v=>/es[-_](mx|us)/i.test(v.lang)&&!femRx.test(v.name))
+      || es.find(v=>!femRx.test(v.name))
+      || es[0];
+  }
+  if('speechSynthesis' in window){
+    speechSynthesis.onvoiceschanged=()=>{ulVoice=pickVoice();};
+    ulVoice=pickVoice();
+  }
+
+  function speak(text,onDone){
+    if(typeof MU!=='undefined'&&MU){if(onDone)onDone();return;}
+    if(!('speechSynthesis' in window)){if(onDone)onDone();return;}
+    try{speechSynthesis.cancel();}catch(_){}
+    clearTimeout(speakSafety);
+    speaking=true;
+    try{if(rec&&listening)rec.stop();}catch(_){}
+    const finish=()=>{
+      if(!speaking) return;
+      speaking=false;
+      clearTimeout(speakSafety);
+      speakLockUntil=performance.now()+480;
+      if(listening&&!pausedByApp){
+        clearTimeout(retry);
+        retry=setTimeout(()=>{if(listening&&!pausedByApp&&!speaking&&rec){try{rec.start();}catch(_){}}},180);
+      }
+      if(onDone) onDone();
+    };
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='es-MX';
+    u.pitch=.78;
+    u.rate=.96;
+    u.volume=1;
+    ulVoice=ulVoice||pickVoice();
+    if(ulVoice) u.voice=ulVoice;
+    u.onend=finish;
+    u.onerror=finish;
+    speakSafety=setTimeout(finish,4500);
+    try{speechSynthesis.speak(u);}catch(_){finish();}
+  }
+
+  // Abrir / cerrar núcleo
+  function openCore(greet=true){
+    if(isOpen&&!closing) return;
+    isOpen=true;closing=false;
+    ov.classList.add('on');
+    btn.classList.add('ul-open');
+    hitClose=-1;hitFinal=-1;
+    addRipple(1.1);
+    startLoop();
+    if(greet){
+      burst=Math.max(burst,.75);
+      speak('Hola, '+getUserName()+'.');
+    }
+  }
+
+  function closeCore(sayBye=false){
+    if(!isOpen||closing) return;
+    const doClose=()=>{
+      closing=true;
+      btn.classList.remove('ul-open');
+    };
+    if(sayBye){
+      speak('De nada, '+getUserName()+'.',doClose);
+    }else{
+      doClose();
+    }
+  }
+
+  // Medidor de audio (solo escritorio)
+  async function startMeter(){
+    if(an||meterPending||movil||!navigator.mediaDevices?.getUserMedia) return;
+    meterPending=true;
+    try{
+      ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+      if(ac.state!=='running') ac.resume().catch(()=>{});
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      if(listening){
+        an=ac.createAnalyser();
+        an.fftSize=1024;
+        an.smoothingTimeConstant=.6;
+        ac.createMediaStreamSource(stream).connect(an);
+        td=new Float32Array(an.fftSize);
+        fd=new Uint8Array(an.frequencyBinCount);
+      }else{
+        stream.getTracks().forEach(k=>k.stop());
+        stream=null;
+      }
+    }catch(_){}
+    meterPending=false;
+  }
+
+  function stopMeter(){
+    if(stream){stream.getTracks().forEach(k=>k.stop());stream=null;}
+    an=null;
+  }
+
+  function syncBtn(){
+    btn.classList.toggle('ul-listen',listening&&!pausedByApp);
+  }
+
+  function startListening(){
+    if(!SR){
+      if(typeof toast==='function') toast('Usa Chrome o Edge para activar Ultron por voz');
+      return;
+    }
+    if(ac&&ac.state!=='running') ac.resume().catch(()=>{});
+    if(listening) return;
+    listening=true;
+    pausedByApp=false;
+    syncBtn();
+    const r=rec=new SR();
+    r.lang='es-MX';
+    r.continuous=true;
+    r.interimResults=true;
+    r.maxAlternatives=4;
+    r.onstart=()=>{hitWake=-1;hitClose=-1;hitFinal=-1;syncBtn();};
+    r.onresult=e=>{
+      if(speaking||performance.now()<speakLockUntil) return;
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const res=e.results[i];
+        const alts=Array.from(res).map(a=>a.transcript||'');
+        const norms=alts.map(norm);
+        const primary=(alts[0]||'').trim();
+        if(!isOpen){
+          if(i!==hitWake&&norms.some(esWake)){
+            hitWake=i;
+            openCore(true);
+            return;
+          }
+        }else{
+          // Si ya está abierto: primero revisa cierre
+          if(i!==hitClose&&norms.some(esCierre)){
+            hitClose=i;
+            closeCore(true);
+            return;
+          }
+          // Cualquier frase mientras está abierto estimula el núcleo
+          if(primary){
+            burst=Math.max(burst,.72);
+            stim=Math.max(stim,.85);
+            if(res.isFinal&&i!==hitFinal){
+              hitFinal=i;
+              addRipple(1);
+              window.onUltronCommand(primary);
+            }
+          }
+        }
+      }
+    };
+    r.onerror=e=>{
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+        stopListening();
+        if(typeof toast==='function') toast('Permite el micrófono para usar Ultron por voz');
+      }
+    };
+    r.onend=()=>{
+      if(listening&&!pausedByApp&&!speaking&&rec===r){
+        clearTimeout(retry);
+        retry=setTimeout(()=>{if(listening&&!pausedByApp&&!speaking&&rec===r){try{r.start();}catch(_){}}},380);
+      }
+    };
+    try{r.start();}catch(_){}
+    startMeter();
+  }
+
+  function stopListening(){
+    listening=false;
+    clearTimeout(retry);
+    if(rec){const r=rec;rec=null;try{r.abort();}catch(_){}}
+    stopMeter();
+    syncBtn();
+  }
+
+  // Pausa limpia para no chocar con el micrófono del chat
+  window.ultronPause=function(flag){
+    pausedByApp=!!flag;
+    if(pausedByApp){
+      clearTimeout(retry);
+      try{if(rec)rec.stop();}catch(_){}
+    }else if(listening&&!speaking){
+      clearTimeout(retry);
+      retry=setTimeout(()=>{if(listening&&!pausedByApp&&!speaking&&rec){try{rec.start();}catch(_){}}},280);
+    }
+    syncBtn();
+  };
+
+  // Clic en el botón de al lado de Excel: NUNCA abre el núcleo, solo activa/pausa el micrófono
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    autoStarted=true;
+    if(typeof UN!=='undefined') UN=1;
+    if(listening) stopListening();
+    else startListening();
+  });
+
+  // Arranque silencioso de escucha en el primer toque en cualquier otra parte de la página
+  const onFirstGesture=e=>{
+    if(autoStarted) return;
+    if(e.target&&e.target.closest&&e.target.closest('#ultronBtn')) return;
+    autoStarted=true;
+    if(typeof UN!=='undefined') UN=1;
+    startListening();
+  };
+  document.addEventListener('pointerdown',onFirstGesture,{once:true,passive:true});
+
+  // Respaldo de emergencia: clic fuera del núcleo o Esc cierran el overlay sin apagar el micrófono
+  cv.addEventListener('click',e=>{
+    const dx=e.clientX-cx,dy=e.clientY-cy;
+    if(Math.hypot(dx,dy)<=R*1.18){
+      burst=1;stim=1;addRipple(1.1);
+    }else{
+      closeCore(false);
+    }
+  });
+  addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&isOpen) closeCore(false);
+  });
+
+  // Lectura de nivel de voz
+  function readAudio(dt){
+    if(speaking){
+      const fake=.42+.28*Math.abs(Math.sin(time*9.2))+.18*Math.abs(Math.sin(time*15.7));
+      return fake;
+    }
+    if(!an||!td) return burst*.55;
+    an.getByteFrequencyData(fd);
+    an.getFloatTimeDomainData(td);
+    let sum=0;
+    for(let i=0;i<td.length;i++) sum+=td[i]*td[i];
+    const rms=Math.sqrt(sum/td.length);
+    noise=Math.max(.004,noise*(1-dt*.6)+Math.min(rms,noise*1.8)*dt*.6);
+    peak=Math.max(noise*2.8,peak*(1-dt*.22),rms);
+    const lvl=clamp((rms-noise*1.35)/Math.max(.025,peak-noise*1.35),0,1);
+    return clamp(lvl+burst*.5,0,1);
+  }
+
+  // Renderizado del núcleo rojo (transparente sobre el fondo claro/oscuro)
+  function startLoop(){
+    if(raf) return;
+    lastT=performance.now();
+    raf=requestAnimationFrame(frame);
+  }
+
+  function frame(now){
+    const dt=clamp((now-lastT)/1000,.001,.05);
+    lastT=now;
+    time+=dt;
+
+    if(closing){
+      openT=Math.max(0,openT-dt*3.4);
+      if(openT<=0){
+        closing=false;isOpen=false;
+        ov.classList.remove('on');
+        ctx.clearRect(0,0,W,H);
+        raf=null;
+        return;
+      }
+    }else{
+      openT=Math.min(1,openT+dt*2.8);
+    }
+
+    const ease=1-Math.pow(1-openT,3);
+    const dark=document.body.classList.contains('dark');
+    burst=Math.max(0,burst-dt*1.65);
+    stim=Math.max(0,stim-dt*.9);
+
+    const lvl=readAudio(dt);
+    energy+=(lvl-energy)*clamp(dt*12,0,1);
+    const act=clamp(Math.max(energy,stim*.65),0,1);
+    const breathe=Math.sin(time*1.8)*.032;
+    const rad=R*(.32+.68*ease)*(1+breathe+act*.14);
+
+    ctx.clearRect(0,0,W,H);
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.globalAlpha=ease;
+
+    // Aura exterior
+    const auraR=rad*(2.05+act*.45);
+    const aura=ctx.createRadialGradient(0,0,rad*.22,0,0,auraR);
+    aura.addColorStop(0,`rgba(255,48,68,${(dark?.52:.34)+act*.24})`);
+    aura.addColorStop(.45,`rgba(220,38,38,${(dark?.22:.16)+act*.14})`);
+    aura.addColorStop(1,'rgba(220,38,38,0)');
+    ctx.fillStyle=aura;
+    ctx.beginPath();ctx.arc(0,0,auraR,0,TAU);ctx.fill();
+
+    // Ondas expansivas
+    for(let i=ripples.length-1;i>=0;i--){
+      const rp=ripples[i];
+      rp.r+=rp.v*dt;
+      rp.a-=dt*.9;
+      if(rp.a<=0){ripples.splice(i,1);continue;}
+      ctx.strokeStyle=`rgba(239,68,68,${rp.a*(dark?.75:.55)})`;
+      ctx.lineWidth=rp.w;
+      ctx.beginPath();ctx.arc(0,0,rp.r,0,TAU);ctx.stroke();
+    }
+
+    // Corona de 64 barras de espectro
+    const bars=64;
+    for(let i=0;i<bars;i++){
+      const ang=(i/bars)*TAU+time*(.18+act*.35);
+      let bin=0;
+      if(fd&&!speaking){
+        bin=fd[Math.floor((i/bars)*(fd.length*.45))]/255;
+      }else{
+        bin=(Math.sin(i*.45+time*6.2)*.5+.5)*(.28+act*.72);
+      }
+      const len=rad*(.07+bin*(.18+act*.32)+act*.06);
+      const r0=rad*1.04,r1=r0+len;
+      ctx.strokeStyle=`rgba(${dark?'255,70,85':'215,24,42'},${clamp(.28+bin*.68,.2,1)})`;
+      ctx.lineWidth=Math.max(1.8,rad*.018);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang)*r0,Math.sin(ang)*r0);
+      ctx.lineTo(Math.cos(ang)*r1,Math.sin(ang)*r1);
+      ctx.stroke();
+    }
+
+    // 3 anillos orbitales segmentados
+    const rings=[
+      {r:1.22,w:2.2,sp:.42*calm,segs:3,span:1.35,a:.72},
+      {r:1.36,w:1.6,sp:-.3*calm,segs:4,span:.92,a:.5},
+      {r:1.5,w:1.2,sp:.18*calm,segs:6,span:.52,a:.34}
+    ];
+    rings.forEach(rg=>{
+      const rot=time*rg.sp*(1+act*1.25);
+      ctx.strokeStyle=`rgba(239,68,68,${clamp(rg.a+act*.25,0,1)})`;
+      ctx.lineWidth=rg.w;
+      for(let s=0;s<rg.segs;s++){
+        const a0=rot+(s/rg.segs)*TAU;
+        ctx.beginPath();
+        ctx.arc(0,0,rad*rg.r,a0,a0+rg.span);
+        ctx.stroke();
+      }
+    });
+
+    // Onda viva interior
+    ctx.strokeStyle=dark?'rgba(255,155,165,.85)':'rgba(190,18,38,.78)';
+    ctx.lineWidth=Math.max(2,rad*.016);
+    ctx.beginPath();
+    const pts=96;
+    for(let i=0;i<=pts;i++){
+      const th=(i/pts)*TAU;
+      let wave=0;
+      if(td&&!speaking){
+        wave=td[Math.floor((i/pts)*(td.length-1))]*rad*(.42+act*.5);
+      }else{
+        wave=Math.sin(th*6+time*8)*rad*(.025+act*.09)+Math.cos(th*11-time*6)*rad*(.012+act*.04);
+      }
+      const rr=rad*.72+wave;
+      const x=Math.cos(th)*rr,y=Math.sin(th)*rr;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    // Núcleo incandescente
+    const coreG=ctx.createRadialGradient(-rad*.12,-rad*.14,rad*.04,0,0,rad*.62);
+    coreG.addColorStop(0,'#fff5f5');
+    coreG.addColorStop(.28,'#ff6b78');
+    coreG.addColorStop(.62,'#dc2626');
+    coreG.addColorStop(1,'rgba(127,29,29,.88)');
+    ctx.fillStyle=coreG;
+    ctx.beginPath();ctx.arc(0,0,rad*(.52+act*.08),0,TAU);ctx.fill();
+
+    // Brillo central pulsante
+    const hot=ctx.createRadialGradient(0,0,0,0,0,rad*.28);
+    hot.addColorStop(0,`rgba(255,255,255,${.75+act*.25})`);
+    hot.addColorStop(1,'rgba(255,120,130,0)');
+    ctx.fillStyle=hot;
+    ctx.beginPath();ctx.arc(0,0,rad*.28,0,TAU);ctx.fill();
+
+    // Partículas flotantes
+    sparks.forEach(sp=>{
+      sp.a+=sp.s*dt*(1+act*1.4);
+      const rr=rad*(sp.r+Math.sin(time*sp.sp+sp.p)*.08+act*.14);
+      const alpha=clamp(.25+.45*(Math.sin(time*sp.sp+sp.p)*.5+.5)+act*.25,0,1);
+      ctx.fillStyle=`rgba(${dark?'255,130,140':'220,38,38'},${alpha})`;
+      ctx.beginPath();
+      ctx.arc(Math.cos(sp.a)*rr,Math.sin(sp.a)*rr,sp.sz*(1+act*.35),0,TAU);
+      ctx.fill();
+    });
+
+    ctx.restore();
+    raf=requestAnimationFrame(frame);
+  }
 })();
 </script>
 </body>
