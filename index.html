@@ -8036,6 +8036,35 @@ btn.addEventListener('click',runExport);
         const v=an&&td&&!speaking&&voice>.02&&k*7<td.length?clamp(td[k*7]/Math.max(.04,peak),-1.5,1.5):Math.sin(k*.45+t*14)*.6;
         return pol(RR*(.9+v*S*.09),i/128*TAU-Math.PI/2);
       });
-      line(wave,red(S*.1
+      line(wave,red(S*.18),7);line(wave,red(Math.min(.9,S*1.3)),1.6);
+    }
+
+    // Chispas
+    for(let i=sparks.length-1;i>=0;i--){
+      const p=sparks[i];p.life-=dt;
+      if(p.life<=0){sparks.splice(i,1);continue;}
+      p.r+=p.v*dt;p.v*=.96;
+      line([pol(p.r,p.a),pol(p.r+p.v*.05,p.a)],red(Math.min(1,p.life*1.6),'255,30,56'),2.2);
+    }
+
+    // Arcos eléctricos
+    if(S>.26&&Math.random()<S*.28*calm) spawnArc();
+    for(let i=arcs.length-1;i>=0;i--){
+      const a=arcs[i];a.life-=dt;
+      if(a.life<=0){arcs.splice(i,1);continue;}
+      const al=a.life/.24,pts=a.p.map(p=>pol(p[1],p[0]));
+      line(pts,red(al*.38),4.2);line(pts,red(al*.95,'255,34,60'),1.45);
+    }
+
+    raf=requestAnimationFrame(frame);
+  }
+
+  document.addEventListener('visibilitychange',()=>{
+    cancelAnimationFrame(raf);
+    raf=null;
+    if(isOpen&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame);}
+  });
+})();
+</script>
 </body>
 </html> 
