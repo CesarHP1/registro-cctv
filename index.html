@@ -7353,13 +7353,114 @@ btn.addEventListener('click',runExport);
     }catch(_){}
   }
 
+ const USE_MIC_METER=false; // pon true si quieres barras por micrófono crudo
+  let lastSpokenNorm='',lastSpokenAt=0,interimTimer=null,recStartedAt=0,watchTimer=null,recGen=0,firstToastShown=false;
+
+  function isEcho(tNorm){
+    if(!lastSpokenNorm||performance.now()-lastSpokenAt>2200) return false;
+    const w=tNorm.split(' ').filter(x=>x.length>2);
+    if(!w.length) return false;
+    const sw=new Set(lastSpokenNorm.split(' '));
+    let hit=0;
+    for(const x of w) if(sw.has(x)) hit++;
+    return hit/w.length>=0.75;
+  }
+
   function safeStartRec(){
-    if(!listening||pausedByApp||speaking||recActive||!rec) return;
-    try{rec.start();}catch(_){}
+    if(!listening||pausedByApp||speaking||recActive||!SR) return;
+    if(rec){const old=rec;rec=null;try{old.onend=null;old.onerror=null;old.onresult=null;old.abort();}catch(_){}}
+    const gen=++recGen;
+    const r=rec=new SR();
+    r.lang='es-MX';
+    r.continuous=true;
+    r.interimResults=true;
+    r.maxAlternatives=4;
+    r.onstart=()=>{
+      if(gen!==recGen) return;
+      recActive=true;
+      recStartedAt=Date.now();
+      hitWake=-1;hitClose=-1;hitFinal=-1;
+      syncBtn();
+      if(firstToastShown){firstToastShown=false;sayToast('Ultron escuchando — di «Hola Ultron»');}
+    };
+    r.onresult=e=>{
+      if(gen!==recGen||speaking||closePending||closing||performance.now()<speakLockUntil) return;
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const res=e.results[i];
+        const alts=Array.from(res).map(a=>a.transcript||'');
+        const norms=alts.map(norm);
+        const primary=(alts[0]||'').trim();
+        if(!primary) continue;
+        if(isEcho(norms[0])&&!norms.some(esCierre)) continue;
+        if(!isOpen){
+          if(i!==hitWake&&norms.some(esWake)){
+            hitWake=i;
+            openCore(true,res.isFinal?primary:'');
+            return;
+          }
+        }else{
+          stimPulse(1100,false);
+          if(!res.isFinal) setLive(primary);
+          if(i!==hitClose&&norms.some(esCierre)){
+            clearTimeout(interimTimer);
+            hitClose=i;
+            addMsg('u',primary);
+            closeCore(true,byePhrase(norms.find(esCierre)||norms[0]));
+            return;
+          }
+          if(res.isFinal&&i!==hitFinal){
+            clearTimeout(interimTimer);
+            hitFinal=i;
+            clearLive();
+            handleCommand(primary);
+            return;
+          }
+          if(!res.isFinal&&isActionNorm(norms[0])){
+            clearTimeout(interimTimer);
+            const snap=primary;
+            interimTimer=setTimeout(()=>{
+              if(isOpen&&!closing&&!closePending&&!speaking){
+                hitFinal=i;
+                clearLive();
+                handleCommand(snap);
+              }
+            },650);
+          }
+        }
+      }
+    };
+    r.onerror=e=>{
+      if(gen!==recGen) return;
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+        stopListening();
+        const extra=location.protocol==='file:'?' (abre la app con localhost o https)':'';
+        sayToast('Permite el micrófono para usar Ultron por voz'+extra);
+      }else if(e.error==='audio-capture'){
+        stopListening();
+        sayToast('No se encontró un micrófono disponible');
+      }
+    };
+    r.onend=()=>{
+      if(gen!==recGen) return;
+      recActive=false;
+      if(listening&&!pausedByApp&&!speaking){
+        clearTimeout(retry);
+        retry=setTimeout(safeStartRec,90);
+      }
+    };
+    try{r.start();}catch(_){
+      recActive=false;
+      if(listening&&!pausedByApp&&!speaking){
+        clearTimeout(retry);
+        retry=setTimeout(safeStartRec,300);
+      }
+    }
   }
 
   function speak(text,onDone){
     if(isOpen) addMsg('a',text);
+    lastSpokenNorm=norm(text);
+    lastSpokenAt=performance.now();
     if(typeof MU!=='undefined'&&MU){
       sayToast('Sonido silenciado (el mensaje aparece en el panel)');
       if(onDone) onDone();
@@ -7371,46 +7472,45 @@ btn.addEventListener('click',runExport);
     }
     clearTimeout(speakSafety);
     clearTimeout(speakTimer);
+    clearTimeout(interimTimer);
     speaking=true;
     wakeUntil=Math.max(wakeUntil,performance.now()+3500);
     if(!closePending) setStatus('Hablando…');
-    try{if(rec&&recActive)rec.stop();}catch(_){}
+    if(rec){const old=rec;rec=null;recActive=false;try{old.onend=null;old.onerror=null;old.onresult=null;old.abort();}catch(_){}}
 
     let called=false;
     const finish=()=>{
       if(called) return;
       called=true;
       speaking=false;
+      lastSpokenAt=performance.now();
       clearTimeout(speakSafety);
       clearTimeout(speakTimer);
-      speakLockUntil=performance.now()+480;
+      speakLockUntil=performance.now()+140;
       if(isOpen&&!closing&&!closePending) setStatus('Escuchando…');
       clearTimeout(retry);
-      retry=setTimeout(safeStartRec,280);
+      retry=setTimeout(safeStartRec,60);
       if(onDone) onDone();
     };
 
-    try{
-      if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();
-    }catch(_){}
+    try{if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();}catch(_){}
 
-    // Pausa corta para evitar el bug de Chrome donde cancel()+speak() juntos se callan
     speakTimer=setTimeout(()=>{
       try{
         speechSynthesis.resume();
         const u=new SpeechSynthesisUtterance(text);
         u.lang='es-MX';
         u.pitch=.78;
-        u.rate=.96;
+        u.rate=.98;
         u.volume=1;
         ulVoice=ulVoice||pickVoice();
         if(ulVoice) u.voice=ulVoice;
         u.onend=finish;
         u.onerror=finish;
-        speakSafety=setTimeout(finish,Math.max(4000,text.length*95));
+        speakSafety=setTimeout(finish,Math.max(3800,text.length*88));
         speechSynthesis.speak(u);
       }catch(_){finish();}
-    },75);
+    },55);
   }
 
   // Acción: descargar Excel
@@ -7500,37 +7600,223 @@ btn.addEventListener('click',runExport);
     },{enableHighAccuracy:false,timeout:9000,maximumAge:600000});
   }
 
+// Lectura de actividades y reportes reales de la app
+  const ulIsExt=a=>/^EXT-/i.test(String(a&&a.folio||''));
+  const fmtDia=iso=>{if(!iso||!/^\d{4}-\d{2}-\d{2}/.test(iso))return'';const p=iso.slice(0,10).split('-');return(+p[2])+' de '+MES_N[+p[1]-1];};
+  const fmtRng=(d1,d2)=>{
+    if(!d1&&!d2) return 'sin fechas definidas';
+    if(!d1) return 'hasta el '+fmtDia(d2);
+    if(!d2||d1===d2) return 'del '+fmtDia(d1);
+    const p1=d1.slice(0,10).split('-'),p2=d2.slice(0,10).split('-');
+    if(p1[0]===p2[0]&&p1[1]===p2[1]) return 'del '+(+p1[2])+' al '+(+p2[2])+' de '+MES_N[+p2[1]-1];
+    return 'del '+fmtDia(d1)+' al '+fmtDia(d2);
+  };
+  const plur=(n,s,p)=>n===1?s:p;
+  const fNum=f=>{const m=String(f||'').match(/\d+/);return m?parseInt(m[0],10):0;};
+  const safeScope=()=>{try{return typeof scope==='function'?scope():(Array.isArray(A)?A:[]);}catch(_){return [];}};
+  const getRepsSorted=()=>{
+    if(typeof C==='undefined'||!Array.isArray(C)) return [];
+    return C.slice().sort((a,b)=>String(b.d2||b.creado||'').localeCompare(String(a.d2||a.creado||''))||fNum(b.folio)-fNum(a.folio));
+  };
+  const repActs=c=>{
+    if(!c) return [];
+    try{const sn=typeof cSnap==='function'?cSnap(c):null;if(sn&&sn.length) return sn;}catch(_){}
+    try{
+      const s=typeof cSets==='function'?cSets(c):{closed:[],open:[]};
+      const ids=new Set((s.closed||[]).concat(s.open||[]));
+      const lim=c.d2||'9999-12-31';
+      return (typeof A!=='undefined'&&Array.isArray(A)?A:[]).filter(a=>ids.has(a.folio)&&(a.fecha||'')<=lim);
+    }catch(_){return [];}
+  };
+  const allKnownActs=()=>{
+    const map=new Map();
+    const put=(a,src)=>{
+      if(!a||!a.folio) return;
+      const key=String(a.folio).toUpperCase()+'|'+String(a.fecha||'');
+      if(!map.has(key)) map.set(key,{a,src});
+    };
+    (typeof A!=='undefined'&&Array.isArray(A)?A:[]).forEach(a=>put(a,'Actual'));
+    getRepsSorted().forEach(c=>repActs(c).forEach(a=>put(a,c.folio||'reporte')));
+    return Array.from(map.values());
+  };
+  const shortItem=a=>{
+    const loc=[a.ubicacion,a.equipo].filter(Boolean).join(', ');
+    const just=(a.justificacion||'').trim();
+    return a.folio+(loc?' en '+loc:'')+(just?', '+just:'');
+  };
+
+  function buildBreakdown(list,label,d1,d2,fb,tNorm){
+    const hasDetail=list&&list.length>0;
+    const t=hasDetail?list.length:(fb?+fb.t||0:0);
+    const rng=fmtRng(d1,d2);
+    if(!t) return label+', '+rng+', no hay actividades registradas.';
+
+    if(hasDetail){
+      if(/\b(solo\s+)?escalad[ao]s?\b/.test(tNorm)&&!/\b(pendient|concluid|resumen|como vamos|actividades tengo|cuantas tengo)\b/.test(tNorm)){
+        const es=list.filter(a=>a.estatus==='Escalado');
+        return es.length?label+' tienes '+es.length+' '+plur(es.length,'escalada','escaladas')+': '+es.slice(0,3).map(shortItem).join('; ')+(es.length>3?', y '+(es.length-3)+' más.':'.'):label+' no tienes actividades escaladas.';
+      }
+      if(/\b(en proceso|trabajando)\b/.test(tNorm)&&!/\b(resumen|como vamos|pendient|concluid|escalad)\b/.test(tNorm)){
+        const ep=list.filter(a=>a.estatus==='En proceso');
+        return ep.length?label+' tienes '+ep.length+' en proceso: '+ep.slice(0,3).map(shortItem).join('; ')+(ep.length>3?', y '+(ep.length-3)+' más.':'.'):label+' no tienes actividades en proceso.';
+      }
+      if(/\b(extraordinari[ao]s?|extras?|fuera de plan)\b/.test(tNorm)&&!/\b(resumen|como vamos|planead|pendient|concluid|escalad|mas)\b/.test(tNorm)){
+        const ex=list.filter(ulIsExt);
+        if(!ex.length) return label+' no tienes actividades extraordinarias.';
+        const exC=ex.filter(a=>a.estatus==='Concluido').length;
+        return label+' tienes '+ex.length+' '+plur(ex.length,'extraordinaria','extraordinarias')+' ('+exC+' '+plur(exC,'concluida','concluidas')+'): '+ex.slice(0,3).map(shortItem).join('; ')+(ex.length>3?', y '+(ex.length-3)+' más.':'.');
+      }
+      if(/\b(prioridad alta|urgentes?|alta prioridad)\b/.test(tNorm)){
+        const al=list.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido');
+        return al.length?label+' tienes '+al.length+' de prioridad alta abiertas: '+al.slice(0,3).map(shortItem).join('; ')+(al.length>3?', y '+(al.length-3)+' más.':'.'):label+' no tienes actividades abiertas de prioridad alta.';
+      }
+      if(/\b(cuales|que)\s+(estan\s+|quedan\s+|son\s+las\s+)?pendientes?\b/.test(tNorm)){
+        const ab=list.filter(a=>a.estatus!=='Concluido');
+        return ab.length?label+' quedan '+ab.length+' abiertas: '+ab.slice(0,3).map(shortItem).join('; ')+(ab.length>3?', y '+(ab.length-3)+' más.':'.'):label+' no queda ninguna pendiente, todo está concluido.';
+      }
+    }
+
+    const pl=hasDetail?list.filter(a=>!ulIsExt(a)).length:0;
+    const ex=hasDetail?list.filter(ulIsExt).length:0;
+    const conc=hasDetail?list.filter(a=>a.estatus==='Concluido').length:(fb?+fb.conc||0:0);
+    const soloP=hasDetail?list.filter(a=>a.estatus==='Pendiente').length:(fb?+fb.pend||0:0);
+    const enPr=hasDetail?list.filter(a=>a.estatus==='En proceso').length:0;
+    const esca=hasDetail?list.filter(a=>a.estatus==='Escalado').length:0;
+    const abiertas=hasDetail?(soloP+enPr+esca):(fb?+fb.pend||Math.max(0,t-conc):0);
+    const alta=hasDetail?list.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido').length:0;
+    const pct=t?Math.round(conc*100/t):0;
+
+    let msg=label+', '+rng+', tienes '+t+' '+plur(t,'actividad','actividades');
+    if(hasDetail) msg+=ex>0?': '+pl+' '+plur(pl,'planeada','planeadas')+' y '+ex+' '+plur(ex,'extraordinaria','extraordinarias'):' planeadas';
+    msg+='. '+conc+' '+plur(conc,'concluida','concluidas')+' ('+pct+' por ciento). ';
+    if(!abiertas) msg+='Todo está cerrado, sin pendientes.';
+    else if(hasDetail){
+      const parts=[];
+      if(soloP) parts.push(soloP+' '+plur(soloP,'pendiente','pendientes'));
+      if(enPr) parts.push(enPr+' en proceso');
+      if(esca) parts.push(esca+' '+plur(esca,'escalada','escaladas'));
+      msg+='Quedan '+abiertas+' abiertas: '+parts.join(', ')+(alta?', con '+alta+' de prioridad alta':'')+'.';
+    }else msg+='Quedan '+abiertas+' pendientes.';
+    return msg;
+  }
+
+  function runCurrentSummary(tNorm,prefix){
+    stimPulse(4500,true);
+    const L=safeScope();
+    const activeRep=(typeof VIEW!=='undefined'&&VIEW&&VIEW!=='__INV__')?getRepsSorted().find(x=>x.id===VIEW):null;
+    const ds=L.map(a=>a.fecha).filter(Boolean).sort();
+    const d1=activeRep?activeRep.d1:((typeof P!=='undefined'&&P.d1)||ds[0]||'');
+    const d2=activeRep?activeRep.d2:((typeof P!=='undefined'&&P.d2)||ds[ds.length-1]||'');
+    const label=activeRep?'En el reporte '+activeRep.folio:'En el periodo actual';
+    speak((prefix||'')+buildBreakdown(L,label,d1,d2,activeRep,tNorm));
+  }
+
+  function runPrevWeek(tNorm,prefix){
+    stimPulse(4500,true);
+    const reps=getRepsSorted();
+    const back=/\b(hace dos semanas|penultim[ao]|antepasada)\b/.test(tNorm)?1:0;
+    const rep=reps[back];
+    if(rep){
+      speak((prefix||'')+buildBreakdown(repActs(rep),'En el reporte '+rep.folio,rep.d1,rep.d2,rep,tNorm));
+      return;
+    }
+    const now=new Date();
+    const dow=(now.getDay()+6)%7;
+    const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow-7*(back+1));
+    const sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const d1=iso(mon),d2=iso(sun);
+    const L=allKnownActs().filter(x=>x.a.fecha>=d1&&x.a.fecha<=d2).map(x=>x.a);
+    if(!L.length){speak((prefix||'')+'No encontré reportes cerrados ni actividades registradas para la semana '+fmtRng(d1,d2)+'.');return;}
+    speak((prefix||'')+buildBreakdown(L,'La semana anterior',d1,d2,null,tNorm));
+  }
+
+  function runReportsList(prefix){
+    stimPulse(4200,true);
+    const reps=getRepsSorted();
+    if(!reps.length){speak((prefix||'')+'Aún no tienes reportes cerrados guardados.');return;}
+    const items=reps.slice(0,5).map(r=>r.folio+', '+fmtRng(r.d1,r.d2)+' ('+r.t+' actividades)').join('; ');
+    speak((prefix||'')+'Tienes '+reps.length+' '+plur(reps.length,'reporte cerrado','reportes cerrados')+': '+items+(reps.length>5?', y '+(reps.length-5)+' más.':'.'));
+  }
+
+  function runFolioLookup(req,tNorm,prefix){
+    stimPulse(4600,true);
+    if(req.kind==='REP'){
+      const rep=getRepsSorted().find(c=>fNum(c.folio)===req.num);
+      if(!rep){speak((prefix||'')+'No encontré el reporte '+req.num+' en tu historial.');return;}
+      speak((prefix||'')+buildBreakdown(repActs(rep),'En el reporte '+rep.folio,rep.d1,rep.d2,rep,tNorm));
+      return;
+    }
+    const all=allKnownActs();
+    const hit=all.find(({a})=>{
+      if(fNum(a.folio)!==req.num) return false;
+      if(req.kind==='EXT') return ulIsExt(a);
+      if(req.kind==='ACT') return !ulIsExt(a);
+      return true;
+    });
+    if(!hit){
+      const lbl=req.kind==='EXT'?'EXT-'+req.num:req.kind==='ACT'?'ACT-'+req.num:'folio '+req.num;
+      speak((prefix||'')+'No encontré '+lbl+' en el periodo actual ni en reportes anteriores.');
+      return;
+    }
+    const {a,src}=hit;
+    const parts=[
+      a.folio+' ('+(ulIsExt(a)?'extraordinaria':'planeada')+')',
+      src!=='Actual'?'del reporte '+src:'en el periodo actual',
+      a.fecha?'fecha '+fmtDia(a.fecha):'',
+      'estatus '+(a.estatus||'sin definir'),
+      a.tipo?'tipo '+a.tipo:'',
+      [a.ubicacion,a.equipo].filter(Boolean).length?'en '+[a.ubicacion,a.equipo].filter(Boolean).join(', '):'',
+      (a.accion||a.falla)?(a.accion||a.falla):'',
+      (a.estatus!=='Concluido'&&(a.justificacion||'').trim())?'motivo: '+a.justificacion.trim():''
+    ].filter(Boolean);
+    speak((prefix||'')+parts.join(', ')+'.');
+  }
+
+  function runDateRangeQuery(dr,tNorm,prefix){
+    stimPulse(4500,true);
+    const repExact=getRepsSorted().find(c=>c.d1===dr.d1&&c.d2===dr.d2);
+    if(repExact){speak((prefix||'')+buildBreakdown(repActs(repExact),'En el reporte '+repExact.folio,repExact.d1,repExact.d2,repExact,tNorm));return;}
+    const L=allKnownActs().filter(x=>x.a.fecha>=dr.d1&&x.a.fecha<=dr.d2).map(x=>x.a);
+    speak((prefix||'')+buildBreakdown(L,'En ese rango',dr.d1,dr.d2,null,tNorm));
+  }
+
+  function isActionNorm(t){
+    return esExcel(t)||!!parseFolioReq(t)||!!parseDateRange(t)||esListaRep(t)||esSemAnt(t)||esActQuery(t)||esRepActual(t)||esClima(t)||esFecha(t)||esHora(t);
+  }
+
   function routeAction(t,prefix){
     if(esExcel(t)){runExcelCommand(prefix);return true;}
+    const fReq=parseFolioReq(t);
+    if(fReq){runFolioLookup(fReq,t,prefix);return true;}
+    const dReq=parseDateRange(t);
+    if(dReq){runDateRangeQuery(dReq,t,prefix);return true;}
+    if(esListaRep(t)){runReportsList(prefix);return true;}
+    if(esSemAnt(t)){runPrevWeek(t,prefix);return true;}
+    if(esActQuery(t)||esRepActual(t)){runCurrentSummary(t,prefix);return true;}
     if(esClima(t)){runWeatherCommand(prefix);return true;}
     const wantD=esFecha(t),wantT=esHora(t);
     if(wantD||wantT){runDateTimeCommand(wantD,wantT,prefix);return true;}
     return false;
   }
 
-  // Procesador de instrucciones (listo para crecer)
+  // Procesador de instrucciones
   function handleCommand(raw){
     if(closePending||closing) return;
     const tNorm=norm(raw);
     if(!tNorm) return;
     const now=performance.now();
-    if(tNorm===lastCmdNorm&&now-lastCmdAt<1800) return;
+    if(tNorm===lastCmdNorm&&now-lastCmdAt<1500) return;
     lastCmdNorm=tNorm;lastCmdAt=now;
 
     addMsg('u',raw);
     stimPulse(4500,true);
 
-    if(esCierre(tNorm)){
-      closeCore(true,byePhrase(tNorm));
-      return;
-    }
+    if(esCierre(tNorm)){closeCore(true,byePhrase(tNorm));return;}
     if(routeAction(tNorm,'')) return;
-    if(esCierreFinal(tNorm)){
-      closeCore(true,byePhrase(tNorm));
-      return;
-    }
+    if(esCierreFinal(tNorm)){closeCore(true,byePhrase(tNorm));return;}
     if(/\b(como estas|que tal|que haces|todo bien)\b/.test(tNorm)){
-      speak('Todo listo, '+getUserName()+'. Puedes preguntarme el día, la temperatura o pedirme el Excel.');
+      speak('Todo listo, '+getUserName()+'. Puedes pedirme tus actividades, la semana anterior, un folio o el Excel.');
       return;
     }
     if(/\b(me escuchas|estas ahi|sigues ahi|me oyes|funciona)\b/.test(tNorm)){
@@ -7546,9 +7832,8 @@ btn.addEventListener('click',runExport);
       return;
     }
 
-    // Hook para el futuro agente
     window.onUltronCommand(raw);
-    speak('Te escuché, '+getUserName()+'. Puedes preguntarme qué día es hoy, la temperatura, pedirme el Excel o decirme gracias Ultron para cerrar.');
+    speak('Te escuché, '+getUserName()+'. Pregúntame por tus actividades, la semana anterior, un folio o pídeme el Excel.');
   }
 
   function updateOrigin(){
@@ -7558,28 +7843,23 @@ btn.addEventListener('click',runExport);
     originR=Math.max(10,Math.min(br.width,br.height)*.3);
   }
 
-  // Abrir / cerrar núcleo
   function openCore(greet=true,initialRaw=''){
     if(isOpen&&!closing&&!closePending){
-      if(initialRaw){
-        const tn=norm(initialRaw);
-        if(esExcel(tn)||esClima(tn)||esFecha(tn)||esHora(tn)) handleCommand(initialRaw);
-      }
+      if(initialRaw&&isActionNorm(norm(initialRaw))) handleCommand(initialRaw);
       return;
     }
-    clearTimeout(closeFallback);
+    clearTimeout(closeFallback);clearTimeout(interimTimer);
     updateOrigin();
     isOpen=true;closing=false;closePending=false;
     ov.classList.add('on');
     btn.classList.add('ul-open','ul-away');
     hitClose=-1;hitFinal=-1;
-    clearLive();
-    setStatus('Escuchando…');
+    clearLive();setStatus('Escuchando…');
     wakeUntil=0;
     startLoop();
     const u=getUserName();
     const initNorm=initialRaw?norm(initialRaw):'';
-    if(initNorm&&(esExcel(initNorm)||esClima(initNorm)||esFecha(initNorm)||esHora(initNorm))){
+    if(initNorm&&isActionNorm(initNorm)){
       addMsg('u',initialRaw);
       routeAction(initNorm,'Hola, '+u+'. ');
     }else if(greet){
@@ -7590,55 +7870,40 @@ btn.addEventListener('click',runExport);
 
   function closeCore(sayBye=false,customBye=''){
     if(!isOpen||closing) return;
-    clearLive();
-    clearTimeout(closeFallback);
+    clearLive();clearTimeout(closeFallback);clearTimeout(interimTimer);
     wakeUntil=0;
-
     const doClose=()=>{
       clearTimeout(closeFallback);
       if(!isOpen||closing) return;
-      closePending=false;
-      closing=true;
+      closePending=false;closing=true;
       updateOrigin();
       btn.classList.remove('ul-open');
       clearTimeout(retry);
-      retry=setTimeout(safeStartRec,320);
+      retry=setTimeout(safeStartRec,90);
     };
-
     if(!sayBye){
       try{if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();}catch(_){}
-      speaking=false;
-      doClose();
-      return;
+      speaking=false;doClose();return;
     }
     if(closePending){doClose();return;}
-    closePending=true;
-    setStatus('Cerrando…');
+    closePending=true;setStatus('Cerrando…');
     const msg=customBye||('De nada, '+getUserName()+'.');
-    // Respaldo garantizado: nunca se queda pegado si Chrome falla en u.onend
-    closeFallback=setTimeout(doClose,Math.min(2800,Math.max(1600,msg.length*75+500)));
+    closeFallback=setTimeout(doClose,Math.min(2800,Math.max(1500,msg.length*72+450)));
     speak(msg,doClose);
   }
 
-  // Medidor de audio (solo escritorio)
   async function startMeter(){
-    if(an||meterPending||movil||!navigator.mediaDevices?.getUserMedia) return;
+    if(!USE_MIC_METER||an||meterPending||movil||!navigator.mediaDevices?.getUserMedia) return;
     meterPending=true;
     try{
       ac=ac||new (window.AudioContext||window.webkitAudioContext)();
       if(ac.state!=='running') ac.resume().catch(()=>{});
       stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(listening){
-        an=ac.createAnalyser();
-        an.fftSize=1024;
-        an.smoothingTimeConstant=.6;
+        an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.6;
         ac.createMediaStreamSource(stream).connect(an);
-        td=new Float32Array(an.fftSize);
-        fd=new Uint8Array(an.frequencyBinCount);
-      }else{
-        stream.getTracks().forEach(k=>k.stop());
-        stream=null;
-      }
+        td=new Float32Array(an.fftSize);fd=new Uint8Array(an.frequencyBinCount);
+      }else{stream.getTracks().forEach(k=>k.stop());stream=null;}
     }catch(_){}
     meterPending=false;
   }
@@ -7650,10 +7915,8 @@ btn.addEventListener('click',runExport);
 
   function listenLevel(dt){
     if(!an||!ac||ac.state!=='running'||!td||!fd) return 0;
-    an.getFloatTimeDomainData(td);
-    an.getByteFrequencyData(fd);
-    let q=0;
-    for(let i=0;i<td.length;i++) q+=td[i]*td[i];
+    an.getFloatTimeDomainData(td);an.getByteFrequencyData(fd);
+    let q=0;for(let i=0;i<td.length;i++) q+=td[i]*td[i];
     const rms=Math.sqrt(q/td.length);
     noise+=(rms-noise)*Math.min(1,dt*(rms<noise?6:.08));
     peak=Math.max(rms,peak*Math.exp(-dt*.2),noise*5,.04);
@@ -7665,90 +7928,34 @@ btn.addEventListener('click',runExport);
     btn.classList.toggle('ul-listen',listening&&!pausedByApp);
   }
 
+  function startWatchdog(){
+    clearInterval(watchTimer);
+    watchTimer=setInterval(()=>{
+      if(!listening||pausedByApp||speaking) return;
+      if(!recActive){safeStartRec();return;}
+      if(!isOpen&&Date.now()-recStartedAt>50000){
+        recActive=false;
+        safeStartRec();
+      }
+    },4000);
+  }
+
   function startListening(showFeedback=false){
-    if(!SR){
-      sayToast('Usa Chrome o Edge para activar Ultron por voz');
-      return;
-    }
+    if(!SR){sayToast('Usa Chrome o Edge para activar Ultron por voz');return;}
     if(ac&&ac.state!=='running') ac.resume().catch(()=>{});
     if(listening) return;
-    listening=true;
-    pausedByApp=false;
+    listening=true;pausedByApp=false;firstToastShown=showFeedback;
     syncBtn();
-    const r=rec=new SR();
-    r.lang='es-MX';
-    r.continuous=true;
-    r.interimResults=true;
-    r.maxAlternatives=4;
-    r.onstart=()=>{
-      recActive=true;
-      hitWake=-1;hitClose=-1;hitFinal=-1;
-      syncBtn();
-      if(showFeedback) sayToast('Ultron escuchando — di «Hola Ultron»');
-    };
-    r.onresult=e=>{
-      if(speaking||closePending||closing||performance.now()<speakLockUntil) return;
-      for(let i=e.resultIndex;i<e.results.length;i++){
-        const res=e.results[i];
-        const alts=Array.from(res).map(a=>a.transcript||'');
-        const norms=alts.map(norm);
-        const primary=(alts[0]||'').trim();
-        if(!isOpen){
-          if(i!==hitWake&&norms.some(esWake)){
-            hitWake=i;
-            openCore(true,res.isFinal?primary:'');
-            return;
-          }
-        }else{
-          if(primary){
-            wakeUntil=Math.max(wakeUntil,performance.now()+4500);
-            if(!res.isFinal) setLive(primary);
-          }
-          if(i!==hitClose&&norms.some(esCierre)){
-            hitClose=i;
-            addMsg('u',primary);
-            closeCore(true,byePhrase(norms.find(esCierre)||norm(primary)));
-            return;
-          }
-          if(res.isFinal&&i!==hitFinal&&primary){
-            hitFinal=i;
-            clearLive();
-            handleCommand(primary);
-            return;
-          }
-        }
-      }
-    };
-    r.onerror=e=>{
-      if(e.error==='not-allowed'||e.error==='service-not-allowed'){
-        stopListening();
-        const extra=location.protocol==='file:'?' (abre la app con localhost o https)':'';
-        sayToast('Permite el micrófono para usar Ultron por voz'+extra);
-      }else if(e.error==='audio-capture'){
-        stopListening();
-        sayToast('No se encontró un micrófono disponible');
-      }else if(e.error==='network'&&showFeedback){
-        sayToast('Sin conexión para reconocer voz');
-      }
-    };
-    r.onend=()=>{
-      recActive=false;
-      if(listening&&!pausedByApp&&!speaking&&rec===r){
-        clearTimeout(retry);
-        retry=setTimeout(safeStartRec,280);
-      }
-    };
     safeStartRec();
+    startWatchdog();
     startMeter();
   }
 
   function stopListening(showFeedback=false){
-    listening=false;
-    recActive=false;
-    clearTimeout(retry);
-    if(rec){const r=rec;rec=null;try{r.abort();}catch(_){}}
-    stopMeter();
-    syncBtn();
+    listening=false;recActive=false;firstToastShown=false;
+    clearTimeout(retry);clearTimeout(interimTimer);clearInterval(watchTimer);
+    if(rec){const old=rec;rec=null;try{old.onend=null;old.onerror=null;old.onresult=null;old.abort();}catch(_){}}
+    stopMeter();syncBtn();
     if(showFeedback) sayToast('Ultron en pausa');
   }
 
