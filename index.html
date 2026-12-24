@@ -7217,10 +7217,10 @@ btn.addEventListener('click',runExport);
     if(liveEl){liveEl.remove();liveEl=null;}
   }
 
-  // Normalización y detección de frases (incluye variantes fonéticas de Chrome)
+ // Normalización y detección de frases (incluye variantes fonéticas de Chrome)
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
-  const hasName=t=>/\b(ul+tr[ao]{1,2}[nm]?|oltr[ao]n?|utr[ao]n?|altr[ao]n?|ultra)\b|\b(el|un|al)\s+tron\b/.test(t);
-  const esWake=t=>hasName(t)||/\b(hola|que onda|oye|ey|despierta|activa|abre|llama a)\s+(ul+tr|oltr|utr|altr|el tron|un tron)/.test(t);
+  const hasName=t=>/\b(ul+tr[ao]{1,2}[nm]?|oltr[ao]n?|utr[ao]n?|altr[ao]n?|urtr[ao]n?|wultron|voltron|ultra)\b|\b(el|un|al|o|ul)\s+tron\b/.test(t);
+  const esWake=t=>hasName(t)||/\b(hola|que onda|oye|ey|hey|despierta|activa|abre|llama a)\s+(ul+tr|oltr|utr|altr|urtr|el tron|un tron|ul tron|o tron)/.test(t);
 
   // Cierres claros (funcionan incluso en resultados parciales)
   const esCierre=t=>
@@ -7235,11 +7235,55 @@ btn.addEventListener('click',runExport);
   // Cierres cortos (solo cuando el reconocimiento ya terminó la frase)
   const esCierreFinal=t=>esCierre(t)||/^(gracias|ok|okey|listo|ya|cerrar|cierra|silencio|pausa|nada|nada gracias|no gracias|estoy bien gracias|todo bien|perfecto gracias)(\s+(gracias|por favor|ya))?$/.test(t);
 
-  const esExcel=t=>/\b(excel|exel|excell)\b/.test(t)||(/\b(descarg|baj|export|gener|sac|dam|pas|mand)\w*/.test(t)&&/\b(hoja|xlsx|archivo|tabla)\b/.test(t));
+  const esExcel=t=>/\b(excel|exel|excell|xlsx)\b/.test(t)||(/\b(descarg|baj|export|gener|sac|dam|pas|mand)\w*/.test(t)&&/\b(hoja|archivo|tabla)\b/.test(t));
   const esFecha=t=>/\b(que dia|que fecha|en que dia|a que estamos|dime el dia|dime la fecha|fecha de hoy|dia es hoy|dia de hoy|que dia estamos)\b/.test(t);
   const esHora=t=>/\b(que hora|dime la hora|tienes la hora|hora es|que horas son)\b/.test(t);
   const esClima=t=>/\b(temperatura|cuantos grados|que grados|grados hay|grados hace|clima|el tiempo|hace frio|hace calor|pronostico|llover|lluvia)\b/.test(t);
+  const esListaRep=t=>/\b(que reportes|cuales reportes|lista de reportes|reportes cerrados|reportes guardados|cuantos reportes|historial de reportes|mis reportes)\b/.test(t);
+  const esSemAnt=t=>/\b(semana anterior|semana pasada|reporte anterior|reporte pasado|ultimo reporte|ultimo cierre|periodo anterior|periodo pasado|cierre anterior|cierre pasado|hace dos semanas|penultima semana|penultimo reporte|antepasada)\b/.test(t);
+  const esActQuery=t=>/\b(actividades|actividad|resumen|estatus|como vamos|cuantas quedan|que queda|que tengo|cuantas tengo|pendientes|pendiente|concluidas|concluida|escaladas|escalada|en proceso|extraordinarias|extraordinaria|planeadas|prioridad alta|avance)\b/.test(t);
+  const esRepActual=t=>/\b(reporte actual|este reporte|esta semana|semana actual|periodo actual|del periodo)\b/.test(t);
 
+  const NUM_W={cero:0,uno:1,una:1,un:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30};
+  const NUM_TOK='(?:[0-9]+|cero|uno|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte|veintiuno|veintidos|veintitres|veinticuatro|veinticinco|veintiseis|veintisiete|veintiocho|veintinueve|treinta)';
+  const MES_N=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const MES_MAP={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
+  const parseSpNum=s=>{
+    const toks=String(s||'').trim().split(/\s+/).filter(Boolean);
+    if(!toks.length) return null;
+    if(/^\d+$/.test(toks[0])) return parseInt(toks[0],10);
+    if(toks.every(w=>/^\d+$/.test(w)||(NUM_W[w]!==undefined&&NUM_W[w]<10))){
+      const d=toks.map(w=>/^\d+$/.test(w)?w:String(NUM_W[w])).join('');
+      return d?parseInt(d,10):null;
+    }
+    if(toks[0]==='cero'){
+      const rest=toks.slice(toks.findIndex(w=>w!=='cero'));
+      return rest.length?parseSpNum(rest.join(' ')):0;
+    }
+    if(toks[1]==='y'&&NUM_W[toks[0]]>=20&&NUM_W[toks[2]]<10) return NUM_W[toks[0]]+NUM_W[toks[2]];
+    return NUM_W[toks[0]]!==undefined?NUM_W[toks[0]]:null;
+  };
+  const RX_REP=new RegExp('\\b(?:folio\\s+)?(?:rep|reporte)\\s+(?:numero\\s+|num\\s+)?('+NUM_TOK+'(?:\\s+(?:'+NUM_TOK+'|y)){0,3})\\b');
+  const RX_ACT=new RegExp('\\b(?:folio\\s+)?(act|actividad|ext|extra|extraordinaria)\\s+(?:numero\\s+|num\\s+)?('+NUM_TOK+'(?:\\s+(?:'+NUM_TOK+'|y)){0,3})\\b');
+  const RX_GEN=new RegExp('\\bfolio\\s+(?:numero\\s+|num\\s+)?('+NUM_TOK+'(?:\\s+(?:'+NUM_TOK+'|y)){0,3})\\b');
+  const parseFolioReq=t=>{
+    const mRep=t.match(RX_REP);
+    if(mRep){const n=parseSpNum(mRep[1]);if(n!==null&&n>0)return{kind:'REP',num:n};}
+    const mAct=t.match(RX_ACT);
+    if(mAct){const n=parseSpNum(mAct[2]);if(n!==null&&n>0)return{kind:/^ext/i.test(mAct[1])?'EXT':'ACT',num:n};}
+    const mGen=t.match(RX_GEN);
+    if(mGen){const n=parseSpNum(mGen[1]);if(n!==null&&n>0)return{kind:'ANY',num:n};}
+    return null;
+  };
+  const parseDateRange=t=>{
+    const m=t.match(/\bdel?\s+(\d{1,2})(?:\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre))?\s+(?:al?|hasta)\s+(?:el\s+)?(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)?\s*(\d{4}))?\b/);
+    if(!m) return null;
+    const yr=m[5]?+m[5]:new Date().getFullYear();
+    const m2=MES_MAP[m[4]],m1=m[2]?MES_MAP[m[2]]:m2;
+    const d1=yr+'-'+String(m1).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0');
+    const d2=yr+'-'+String(m2).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0');
+    return d1<=d2?{d1,d2}:{d1:d2,d2:d1};
+  };
   function getUserName(){
     try{
       const raw=(typeof getCurUser==='function'?getCurUser():'')||'';
