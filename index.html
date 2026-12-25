@@ -6201,11 +6201,11 @@ function makeZip(files){
   for(const f of files){
     const nb=enc.encode(f.n),db=typeof f.d==='string'?enc.encode(f.d):f.d,cr=crc32(db),sz=db.length;
     const lh=new Uint8Array(30+nb.length),lv=new DataView(lh.buffer);
-    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint32(14,cr,true);
-    lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);lv.setUint16(26,nb.length,true);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);
+    lv.setUint32(14,cr,true);lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);lv.setUint16(26,nb.length,true);
     lh.set(nb,30);parts.push(lh,db);
     const ch=new Uint8Array(46+nb.length),cv=new DataView(ch.buffer);
-    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);
     cv.setUint32(16,cr,true);cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);
     cv.setUint16(28,nb.length,true);cv.setUint32(42,off,true);
     ch.set(nb,46);cd.push(ch);off+=lh.length+sz;
@@ -6235,11 +6235,20 @@ const cXml=(r,c,cell)=>{
   return `<c r="${ref}" t="inlineStr"${sa}><is><t xml:space="preserve">${xEsc(v)}</t></is></c>`;
 };
 
-function sheetXml(sh,hasDraw){
+function sheetXml(sh,idx,hasDraw){
   const nsS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const nsR='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-  const sp=sh.landscape?'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>':'';
-  const sv=sh.freezeR?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${sh.freezeR}" topLeftCell="A${sh.freezeR+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:'<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+  const maxR=Math.max(1,sh.rows.length);
+  const maxC=Math.max(1,sh.widths?sh.widths.length:1,...sh.rows.map(r=>(r.cells||[]).length));
+  const tc=sh.tabColor?`<tabColor rgb="FF${sh.tabColor}"/>`:'';
+  const f2p=sh.landscape?'<pageSetUpPr fitToPage="1"/>':'';
+  const sp=(tc||f2p)?`<sheetPr>${tc}${f2p}</sheetPr>`:'';
+  const dim=`<dimension ref="A1:${colL(maxC-1)}${maxR}"/>`;
+  const sel=idx===0?' tabSelected="1"':'';
+  const sv=sh.freezeR
+    ?`<sheetViews><sheetView${sel} workbookViewId="0"><pane ySplit="${sh.freezeR}" topLeftCell="A${sh.freezeR+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${sh.freezeR+1}" sqref="A${sh.freezeR+1}"/></sheetView></sheetViews>`
+    :`<sheetViews><sheetView${sel} workbookViewId="0"/></sheetViews>`;
+  const sfp='<sheetFormatPr defaultRowHeight="18"/>';
   const cols=sh.widths&&sh.widths.length?`<cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'';
   const body=sh.rows.map((row,ri)=>{
     const r=ri+1,ht=row.h?` ht="${row.h}" customHeight="1"`:'';
@@ -6247,8 +6256,9 @@ function sheetXml(sh,hasDraw){
   }).join('');
   const af=sh.autoFilter?`<autoFilter ref="${sh.autoFilter}"/>`:'';
   const mg=sh.merges&&sh.merges.length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'';
-  const ps=sh.landscape?'<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0" paperSize="1"/>':'';
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${nsS}" xmlns:r="${nsR}">${sp}${sv}${cols}<sheetData>${body}</sheetData>${af}${mg}${ps}${hasDraw?'<drawing r:id="rId1"/>':''}</worksheet>`;
+  const pm='<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>';
+  const ps=sh.landscape?`${pm}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0" paperSize="1"/>`:pm;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${nsS}" xmlns:r="${nsR}">${sp}${dim}${sv}${sfp}${cols}<sheetData>${body}</sheetData>${af}${mg}${ps}${hasDraw?'<drawing r:id="rId1"/>':''}</worksheet>`;
 }
 
 const STYLES=(()=>{
@@ -6257,11 +6267,15 @@ const STYLES=(()=>{
   const fl=h=>h?`<fill><patternFill patternType="solid"><fgColor rgb="FF${h}"/><bgColor indexed="64"/></patternFill></fill>`:'<fill><patternFill patternType="none"/></fill>';
   const bd=(c,all,bot,top)=>`<border><left${all?` style="thin"><color rgb="FF${c}"/></left>`:'/>'}<right${all?` style="thin"><color rgb="FF${c}"/></right>`:'/>'}<top${(all||top)?` style="thin"><color rgb="FF${c}"/></top>`:'/>'}<bottom${(all||bot)?` style="${bot?'medium':'thin'}"><color rgb="FF${c}"/></bottom>`:'/>'}<diagonal/></border>`;
   const xf=(fn,flI,bdI,nf,al)=>`<xf numFmtId="${nf||0}" fontId="${fn}" fillId="${flI}" borderId="${bdI}" xfId="0"${nf?' applyNumberFormat="1"':''} applyFont="1" applyFill="1" applyBorder="1"${al?' applyAlignment="1"':''}>${al||''}</xf>`;
-  const alL='<alignment vertical="center" wrapText="1"/>',alT='<alignment horizontal="left" vertical="top" wrapText="1"/>',alC='<alignment horizontal="center" vertical="center" wrapText="1"/>',alR='<alignment horizontal="right" vertical="center"/>';
+  const alL='<alignment horizontal="left" vertical="center" wrapText="1"/>';
+  const alT='<alignment horizontal="left" vertical="top" wrapText="1"/>';
+  const alC='<alignment horizontal="center" vertical="center" wrapText="1"/>';
+  const alR='<alignment horizontal="right" vertical="center"/>';
   const fonts=[
     ft(10,'1F2937',0,0),ft(14,'FFFFFF',1,0),ft(10,'475569',0,1),ft(10,'FFFFFF',1,0),ft(11,'1F2937',1,0),
     ft(9,'475569',1,0),ft(13,'E8590C',1,0),ft(10,'1F2937',1,0),ft(9,'166534',1,0),ft(9,'92400E',1,0),
-    ft(9,'1E40AF',1,0),ft(9,'991B1B',1,0),ft(9,'6B21A8',1,0),ft(9,'334155',1,0),ft(12,'166534',1,0)
+    ft(9,'1E40AF',1,0),ft(9,'991B1B',1,0),ft(9,'6B21A8',1,0),ft(9,'334155',1,0),ft(12,'166534',1,0),
+    ft(12,'92400E',1,0),ft(12,'991B1B',1,0)
   ];
   const fills=[
     fl(''),'<fill><patternFill patternType="gray125"/></fill>',fl('E8590C'),fl('FFF4EC'),fl('1F2937'),
@@ -6275,15 +6289,19 @@ const STYLES=(()=>{
     xf(3,6,1,0,alC),xf(0,0,1,0,alC),xf(0,7,1,0,alL),xf(0,7,1,0,alC),xf(0,7,1,3,alR),
     xf(0,7,1,164,alR),xf(7,0,1,0,alC),xf(7,7,1,0,alC),xf(7,8,3,0,alR),xf(7,8,3,164,alR),
     xf(8,9,1,0,alC),xf(9,8,1,0,alC),xf(10,10,1,0,alC),xf(11,11,1,0,alC),xf(12,12,1,0,alC),
-    xf(14,9,1,164,alC),xf(7,8,3,3,alC),xf(13,13,1,0,alC),xf(0,0,1,0,alT),xf(0,7,1,0,alT)
+    xf(14,9,1,164,alC),xf(7,8,3,3,alC),xf(13,13,1,0,alC),xf(0,0,1,0,alT),xf(0,7,1,0,alT),
+    xf(15,8,1,164,alC),xf(16,11,1,0,alC),xf(7,8,3,165,alC),xf(7,8,3,166,alC),xf(7,8,3,0,alL),
+    xf(0,7,1,0,alL),xf(7,0,1,0,alL),xf(7,7,1,0,alL)
   ];
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${ns}">`+
-    `<numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="0&quot;%&quot;"/></numFmts>`+
+    `<numFmts count="3"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00;-&quot;$&quot;#,##0.00;&quot;-&quot;"/><numFmt numFmtId="165" formatCode="0&quot;%&quot;"/><numFmt numFmtId="166" formatCode="0&quot; act.&quot;"/></numFmts>`+
     `<fonts count="${fonts.length}">${fonts.join('')}</fonts>`+
     `<fills count="${fills.length}">${fills.join('')}</fills>`+
     `<borders count="${borders.length}">${borders.join('')}</borders>`+
     `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`+
-    `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs></styleSheet>`;
+    `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>`+
+    `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`+
+    `<dxfs count="0"/></styleSheet>`;
 })();
 
 function chartXml(ch){
@@ -6334,12 +6352,12 @@ function buildXlsx(sheets){
   }
   files.push({n:'[Content_Types].xml',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${ov.join('')}</Types>`});
   files.push({n:'_rels/.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${nsR}"><Relationship Id="rId1" Type="${relB}/officeDocument" Target="xl/workbook.xml"/></Relationships>`});
-  files.push({n:'xl/workbook.xml',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${relB}"><sheets>${sheets.map((s,i)=>`<sheet name="${xEsc(shName(s.name))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`});
+  files.push({n:'xl/workbook.xml',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${relB}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${sheets.map((s,i)=>`<sheet name="${xEsc(shName(s.name))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`});
   const wbR=sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${relB}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`);
   wbR.push(`<Relationship Id="rId${sheets.length+1}" Type="${relB}/styles" Target="styles.xml"/>`);
   files.push({n:'xl/_rels/workbook.xml.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${nsR}">${wbR.join('')}</Relationships>`});
   files.push({n:'xl/styles.xml',d:STYLES});
-  sheets.forEach((s,i)=>files.push({n:`xl/worksheets/sheet${i+1}.xml`,d:sheetXml(s,i===0&&!!charts)}));
+  sheets.forEach((s,i)=>files.push({n:`xl/worksheets/sheet${i+1}.xml`,d:sheetXml(s,i,i===0&&!!charts)}));
   if(charts){
     files.push({n:'xl/worksheets/_rels/sheet1.xml.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${nsR}"><Relationship Id="rId1" Type="${relB}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`});
     files.push({n:'xl/drawings/drawing1.xml',d:drawXml(charts)});
@@ -6353,15 +6371,21 @@ const banner=(title,sub,ncols)=>{
   const pad=s=>Array.from({length:ncols},(_,i)=>({v:i===0?s:'',s:1}));
   const pad2=s=>Array.from({length:ncols},(_,i)=>({v:i===0?s:'',s:2}));
   const last=colL(ncols-1);
-  return {rows:[{h:30,cells:pad(title)},{h:19,cells:pad2(sub)},{h:9,cells:[]}],merges:[`A1:${last}1`,`A2:${last}2`]};
+  return {rows:[{h:30,cells:pad(title)},{h:20,cells:pad2(sub)},{h:10,cells:[]}],merges:[`A1:${last}1`,`A2:${last}2`]};
 };
 
-function addBlk(rows,ttl,h1,list,tot){
+function addBlk(rows,ttl,h1,list,tot,merges){
+  const rt=rows.length+1;
   rows.push({h:22,cells:[{v:ttl,s:4},{v:'',s:4},{v:'',s:4}]});
+  if(merges)merges.push(`A${rt}:C${rt}`);
   rows.push({h:20,cells:[{v:h1,s:3},{v:'Cant.',s:3},{v:'%',s:3}]});
   const r1=rows.length+1;
-  list.forEach(([k,v])=>rows.push({h:18,cells:[{v:k,s:0},{v:safeN(v),s:5},{v:tot?Math.round(v*100/tot):0,s:7}]}));
+  list.forEach(([k,v],idx)=>{
+    const z=idx%2===1;
+    rows.push({h:18,cells:[{v:k,s:z?12:0},{v:safeN(v),s:z?14:5},{v:tot?Math.round(v*100/tot):0,s:7}]});
+  });
   const r2=rows.length;
+  rows.push({h:20,cells:[{v:'TOTAL',s:34},list.length?{f:`SUM(B${r1}:B${r2})`,v:tot,s:26}:{v:0,s:26},{v:tot?100:0,s:32}]});
   rows.push({h:10,cells:[]});
   return {r1,r2};
 }
@@ -6369,41 +6393,81 @@ function addBlk(rows,ttl,h1,list,tot){
 const estSt=v=>v==='Concluido'?20:v==='En proceso'?22:v==='Escalado'?23:v==='Pendiente'?21:0;
 const priSt=v=>v==='Alta'?23:v==='Media'?21:v==='Baja'?20:0;
 const iestSt=v=>v==='Disponible'?20:v==='En uso'?22:v==='Mantenimiento'?21:v==='Dañada'?23:v==='Baja'?27:0;
+const fmtMxn=n=>'$'+safeN(n).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sortActs=L=>L.slice().sort((x,y)=>String(x.folio||'').localeCompare(String(y.folio||''),undefined,{numeric:true})||String(x.fecha||'').localeCompare(String(y.fecha||'')));
+const rngOf=L=>{const ds=L.map(a=>a.fecha).filter(Boolean).sort();return ds.length?rg(ds[0],ds[ds.length-1]):'Sin fechas';};
 const calcH=(vals,widths,minH)=>{
   let lines=1;
   vals.forEach((val,i)=>{
-    const s=String(val||'');if(!s) return;
+    const s=String(val||'');if(!s)return;
     const ch=Math.max(8,Math.floor((widths[i]||14)*1.05));
     let n=0;s.split(/\r?\n/).forEach(p=>{n+=Math.max(1,Math.ceil(p.length/ch));});
-    if(n>lines) lines=n;
+    if(n>lines)lines=n;
   });
-  return Math.min(120,Math.max(minH||22,lines*14+8));
+  return Math.min(130,Math.max(minH||22,lines*14+8));
 };
 
+function addWideSummary(rows,merges,titulo,h0,items){
+  const rt=rows.length+1;
+  rows.push({h:23,cells:Array.from({length:9},(_,i)=>({v:i===0?titulo:'',s:4}))});
+  merges.push(`A${rt}:I${rt}`);
+  rows.push({h:24,cells:[h0,'Total','Concluidas','Abiertas','Avance %','Con costo','Ahorro total MXN','Ahorro concluido','Ahorro pendiente'].map(v=>({v,s:3}))});
+  const r1=rows.length+1;
+  let sT=0,sC=0,sA=0,sM=0,sAh=0,sAhC=0,sAhP=0;
+  items.forEach(([lbl,subL],idx)=>{
+    const z=idx%2===1,t=subL.length,co=subL.filter(a=>a.estatus==='Concluido').length,ab=t-co;
+    const cm=subL.filter(a=>numA(a)>0).length;
+    const ah=subL.reduce((s,a)=>s+numA(a),0);
+    const ahc=subL.filter(a=>a.estatus==='Concluido').reduce((s,a)=>s+numA(a),0),ahp=ah-ahc;
+    sT+=t;sC+=co;sA+=ab;sM+=cm;sAh+=ah;sAhC+=ahc;sAhP+=ahp;
+    rows.push({h:19,cells:[
+      {v:lbl,s:z?37:36},{v:t,s:z?14:5},{v:co,s:z?14:5},{v:ab,s:z?14:5},
+      {v:t?Math.round(co*100/t):0,s:7},{v:cm,s:z?14:5},
+      {v:ah,s:z?15:6},{v:ahc,s:z?15:6},{v:ahp,s:z?15:6}
+    ]});
+  });
+  const r2=rows.length;
+  rows.push({h:22,cells:[
+    {v:'TOTAL',s:34},
+    items.length?{f:`SUM(B${r1}:B${r2})`,v:sT,s:26}:{v:0,s:26},
+    items.length?{f:`SUM(C${r1}:C${r2})`,v:sC,s:26}:{v:0,s:26},
+    items.length?{f:`SUM(D${r1}:D${r2})`,v:sA,s:26}:{v:0,s:26},
+    {v:sT?Math.round(sC*100/sT):0,s:32},
+    items.length?{f:`SUM(F${r1}:F${r2})`,v:sM,s:26}:{v:0,s:26},
+    items.length?{f:`SUM(G${r1}:G${r2})`,v:sAh,s:19}:{v:0,s:19},
+    items.length?{f:`SUM(H${r1}:H${r2})`,v:sAhC,s:19}:{v:0,s:19},
+    items.length?{f:`SUM(I${r1}:I${r2})`,v:sAhP,s:19}:{v:0,s:19}
+  ]});
+  rows.push({h:10,cells:[]});
+}
+
 function sheetActDetail(list,name,titulo,subtitulo){
-  const wMap={folio:13,fecha:12,hora:9,tipo:16,ubicacion:20,equipo:16,falla:30,accion:32,tecnico:17,justificacion:24,prioridad:12,estatus:14,ahorro:17,obs:28};
+  const L=sortActs(list);
+  const wMap={folio:13,fecha:12,hora:9,tipo:17,ubicacion:22,equipo:17,falla:30,accion:34,tecnico:18,justificacion:25,prioridad:12,estatus:14,ahorro:18,obs:28};
   const cols=[{k:'_cls',l:'Clasificación',w:15},...F.map(([k,l])=>({k,l,w:wMap[k]||16}))];
   const widths=cols.map(c=>c.w),nc=cols.length,last=colL(nc-1);
-  const tot=list.length,pl=list.filter(a=>!isExt(a)).length,ex=tot-pl;
-  const conc=list.filter(a=>a.estatus==='Concluido').length,ab=tot-conc;
-  const totAh=list.reduce((s,a)=>s+numA(a),0);
-  const concAh=list.filter(a=>a.estatus==='Concluido').reduce((s,a)=>s+numA(a),0);
-  const pendAh=totAh-concAh,conM=list.filter(a=>numA(a)>0).length;
+  const tot=L.length,pl=L.filter(a=>!isExt(a)).length,ex=tot-pl;
+  const conc=L.filter(a=>a.estatus==='Concluido').length,enPr=L.filter(a=>a.estatus==='En proceso').length;
+  const soloP=L.filter(a=>a.estatus==='Pendiente').length,esca=L.filter(a=>a.estatus==='Escalado').length,ab=tot-conc;
+  const totAh=L.reduce((s,a)=>s+numA(a),0);
+  const concAh=L.filter(a=>a.estatus==='Concluido').reduce((s,a)=>s+numA(a),0);
+  const pendAh=totAh-concAh,conM=L.filter(a=>numA(a)>0).length;
   const ahL=colL(cols.findIndex(c=>c.k==='ahorro'));
+  const esL=colL(cols.findIndex(c=>c.k==='estatus'));
   const pad=(s,st)=>Array.from({length:nc},(_,i)=>({v:i===0?s:'',s:st}));
   const kpi=arr=>Array.from({length:nc},(_,i)=>arr[i]||{v:'',s:0});
   const rows=[
     {h:30,cells:pad(titulo||'Registro CCTV · Actividades',1)},
-    {h:19,cells:pad((subtitulo||('Exportado el '+hoy()))+` · ${tot} actividad(es) (${pl} planeadas, ${ex} extraordinarias)`,2)},
-    {h:18,cells:kpi([{v:'Total',s:8},{v:'Planeadas',s:8},{v:'Extraord.',s:8},{v:'Concluidas',s:8},{v:'Abiertas',s:8},{v:'Avance %',s:8},{v:'Ahorro total MXN',s:8},{v:'',s:8},{v:'Ahorro concluido',s:8},{v:'',s:8},{v:'Ahorro pendiente',s:8},{v:'',s:8},{v:'Con costo reg.',s:8},{v:'',s:8},{v:'',s:8}])},
-    {h:24,cells:kpi([{v:tot,s:9},{v:pl,s:9},{v:ex,s:9},{v:conc,s:9},{v:ab,s:9},{v:tot?Math.round(conc*100/tot):0,s:7},{v:totAh,s:25},{v:'',s:25},{v:concAh,s:25},{v:'',s:25},{v:pendAh,s:9},{v:'',s:9},{v:`${conM} de ${tot}`,s:11},{v:'',s:11},{v:'',s:11}])},
+    {h:20,cells:pad(subtitulo||(`Periodo: ${rngOf(L)} · Exportado el ${hoy()} · ${tot} actividad(es) (${pl} planeadas, ${ex} extraordinarias)`),2)},
+    {h:18,cells:kpi([{v:'Total',s:8},{v:'Planeadas',s:8},{v:'Extraord.',s:8},{v:'Concluidas',s:8},{v:'En proceso',s:8},{v:'Pendientes',s:8},{v:'Escaladas',s:8},{v:'Avance %',s:8},{v:'Ahorro total MXN',s:8},{v:'',s:8},{v:'Ahorro concluido',s:8},{v:'',s:8},{v:'Ahorro pendiente',s:8},{v:'',s:8},{v:'Con costo reg.',s:8}])},
+    {h:25,cells:kpi([{v:tot,s:9},{v:pl,s:9},{v:ex,s:9},{v:conc,s:20},{v:enPr,s:22},{v:soloP,s:21},{v:esca,s:esca?31:11},{v:tot?Math.round(conc*100/tot):0,s:7},{v:totAh,s:25},{v:'',s:25},{v:concAh,s:25},{v:'',s:25},{v:pendAh,s:30},{v:'',s:30},{v:`${conM} de ${tot}`,s:11}])},
     {h:10,cells:[]},
-    {h:26,cells:cols.map(c=>({v:c.l,s:10}))}
+    {h:28,cells:cols.map(c=>({v:c.l,s:10}))}
   ];
   const rHdr=rows.length,r1=rHdr+1;
-  list.forEach((a,idx)=>{
+  L.forEach((a,idx)=>{
     const z=idx%2===1;
-    const rawVals=cols.map(c=>c.k==='_cls'?(isExt(a)?'Extraordinaria':'Planeada'):(c.k==='fecha'?fmt(a.fecha||''):(c.k==='ahorro'?(numA(a)?('$'+numA(a).toFixed(2)):''):(a[c.k]||''))));
+    const rawVals=cols.map(c=>c.k==='_cls'?(isExt(a)?'Extraordinaria':'Planeada'):(c.k==='fecha'?fmt(a.fecha||''):(c.k==='ahorro'?(numA(a)?fmtMxn(numA(a)):''):(a[c.k]||''))));
     rows.push({h:calcH(rawVals,widths,22),cells:cols.map(c=>{
       const k=c.k;
       if(k==='_cls'){const ext=isExt(a);return {v:ext?'Extraordinaria':'Planeada',s:ext?24:27};}
@@ -6413,21 +6477,36 @@ function sheetActDetail(list,name,titulo,subtitulo){
       if(k==='prioridad'){const ps=priSt(a.prioridad);return {v:a.prioridad||'—',s:ps||(z?13:11)};}
       if(k==='estatus'){const es=estSt(a.estatus);return {v:a.estatus||'',s:es||(z?13:11)};}
       if(k==='ahorro')return {v:numA(a),s:z?15:6};
-      if(k==='falla'||k==='accion'||k==='justificacion'||k==='obs')return {v:a[k]||'',s:z?29:28};
+      if(k==='falla'||k==='accion'||k==='justificacion'||k==='obs'||k==='ubicacion')return {v:a[k]||'',s:z?29:28};
       return {v:a[k]||'',s:z?12:0};
     })});
   });
   const r2=rows.length;
-  if(!list.length) rows.push({h:24,cells:pad('Sin actividades registradas en este periodo.',11)});
+  if(!L.length)rows.push({h:24,cells:pad('Sin actividades registradas en este periodo.',11)});
   rows.push({h:24,cells:cols.map((c,i)=>{
-    if(i===0) return {v:'TOTAL',s:18};
-    if(i===1) return {v:`${tot} act.`,s:26};
-    if(c.k==='ahorro') return list.length?{f:`SUM(${ahL}${r1}:${ahL}${r2})`,v:totAh,s:19}:{v:0,s:19};
+    if(i===0)return {v:'TOTAL',s:18};
+    if(i===1)return L.length?{f:`SUBTOTAL(103,B${r1}:B${r2})`,v:tot,s:33}:{v:0,s:33};
+    if(c.k==='estatus')return {v:`${conc} conc. / ${ab} ab.`,s:26};
+    if(c.k==='ahorro')return L.length?{f:`SUBTOTAL(109,${ahL}${r1}:${ahL}${r2})`,v:totAh,s:19}:{v:0,s:19};
     return {v:'',s:18};
   })});
-  const merges=[`A1:${last}1`,`A2:${last}2`,'G3:H3','G4:H4','I3:J3','I4:J4','K3:L3','K4:L4','M3:O3','M4:O4'];
-  if(!list.length) merges.push(`A${rHdr+1}:${last}${rHdr+1}`);
-  return {name,widths,freezeR:rHdr,autoFilter:`A${rHdr}:${last}${list.length?r2:rHdr}`,merges,landscape:true,rows};
+  const merges=[`A1:${last}1`,`A2:${last}2`,'I3:J3','I4:J4','K3:L3','K4:L4','M3:N3','M4:N4'];
+  if(!L.length)merges.push(`A${rHdr+1}:${last}${rHdr+1}`);
+  if(L.length){
+    rows.push({h:10,cells:[]});
+    const rt=rows.length+1;
+    rows.push({h:21,cells:pad('Resumen rápido de esta tabla (fórmulas automáticas)',4)});
+    merges.push(`A${rt}:O${rt}`);
+    rows.push({h:20,cells:kpi([
+      {v:'Planeadas (ACT)',s:8},{v:pl,s:27},{v:'Extraordinarias (EXT)',s:8},{v:ex,s:24},
+      {v:'Concluidas',s:8},{f:`COUNTIF(${esL}${r1}:${esL}${r2},"Concluido")`,v:conc,s:20},
+      {v:'Abiertas',s:8},{f:`COUNTIF(${esL}${r1}:${esL}${r2},"<>Concluido")`,v:ab,s:21},
+      {v:'Ahorro concluido',s:8},{v:'',s:8},{f:`SUMIF(${esL}${r1}:${esL}${r2},"Concluido",${ahL}${r1}:${ahL}${r2})`,v:concAh,s:25},{v:'',s:25},
+      {v:'Ahorro pendiente',s:8},{v:'',s:8},{f:`SUMIF(${esL}${r1}:${esL}${r2},"<>Concluido",${ahL}${r1}:${ahL}${r2})`,v:pendAh,s:30}
+    ])});
+    merges.push(`I${rt+1}:J${rt+1}`,`K${rt+1}:L${rt+1}`,`M${rt+1}:N${rt+1}`);
+  }
+  return {name,tabColor:'1D6F42',widths,freezeR:rHdr,autoFilter:`A${rHdr}:${last}${L.length?r2:rHdr}`,merges,landscape:true,rows};
 }
 
 function sheetInvDetail(list,name,titulo,subtitulo){
@@ -6440,7 +6519,7 @@ function sheetInvDetail(list,name,titulo,subtitulo){
   const kpi=arr=>Array.from({length:nc},(_,i)=>arr[i]||{v:'',s:0});
   const rows=[
     {h:30,cells:pad(titulo||'Registro CCTV · Inventarios',1)},
-    {h:19,cells:pad((subtitulo||('Exportado el '+hoy()))+` · ${tot} registro(s) (${pzs} piezas)`,2)},
+    {h:20,cells:pad(subtitulo||(`Exportado el ${hoy()} · ${tot} registro(s) (${pzs} piezas)`),2)},
     {h:18,cells:kpi([{v:'Registros',s:8},{v:'',s:8},{v:'Piezas tot.',s:8},{v:'',s:8},{v:'Disponibles',s:8},{v:'',s:8},{v:'En uso',s:8},{v:'',s:8},{v:'Mant./Dañ./Baja',s:8},{v:'',s:8},{v:'',s:8}])},
     {h:24,cells:kpi([{v:tot,s:9},{v:'',s:9},{v:pzs,s:9},{v:'',s:9},{v:disp,s:20},{v:'',s:20},{v:uso,s:22},{v:'',s:22},{v:inc,s:21},{v:'',s:21},{v:'',s:21}])},
     {h:10,cells:[]},
@@ -6460,46 +6539,102 @@ function sheetInvDetail(list,name,titulo,subtitulo){
     })});
   });
   const r2=rows.length;
-  if(!list.length) rows.push({h:24,cells:pad('Sin herramientas registradas.',11)});
+  if(!list.length)rows.push({h:24,cells:pad('Sin herramientas registradas.',11)});
   rows.push({h:24,cells:IF.map(([k],i)=>{
-    if(i===0) return {v:'TOTAL',s:18};
-    if(i===1) return {v:`${tot} reg.`,s:26};
-    if(k==='cantidad') return list.length?{f:`SUM(${qL}${r1}:${qL}${r2})`,v:pzs,s:26}:{v:0,s:26};
+    if(i===0)return {v:'TOTAL',s:18};
+    if(i===1)return {v:`${tot} reg.`,s:26};
+    if(k==='cantidad')return list.length?{f:`SUBTOTAL(109,${qL}${r1}:${qL}${r2})`,v:pzs,s:26}:{v:0,s:26};
     return {v:'',s:18};
   })});
   const merges=[`A1:${last}1`,`A2:${last}2`,'A3:B3','A4:B4','C3:D3','C4:D4','E3:F3','E4:F4','G3:H3','G4:H4','I3:K3','I4:K4'];
-  if(!list.length) merges.push(`A${rHdr+1}:${last}${rHdr+1}`);
-  return {name,widths,freezeR:rHdr,autoFilter:`A${rHdr}:${last}${list.length?r2:rHdr}`,merges,landscape:true,rows};
+  if(!list.length)merges.push(`A${rHdr+1}:${last}${rHdr+1}`);
+  return {name,tabColor:'1D6F42',widths,freezeR:rHdr,autoFilter:`A${rHdr}:${last}${list.length?r2:rHdr}`,merges,landscape:true,rows};
 }
 
-function exportActs(L,titulo,subtitulo,fname){
+function exportActs(L0,titulo,subtitulo,fname){
+  const L=sortActs(L0);
   const t=L.length,n=(k,v)=>L.filter(a=>a[k]===v).length,p=x=>t?Math.round(x*100/t):0;
-  const pl=L.filter(a=>!isExt(a)).length,ex=t-pl;
-  const conc=n('estatus','Concluido'),esca=n('estatus','Escalado'),pend=n('estatus','Pendiente')+n('estatus','En proceso')+esca;
+  const plL=L.filter(a=>!isExt(a)),exL=L.filter(a=>isExt(a)),pl=plL.length,ex=exL.length;
+  const plC=plL.filter(a=>a.estatus==='Concluido').length,exC=exL.filter(a=>a.estatus==='Concluido').length;
+  const conc=n('estatus','Concluido'),enPr=n('estatus','En proceso'),soloP=n('estatus','Pendiente'),esca=n('estatus','Escalado');
+  const pend=soloP+enPr+esca;
   const alta=L.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido').length;
-  const corr=n('tipo','Correctivo'),totAh=L.reduce((s,a)=>s+numA(a),0);
+  const corr=n('tipo','Correctivo'),prev=n('tipo','Preventivo'),ajus=n('tipo','Ajuste Operativo'),impl=n('tipo','Implementación');
+  const totAh=L.reduce((s,a)=>s+numA(a),0);
   const concAh=L.filter(a=>a.estatus==='Concluido').reduce((s,a)=>s+numA(a),0),pendAh=totAh-concAh;
   const conM=L.filter(a=>numA(a)>0).length;
+  const rng=rngOf(L);
+  const fullSub=`${subtitulo||('Exportado el '+hoy())} · Periodo: ${rng} · ${t} actividad(es) (${pl} planeadas, ${ex} extraordinarias)`;
+
   const rt=TIPOS.map(x=>[x[0],n('tipo',x[0])]);
   const re=['Concluido','En proceso','Pendiente','Escalado'].map(x=>[x,n('estatus',x)]);
   const rp=PRI.map(x=>[x[0],n('prioridad',x[0])]).concat([['Sin asignar',L.filter(a=>!a.prioridad).length]]);
-  const sn='Estatus y graficas',bn=banner(titulo,subtitulo,9),rows=[...bn.rows];
-  rows.push({h:18,cells:[{v:'Registradas',s:8},{v:'Concluidas',s:8},{v:'Avance %',s:8},{v:'',s:0},{v:'Pendientes',s:8},{v:'Alta abiertas',s:8},{v:'Correctivo %',s:8},{v:'Ahorro total MXN',s:8},{v:'',s:8}]});
-  rows.push({h:25,cells:[{v:t,s:9},{v:conc,s:9},{v:p(conc),s:7},{v:'',s:0},{v:pend,s:9},{v:alta,s:9},{v:p(corr),s:7},{v:totAh,s:25},{v:'',s:25}]});
-  rows.push({h:18,cells:[{v:'Planeadas (ACT)',s:8},{v:'Extraord. (EXT)',s:8},{v:'Con costo reg.',s:8},{v:'',s:0},{v:'Ahorro concluido',s:8},{v:'',s:8},{v:'Ahorro pendiente',s:8},{v:'',s:8},{v:'Escaladas',s:8}]});
-  rows.push({h:24,cells:[{v:pl,s:9},{v:ex,s:9},{v:`${conM} de ${t}`,s:11},{v:'',s:0},{v:concAh,s:25},{v:'',s:25},{v:pendAh,s:6},{v:'',s:6},{v:esca,s:23}]});
+  const rc=[['Planeadas (ACT)',pl],['Extraordinarias (EXT)',ex]];
+
+  const sn='Estatus y graficas',bn=banner(titulo,fullSub,9),rows=[...bn.rows];
+  const merges=[...bn.merges,'E6:F6','E7:F7','G6:H6','G7:H7'];
+  rows.push({h:18,cells:[{v:'Registradas',s:8},{v:'Concluidas',s:8},{v:'Avance %',s:8},{v:'',s:0},{v:'Pendientes',s:8},{v:'En proceso',s:8},{v:'Escaladas',s:8},{v:'Alta abiertas',s:8},{v:'Correctivo %',s:8}]});
+  rows.push({h:25,cells:[{v:t,s:9},{v:conc,s:20},{v:p(conc),s:7},{v:'',s:0},{v:soloP,s:21},{v:enPr,s:22},{v:esca,s:esca?31:11},{v:alta,s:alta?31:11},{v:p(corr),s:7}]});
+  rows.push({h:18,cells:[{v:'Planeadas (ACT)',s:8},{v:'Extraord. (EXT)',s:8},{v:'Con costo reg.',s:8},{v:'',s:0},{v:'Ahorro total MXN',s:8},{v:'',s:8},{v:'Ahorro concluido',s:8},{v:'',s:8},{v:'Ahorro pendiente',s:8}]});
+  rows.push({h:25,cells:[{v:pl,s:27},{v:ex,s:24},{v:`${conM} de ${t}`,s:11},{v:'',s:0},{v:totAh,s:25},{v:'',s:25},{v:concAh,s:25},{v:'',s:25},{v:pendAh,s:30}]});
   rows.push({h:10,cells:[]});
-  const b1=addBlk(rows,'Actividades por tipo','Tipo de acción',rt,t);
-  const b2=addBlk(rows,'Estatus de actividades','Estatus',re,t);
-  const b3=addBlk(rows,'Actividades por prioridad','Prioridad',rp,t);
-  const merges=[...bn.merges,'H4:I4','H5:I5','E6:F6','E7:F7','G6:H6','G7:H7'];
+
+  const b1=addBlk(rows,'Actividades por tipo','Tipo de acción',rt,t,merges);
+  const b2=addBlk(rows,'Estatus de actividades','Estatus',re,t,merges);
+  const b3=addBlk(rows,'Actividades por prioridad','Prioridad',rp,t,merges);
+  addBlk(rows,'Clasificación (ACT vs EXT)','Origen',rc,t,merges);
+
+  const ubMap={};L.forEach(a=>{const u=String(a.ubicacion||'Sin ubicación').trim()||'Sin ubicación';ubMap[u]=(ubMap[u]||0)+1;});
+  const ubAll=Object.entries(ubMap).sort((a,b)=>b[1]-a[1]);
+  const ubTop=ubAll.slice(0,5);
+  const ubRest=ubAll.slice(5).reduce((s,x)=>s+x[1],0);
+  if(ubRest>0)ubTop.push(['Otras áreas',ubRest]);
+  if(ubTop.length)addBlk(rows,'Top ubicaciones / áreas','Ubicación',ubTop,t,merges);
+
+  while(rows.length<48)rows.push({h:18,cells:[]});
+  rows.push({h:10,cells:[]});
+
+  addWideSummary(rows,merges,'Planeadas vs Extraordinarias (Avance y Ahorro)','Clasificación',[['Planeadas (ACT)',plL],['Extraordinarias (EXT)',exL]]);
+  addWideSummary(rows,merges,'Ahorro y avance por tipo de acción','Tipo de acción',TIPOS.map(x=>[x[0],L.filter(a=>a.tipo===x[0])]));
+
+  const tecMap={};L.forEach(a=>{const k=String(a.tecnico||'Sin asignar').trim()||'Sin asignar';(tecMap[k]=tecMap[k]||[]).push(a);});
+  const tecList=Object.entries(tecMap).sort((a,b)=>b[1].length-a[1].length);
+  if(tecList.length)addWideSummary(rows,merges,'Resumen por técnico','Técnico',tecList);
+
+  const pendL=L.filter(a=>a.estatus!=='Concluido');
+  const mot=pendL.filter(a=>(a.justificacion||'').trim()).slice(0,5).map(a=>`${a.folio}: ${String(a.justificacion).trim()}`);
+  const leRT=rows.length+1;
+  rows.push({h:23,cells:Array.from({length:9},(_,i)=>({v:i===0?`Lectura rápida · Resumen ejecutivo (${rng})`:'',s:4}))});
+  merges.push(`A${leRT}:I${leRT}`);
+  const notes=t?[
+    pend
+      ?`Cumplimiento parcial (${p(conc)}%): Se concluyeron ${conc} de ${t} actividades (${plC}/${pl} planeadas${ex?` y ${exC}/${ex} extraordinaria(s)`:''}).`
+      :`Meta cumplida (100%): Se concluyeron las ${t} actividades del periodo${ex?` (incluyendo ${ex} extraordinaria(s))`:''}.`,
+    totAh
+      ?`Ahorro a la empresa: Total de ${fmtMxn(totAh)} (${conM} de ${t} act. con monto) · ${fmtMxn(concAh)} consolidado en concluidas y ${fmtMxn(pendAh)} pendiente en abiertas.`
+      :'Ahorro a la empresa: Sin montos registrados aún en este periodo.',
+    pend
+      ?`Pendientes (${pend}): ${soloP} pendiente(s), ${enPr} en proceso${esca?`, ${esca} escalada(s)`:''}; ${alta} de prioridad alta abierta(s).`+(mot.length?` Motivos: ${mot.join(' | ')}.`:'')
+      :'Cierre limpio: Sin actividades rezagadas ni pendientes por atender.',
+    `Tipo de trabajo: ${corr} correctiva(s) (${p(corr)}%), ${prev} preventiva(s), ${ajus} ajuste(s) operativo(s) y ${impl} implementación(es).`
+  ]:['No hay actividades en el periodo seleccionado.'];
+  notes.forEach((txt,idx)=>{
+    const rn=rows.length+1;
+    rows.push({h:calcH([txt],[134],24),cells:Array.from({length:9},(_,i)=>({v:i===0?txt:'',s:idx%2===1?35:28}))});
+    merges.push(`A${rn}:I${rn}`);
+  });
+
   const cCols=['E8590C','2F80ED','2E9D4F','F2B01E','8E44AD','06B6D4'];
   const charts=[
-    {sheet:sn,title:'Actividades por tipo',kind:'bar',series:'Actividades',r1:b1.r1,r2:b1.r2,colors:rt.map((_,i)=>cCols[i%cCols.length]),c1:4,c2:9,y1:7,y2:20},
-    {sheet:sn,title:'Estatus de actividades',kind:'donut',series:'Actividades',r1:b2.r1,r2:b2.r2,colors:re.map(x=>EC[x[0]]||'9AA0AB'),c1:4,c2:9,y1:21,y2:34},
-    {sheet:sn,title:'Actividades por prioridad',kind:'bar',series:'Actividades',r1:b3.r1,r2:b3.r2,colors:rp.map(x=>PC[x[0]]||'9AA0AB'),c1:4,c2:9,y1:35,y2:48}
+    {sheet:sn,title:'Actividades por tipo',kind:'bar',series:'Actividades',r1:b1.r1,r2:b1.r2,colors:rt.map((_,i)=>cCols[i%cCols.length]),c1:4,c2:9,y1:8,y2:20},
+    {sheet:sn,title:'Estatus de actividades',kind:'donut',series:'Actividades',r1:b2.r1,r2:b2.r2,colors:re.map(x=>EC[x[0]]||'9AA0AB'),c1:4,c2:9,y1:21,y2:33},
+    {sheet:sn,title:'Actividades por prioridad',kind:'bar',series:'Actividades',r1:b3.r1,r2:b3.r2,colors:rp.map(x=>PC[x[0]]||'9AA0AB'),c1:4,c2:9,y1:34,y2:46}
   ];
-  return {fname,sheets:[{name:sn,widths:[26,12,11,4,17,17,17,15,15],merges,rows,charts},sheetActDetail(L,'Actividades',titulo,subtitulo)]};
+  const actTtl=/Estatus/i.test(titulo)?titulo.replace(/Estatus/i,'Actividades'):(titulo+' · Actividades');
+  return {fname,sheets:[
+    {name:sn,tabColor:'E8590C',widths:[28,12,11,4,15,15,17,17,17],merges,landscape:true,rows,charts},
+    sheetActDetail(L,'Actividades',actTtl,fullSub)
+  ]};
 }
 
 function exportInv(L,subtitulo,fname){
@@ -6510,19 +6645,19 @@ function exportInv(L,subtitulo,fname){
   const rv=[['Disponible',disp],['En uso',uso],['Con incidencia',prob]];
   const sn='Inventario y graficas',bn=banner('Registro CCTV · Inventarios de herramienta',subtitulo,9),rows=[...bn.rows];
   rows.push({h:18,cells:[{v:'Registros',s:8},{v:'Piezas tot.',s:8},{v:'Disp. %',s:8},{v:'',s:0},{v:'Disponibles',s:8},{v:'En uso',s:8},{v:'Mant./Dañ./Baja',s:8},{v:'Categorías',s:8},{v:'',s:8}]});
-  rows.push({h:25,cells:[{v:t,s:9},{v:uTot,s:9},{v:p(disp),s:7},{v:'',s:0},{v:disp,s:9},{v:uso,s:9},{v:prob,s:9},{v:rc.filter(x=>x[1]>0).length,s:9},{v:'',s:9}]});
+  rows.push({h:25,cells:[{v:t,s:9},{v:uTot,s:9},{v:p(disp),s:7},{v:'',s:0},{v:disp,s:20},{v:uso,s:22},{v:prob,s:21},{v:rc.filter(x=>x[1]>0).length,s:9},{v:'',s:9}]});
   rows.push({h:10,cells:[]});
-  const b1=addBlk(rows,'Herramientas por categoría','Categoría',rc,t);
-  const b2=addBlk(rows,'Estado del inventario','Estado',re,t);
-  const b3=addBlk(rows,'Disponibilidad vs Uso','Grupo',rv,t);
   const merges=[...bn.merges,'H4:I4','H5:I5'];
+  const b1=addBlk(rows,'Herramientas por categoría','Categoría',rc,t,merges);
+  const b2=addBlk(rows,'Estado del inventario','Estado',re,t,merges);
+  const b3=addBlk(rows,'Disponibilidad vs Uso','Grupo',rv,t,merges);
   const cCols=['F59E0B','2F80ED','06B6D4','8E44AD','10B981','E8590C'];
   const charts=[
     {sheet:sn,title:'Herramientas por categoría',kind:'bar',series:'Herramientas',r1:b1.r1,r2:b1.r2,colors:rc.map((_,i)=>cCols[i%cCols.length]),c1:4,c2:9,y1:5,y2:18},
     {sheet:sn,title:'Estado del inventario',kind:'donut',series:'Herramientas',r1:b2.r1,r2:b2.r2,colors:re.map(x=>IEC[x[0]]||'9AA0AB'),c1:4,c2:9,y1:19,y2:32},
     {sheet:sn,title:'Disponibilidad vs Uso',kind:'bar',series:'Herramientas',r1:b3.r1,r2:b3.r2,colors:['2E9D4F','2F80ED','D64541'],c1:4,c2:9,y1:33,y2:46}
   ];
-  return {fname,sheets:[{name:sn,widths:[26,12,11,4,17,17,17,15,15],merges,rows,charts},sheetInvDetail(L,'Herramientas','Registro CCTV · Inventarios',subtitulo)]};
+  return {fname,sheets:[{name:sn,tabColor:'E8590C',widths:[26,12,11,4,17,17,17,15,15],merges,landscape:true,rows,charts},sheetInvDetail(L,'Herramientas','Registro CCTV · Inventarios',subtitulo)]};
 }
 
 function exportRep(){
@@ -6543,22 +6678,25 @@ function exportRep(){
   if(list.length){
     rows.push({h:23,cells:[
       {v:'TOTAL',s:18},{f:`SUM(B${r1}:B${r2})`,v:sCo,s:26},{f:`SUM(C${r1}:C${r2})`,v:sPe,s:26},{f:`SUM(D${r1}:D${r2})`,v:sTo,s:26},
-      {v:sTo?Math.round(sCo*100/sTo):0,s:7},{f:`SUM(F${r1}:F${r2})`,v:sAh,s:19},{v:'',s:18},{v:'',s:18},{v:'',s:18}
+      {v:sTo?Math.round(sCo*100/sTo):0,s:32},{f:`SUM(F${r1}:F${r2})`,v:sAh,s:19},{v:'',s:18},{v:'',s:18},{v:'',s:18}
     ]});
   }
   const charts=list.length?[{sheet:sn,title:'Concluidas vs Pendientes por reporte',kind:'multi',series:'Concluidas',series2:'Pendientes',color1:'2E9D4F',color2:'F2B01E',r1,r2,c1:0,c2:9,y1:r2+3,y2:r2+18}]:[];
-  return {fname:`reportes-cctv-${hoy()}.xlsx`,sheets:[{name:sn,widths:[14,12,12,10,11,17,24,13,24],freezeR:4,autoFilter:list.length?`A4:I${r2}`:'',merges:bn.merges,landscape:true,rows,charts}]};
+  return {fname:`reportes-cctv-${hoy()}.xlsx`,sheets:[{name:sn,tabColor:'E8590C',widths:[14,12,12,10,11,17,24,13,24],freezeR:4,autoFilter:list.length?`A4:I${r2}`:'',merges:bn.merges,landscape:true,rows,charts}]};
 }
 
 function exportCat(){
   const sn='Catalogo',bn=banner('Registro CCTV · Catálogo de criterios',`Exportado el ${hoy()}`,3),rows=[...bn.rows];
+  const merges=[...bn.merges];
   [['Tipo de acción','Definición',TIPOS],['Estatus','Criterio',EST],['Prioridad','Criterio',PRI]].forEach(([t,h,arr])=>{
+    const rt=rows.length+1;
     rows.push({h:22,cells:[{v:t,s:4},{v:'',s:4},{v:'',s:4}]});
+    merges.push(`A${rt}:C${rt}`);
     rows.push({h:20,cells:[{v:t,s:3},{v:h,s:3},{v:'',s:3}]});
-    arr.forEach(([a,b])=>rows.push({h:19,cells:[{v:a,s:0},{v:b,s:0},{v:'',s:0}]}));
+    arr.forEach(([a,b],i)=>rows.push({h:20,cells:[{v:a,s:i%2?37:36},{v:b,s:i%2?12:0},{v:'',s:i%2?12:0}]}));
     rows.push({h:8,cells:[]});
   });
-  return {fname:`catalogo-cctv-${hoy()}.xlsx`,sheets:[{name:sn,widths:[26,64,4],merges:bn.merges,rows}]};
+  return {fname:`catalogo-cctv-${hoy()}.xlsx`,sheets:[{name:sn,tabColor:'475569',widths:[26,64,4],merges,landscape:true,rows}]};
 }
 
 function downloadXlsx(bytes,name){
@@ -6578,8 +6716,10 @@ function runExport(){
       pkg=exportInv(L,`Exportado el ${hoy()} · ${L.length} herramienta(s)`,tab==='v5'?`inventarios-cctv-${hoy()}.xlsx`:`estatus-inventarios-${hoy()}.xlsx`);
     }else if(tab==='v2'){
       const q=(document.getElementById('q')?.value||'').toLowerCase(),fe=document.getElementById('fe')?.value||'';
-      const L=A.filter(a=>(!RF||RF.has(a.folio))&&(!P.d1||(a.fecha||'')>=P.d1)&&(!P.d2||(a.fecha||'')<=P.d2)&&(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||'').toLowerCase().includes(q))));
-      pkg=exportActs(L,'Registro CCTV · Actividades filtradas',`Exportado el ${hoy()} · ${L.length} actividad(es)`,`registro-cctv-${hoy()}.xlsx`);
+      const base=RF?A.filter(a=>RF.has(a.folio)):scope();
+      const L=base.filter(a=>(!P.d1||(a.fecha||'')>=P.d1)&&(!P.d2||(a.fecha||'')<=P.d2)&&(!fe||a.estatus===fe)&&(!q||K.some(k=>String(a[k]||'').toLowerCase().includes(q))));
+      const lbl=RF?'Filtro de reporte':viewLabel();
+      pkg=exportActs(L,`Registro CCTV · Estatus (${lbl})`,`Exportado el ${hoy()}`,`registro-cctv-${hoy()}.xlsx`);
     }else if(tab==='v4'){
       pkg=exportRep();
     }else if(tab==='v3'){
@@ -6588,7 +6728,7 @@ function runExport(){
       const L0=scope(),repC=VIEW&&C.find(x=>x.id===VIEW),hist=!L0.length&&repC&&+repC.t>0,cs=hist?cSets(repC):null;
       const L=hist?[...Array.from({length:+repC.conc||0},(_,i)=>({folio:cs.closed[i]||'Concluida #'+(i+1),estatus:'Concluido',fecha:repC.d1||''})),...Array.from({length:+repC.pend||Math.max(0,(+repC.t||0)-(+repC.conc||0))},(_,i)=>({folio:cs.open[i]||'Pendiente #'+(i+1),estatus:'Pendiente',fecha:repC.d2||repC.d1||''}))]:L0;
       const lbl=viewLabel();
-      pkg=exportActs(L,`Registro CCTV · Estatus (${lbl})`,`Exportado el ${hoy()} · ${L.length} actividad(es)`,`estatus-cctv-${hoy()}.xlsx`);
+      pkg=exportActs(L,`Registro CCTV · Estatus (${lbl})`,`Exportado el ${hoy()}`,`estatus-cctv-${hoy()}.xlsx`);
     }
     const bytes=buildXlsx(pkg.sheets);
     downloadXlsx(bytes,pkg.fname);
@@ -6599,6 +6739,8 @@ function runExport(){
     if(typeof toast==='function')toast('No se pudo generar el Excel');
   }
 }
+btn.addEventListener('click',runExport);
+})();
 btn.addEventListener('click',runExport);
 })();
 </script>
