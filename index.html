@@ -3643,7 +3643,7 @@ function initCloud(){
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   cloudPull(false);
 sbCh=sb.channel("cctv-live")
-   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_actividades"},p=>{const pp=p.new?Object.assign({},p,{new:unpackAct(p.new)}):p;A=rtMerge(A,[...K,"boceto","foto2"],pp);save();all()})
+   .on("postgres_changes",{event:"*",schema:"public",table:"cctv_actividades"},p=>{const pp=p.new?Object.assign({},p,{new:unpackAct(p.new)}):p;A=rtMerge(A,[...K,...EXK,"boceto","foto2"],pp);save();all()})
    .on("postgres_changes",{event:"*",schema:"public",table:"cctv_cortes"},p=>{C=rtMerge(C,["folio","d1","d2","creado","t","conc","pend","folios"],p);saveC();all()})
    .on("postgres_changes",{event:"*",schema:"public",table:"cctv_inventarios"},p=>{INV=rtMerge(INV,[...IK,"img"],p);saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar()})
    .on("postgres_changes",{event:"*",schema:"public",table:"cctv_config"},()=>{if(Date.now()-selfOp<1200)return;cloudPullCfg()})
@@ -3686,7 +3686,7 @@ function rep(){
 const cTotAh=c=>{const sn=cSnap(c),s=cSets(c),ids=new Set(s.closed.concat(s.open)),lim=c.d2||"9999-12-31",L=sn||A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim);return L.reduce((x,a)=>x+numA(a),0)};
  const H=["Reporte","Periodo","Cerrado el","Actividades","Concluidas","Pendientes","Avance","Ahorro ($)",""],
  s=C.slice().sort((a,b)=>String(a.folio).localeCompare(String(b.folio),undefined,{numeric:true}));
- $("#rep").innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(s.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${esc(rg(c.d1,c.d2))}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td style="text-align:right;white-space:nowrap"><b>${mxn(cTotAh(c))}</b></td><td class="ac"><button class="bt pr" data-est="${c.id}">Ver estatus</button> <button class="bt" data-act="${c.id}">Ver actividades</button> <button class="bt" data-x="${c.id}" title="Eliminar (requiere contraseña)">✕</button> <button class="bt" data-cost="${c.id}" title="Costos de este reporte">💰 Costos</button></td></tr>`).join("")||`<tr><td colspan="9" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. Al terminar tu semana ve a Estatus y pulsa «Cerrar periodo».</td></tr>`)+`</tbody>`;
+ $("#rep").innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+(s.map(c=>`<tr><td><b>${esc(c.folio)}</b></td><td>${esc(rg(c.d1,c.d2))}</td><td>${fmt(c.creado)}</td><td>${c.t}</td><td>${c.conc}</td><td>${c.pend}</td><td>${c.t?Math.round(c.conc*100/c.t):0}%</td><td style="text-align:right;white-space:nowrap"><b>${mxn(cTotAh(c))}</b></td><td class="ac"><button class="bt pr" data-est="${c.id}">Ver estatus</button> <button class="bt" data-act="${c.id}">Ver actividades</button> <button class="bt" data-cost="${c.id}" title="Costos y alcances de este reporte">💰 Costos</button> <button class="bt" data-x="${c.id}" title="Eliminar (requiere contraseña)">✕</button></td></tr>`).join("")||`<tr><td colspan="9" style="text-align:center;padding:26px;color:var(--sl)">Aún no hay reportes. Al terminar tu semana ve a Estatus y pulsa «Cerrar periodo».</td></tr>`)+`</tbody>`;
  $$("#rep tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.l=H[i]));
  syncBar();
 }
@@ -9209,12 +9209,14 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
   addEventListener('pointermove',ev=>{
     if(ev.pointerType!=='mouse'||gateAbierto()) return;
     lastY=ev.clientY;
-    if(lastY<70) mostrar(true);
+    const cerca=Math.abs(ev.clientX-innerWidth/2)<120;
+    if(lastY<52&&cerca) mostrar(true);
     else if(lastY>230&&!ocupada()) mostrar(false);
   });
   addEventListener('pointerdown',ev=>{
     if(gateAbierto()) return;
-    if(ev.clientY<70&&!cap.contains(ev.target)) mostrar(true);
+    const cerca=Math.abs(ev.clientX-innerWidth/2)<120;
+    if(ev.clientY<52&&cerca&&!cap.contains(ev.target)) mostrar(true);
     else if(!cap.contains(ev.target)&&!resp.contains(ev.target)&&wrap.classList.contains('ver')) mostrar(false);
   });
 
