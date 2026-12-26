@@ -9290,5 +9290,505 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
 })();
 </script>
 <!-- ==================== FIN ULTRON CÁPSULA ==================== -->
+  <!-- ==================== VENTANA GLASS LUMEN + COSTOS / ALCANCES + TICKETS ==================== -->
+<style>
+dialog#dlg,dialog#dlgCostos,dialog#dlgTicket{
+  --tx:#1c2433;--fld:rgba(255,255,255,.7);--bd:rgba(80,110,160,.26);--ac:#E8590C;--lu:rgba(56,189,248,.26);--mx:50%;--my:0px;
+  width:min(1320px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 20px);margin:auto;color:var(--tx);will-change:auto;
+  background:linear-gradient(150deg,rgba(255,255,255,.84),rgba(232,244,255,.68) 55%,rgba(255,238,228,.76))!important;
+  backdrop-filter:blur(22px) saturate(170%)!important;-webkit-backdrop-filter:blur(22px) saturate(170%)!important;
+}
+body.dark dialog#dlg,body.dark dialog#dlgCostos,body.dark dialog#dlgTicket{
+  --tx:#f2f6ff;--fld:rgba(255,255,255,.07);--bd:rgba(200,225,255,.2);--ac:#67e8f9;--lu:rgba(103,232,249,.18);
+  background:linear-gradient(150deg,rgba(38,52,80,.78),rgba(12,18,30,.85) 55%,rgba(30,18,44,.86))!important;
+}
+dialog#dlg::backdrop,dialog#dlgCostos::backdrop,dialog#dlgTicket::backdrop{background:rgba(10,18,34,.45)!important;backdrop-filter:blur(6px)!important}
+/* luz lumen que sigue al mouse */
+dialog#dlg::after,dialog#dlgCostos::after,dialog#dlgTicket::after{inset:0;border:0;border-radius:inherit;box-shadow:none;background:radial-gradient(460px circle at var(--mx) var(--my),var(--lu),transparent 70%)}
+dialog#dlg>form,dialog#dlgCostos>.gl-shell,dialog#dlgTicket>form{display:flex;flex-direction:column;gap:0;padding:0!important;overflow:hidden;max-height:calc(100dvh - 22px)}
+
+:is(#dlg,#dlgCostos,#dlgTicket) .hd{display:flex;align-items:center;gap:10px;padding:14px 22px;position:relative;flex-shrink:0}
+:is(#dlg,#dlgCostos,#dlgTicket) .hd::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,transparent,#E8590C,#67e8f9,#a78bfa,transparent) 0/200% 100%;animation:lumenLinea 4s linear infinite}
+@keyframes lumenLinea{to{background-position:-200% 0}}
+:is(#dlg,#dlgCostos,#dlgTicket) :is(#ft,#ctTtl,#tkTtl){flex:1;margin:0;border:0;padding:0;font-size:21px;font-weight:800;color:var(--tx)}
+:is(#dlg,#dlgCostos,#dlgTicket) .ib{width:38px;height:38px;border-radius:12px;border:1px solid var(--bd);background:var(--fld);color:var(--tx);font-size:16px;cursor:pointer;display:grid;place-items:center;flex-shrink:0}
+:is(#dlg,#dlgCostos,#dlgTicket) .ib:hover{border-color:var(--ac);box-shadow:0 0 16px var(--lu)}
+
+#dlg .cuerpo,#dlgTicket .cuerpo{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-content:start;padding:16px 22px;overflow-y:auto;min-height:0}
+#dlg .cuerpo>*,#dlgTicket .cuerpo>*{grid-column:span var(--s);min-width:0}
+#dlg .cuerpo>label,#dlgTicket .cuerpo>label,#dlg .foto>label{display:grid;gap:5px;align-content:start;font-size:12.5px;font-weight:600;min-width:0}
+#dlgCostos .cuerpo{padding:16px 22px;overflow-y:auto;min-height:0;display:grid;gap:14px;align-content:start}
+/* Restaurar scrollbar luminoso original en ventanas Glass Lumen y tablas */
+:is(#dlg,#dlgCostos,#dlgTicket) .cuerpo::-webkit-scrollbar,.tw::-webkit-scrollbar{width:10px;height:10px}
+:is(#dlg,#dlgCostos,#dlgTicket) .cuerpo::-webkit-scrollbar-track,.tw::-webkit-scrollbar-track{background:rgba(15,23,42,.06);border-radius:99px}
+body.dark :is(#dlg,#dlgCostos,#dlgTicket) .cuerpo::-webkit-scrollbar-track,body.dark .tw::-webkit-scrollbar-track{background:rgba(255,255,255,.045)}
+:is(#dlg,#dlgCostos,#dlgTicket) .cuerpo::-webkit-scrollbar-thumb,.tw::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#dff1ff,#67e8f9);border-radius:99px;border:2px solid rgba(10,13,20,.65)}
+/* Selector de hora 24h */
+.gl-hora24{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+.gl-hora24 span{font-weight:800;font-size:15px;opacity:.75;text-align:center}
+.gl-hora24 select{text-align:center;font-variant-numeric:tabular-nums;font-weight:700;padding:7px 6px!important}
+/* Botón desplegable de observaciones adicionales */
+.gl-obs-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;align-self:end;min-height:40px}
+.gl-obs-bar .bt{color:var(--tx)!important;border:1px solid var(--bd)!important;background:var(--fld)!important;min-height:40px;white-space:nowrap}
+.gl-obs-bar .bt:hover{border-color:var(--ac)!important;box-shadow:0 0 14px var(--lu)}
+.gl-obs-hint{font-size:12px;opacity:.76}
+.gl-chip.turno{background:rgba(16,185,129,.14);color:#047857;border-color:rgba(16,185,129,.32)}
+body.dark .gl-chip.turno{color:#6ee7b7;background:rgba(16,185,129,.22)}
+.gl-obs-extra{margin-top:6px;padding-top:5px;border-top:1px dashed rgba(80,110,160,.28)}
+#fObsExtraWrap[hidden]{display:none!important}
+dialog#dlg #f :is(input,select,textarea),dialog#dlgTicket #fTicket :is(input,select,textarea),dialog#dlgCostos :is(input,select){width:100%;box-sizing:border-box;min-height:40px;font-size:14px;background:var(--fld)!important;border:1px solid var(--bd)!important;color:var(--tx)!important;border-radius:10px;padding:7px 10px}
+dialog#dlg #f :is(input,select,textarea):focus,dialog#dlgTicket #fTicket :is(input,select,textarea):focus,dialog#dlgCostos :is(input,select):focus{border-color:var(--ac)!important;box-shadow:0 0 0 3px var(--lu),0 0 20px var(--lu)!important;outline:none}
+dialog#dlg #f textarea,dialog#dlgTicket #fTicket textarea{height:96px;resize:vertical}
+dialog#dlg #f input[readonly],dialog#dlgTicket #fTicket input[readonly]{opacity:.78;cursor:not-allowed;border-style:dashed!important;font-weight:700;letter-spacing:.3px}
+dialog#dlg #f #fOri:disabled{opacity:.72;cursor:not-allowed}
+dialog#dlg #f #cn,dialog#dlgTicket #fTicket #tkCancel,dialog#dlgCostos #ctClose{color:var(--tx)!important;border:1px solid var(--bd)!important;background:var(--fld)!important}
+dialog#dlg #f input[type="file"]{padding:7px 10px;cursor:pointer}
+dialog#dlg #f input[type="file"]::file-selector-button{margin-right:10px;padding:5px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--fld);color:var(--tx);cursor:pointer;font-weight:600}
+#dlg .foto{display:grid;gap:6px;align-content:start;padding:10px;border:1.5px dashed var(--bd);border-radius:16px}
+#dlg :is(#pv,#pv2) img{max-height:72px;max-width:100%;display:block;margin:0 0 6px}
+:is(#dlg,#dlgCostos,#dlgTicket) .pie{padding:12px 22px;border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;flex-shrink:0}
+
+/* Barras rápidas dentro del modal según estatus */
+.gl-conc-bar,.gl-esc-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border-radius:14px;border:1px solid var(--bd);background:var(--fld);font-size:13px}
+.gl-conc-bar[hidden],.gl-esc-bar[hidden]{display:none!important}
+.gl-conc-bar{border-color:rgba(46,157,79,.45);background:rgba(46,157,79,.10)}
+.gl-esc-bar{border-color:rgba(47,128,237,.45);background:rgba(47,128,237,.10)}
+
+/* Badges compactos en tabla Registro */
+.gl-meta-chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.gl-chip{display:inline-block;padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(47,128,237,.14);color:#1d4ed8;border:1px solid rgba(47,128,237,.28)}
+.gl-chip.warn{background:rgba(232,89,12,.14);color:#c2410c;border-color:rgba(232,89,12,.3)}
+body.dark .gl-chip{color:#93c5fd;background:rgba(59,130,246,.22)}
+body.dark .gl-chip.warn{color:#fdba74;background:rgba(232,89,12,.22)}
+.gl-sub{font-size:11.5px;opacity:.85;margin-bottom:2px}
+.gl-row-act{margin-top:5px}
+.gl-mini-bt{font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;border:1px solid rgba(80,110,160,.3);background:rgba(255,255,255,.7);color:#1c2433;cursor:pointer;white-space:nowrap}
+.gl-mini-bt.tkt{border-color:rgba(47,128,237,.45);color:#1d4ed8;background:rgba(47,128,237,.10)}
+.gl-mini-bt.cst{border-color:rgba(46,157,79,.45);color:#15803d;background:rgba(46,157,79,.10)}
+.gl-mini-bt:hover{filter:brightness(.95);transform:translateY(-1px)}
+body.dark .gl-mini-bt{background:rgba(255,255,255,.08);color:#e2e8f0}
+body.dark .gl-mini-bt.tkt{color:#93c5fd;border-color:rgba(96,165,250,.45);background:rgba(59,130,246,.18)}
+body.dark .gl-mini-bt.cst{color:#86efac;border-color:rgba(74,222,128,.4);background:rgba(34,197,94,.16)}
+
+/* Modal Costos & Alcances */
+dialog#dlgCostos{width:min(1180px,calc(100vw - 24px))}
+dialog#dlgTicket{width:min(860px,calc(100vw - 24px))}
+.ct-head-sub{font-size:12.5px;opacity:.8;margin-top:2px}
+.ct-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ct-kpi{padding:12px 14px;border-radius:14px;border:1px solid var(--bd);background:var(--fld)}
+.ct-kpi small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;opacity:.75}
+.ct-kpi b{display:block;font-size:20px;margin-top:3px;font-variant-numeric:tabular-nums}
+.ct-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ct-card{border:1px solid var(--bd);border-radius:16px;background:var(--fld);padding:14px;display:grid;gap:10px}
+.ct-card-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--bd)}
+.ct-card-hd h4{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ct-card-meta{font-size:12px;opacity:.82;margin-top:3px}
+.ct-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.ct-tbl th,.ct-tbl td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+.ct-tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.35px;opacity:.78}
+.ct-tbl .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ct-add{display:grid;grid-template-columns:minmax(160px,2.2fr) minmax(70px,.75fr) minmax(85px,.8fr) minmax(100px,.95fr) minmax(130px,1.4fr) auto;gap:8px;align-items:end}
+.ct-add label{display:grid;gap:3px;font-size:11px;font-weight:700;opacity:.88}
+.ct-add input,.ct-add select{min-height:36px!important;font-size:13px!important;padding:5px 8px!important;width:100%;box-sizing:border-box}
+.ct-empty{padding:24px;text-align:center;border:1px dashed var(--bd);border-radius:14px;opacity:.82;font-size:13px}
+.gl-foot-sp{margin-right:auto;font-size:12.5px;opacity:.82}
+
+@media(max-width:1100px){#dlg .cuerpo>*{grid-column:span 6}#dlg .cuerpo>.w{grid-column:1/-1}.ct-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-add{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#dlg .cuerpo>*,#dlgTicket .cuerpo>*{grid-column:1/-1}.ct-kpis{grid-template-columns:1fr 1fr}.ct-add{grid-template-columns:1fr}}
+@media(max-height:720px){
+  :is(#dlg,#dlgCostos,#dlgTicket) .hd,:is(#dlg,#dlgCostos,#dlgTicket) .pie{padding:8px 18px}
+  :is(#dlg,#dlgCostos,#dlgTicket) .cuerpo{padding:10px 18px;gap:8px}
+  dialog#dlg #f :is(input,select),dialog#dlgTicket #fTicket :is(input,select){min-height:32px;padding:5px 8px}
+  dialog#dlg #f textarea,dialog#dlgTicket #fTicket textarea{height:64px}
+}
+@media(prefers-reduced-motion:reduce){:is(#dlg,#dlgCostos,#dlgTicket) .hd::after{animation:none}}
+</style>
+
+<dialog id="dlgCostos" aria-labelledby="ctTtl">
+  <div class="gl-shell">
+    <div class="hd">
+      <div style="flex:1;min-width:0">
+        <h2 id="ctTtl">💰 Costos y alcances para Compras</h2>
+        <div class="ct-head-sub" id="ctSub"></div>
+      </div>
+      <button type="button" class="ib" id="ctX" title="Cerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="cuerpo" id="ctBody"></div>
+    <div class="pie">
+      <span class="gl-foot-sp" id="ctFootInfo">Solo actividades concluidas alimentan el resumen de Compras.</span>
+      <button type="button" class="bt" id="ctCopy">📋 Copiar para Compras</button>
+      <button type="button" class="bt" id="ctCsv">⬇️ Exportar CSV</button>
+      <button type="button" class="bt pr" id="ctClose">Cerrar</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgTicket" aria-labelledby="tkTtl">
+  <form id="fTicket">
+    <div class="hd">
+      <h2 id="tkTtl">🎫 Ticket a proveedores</h2>
+      <button type="button" class="ib" id="tkX" title="Cerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="cuerpo">
+      <label style="--s:4">Folio de ticket (automático)
+        <input name="tkFolio" type="text" readonly tabindex="-1" title="Folio de ticket asignado automáticamente">
+      </label>
+      <label style="--s:4">Folio de actividad vinculado
+        <input name="actFolio" type="text" readonly tabindex="-1">
+      </label>
+      <label style="--s:4">Fecha de escalamiento
+        <input name="fecha" type="date" required>
+      </label>
+      <label style="--s:6">Proveedor / Área asignada
+        <input name="proveedor" type="text" required placeholder="Ej. Proveedor CCTV / Seguridad Industrial">
+      </label>
+      <label style="--s:6">Contacto (nombre / tel / correo)
+        <input name="contacto" type="text" placeholder="Ej. Ing. López · 55-1234-5678 / correo@proveedor.com">
+      </label>
+      <label style="--s:4">Prioridad del ticket
+        <select name="prioridad"><option>Alta</option><option>Media</option><option>Baja</option></select>
+      </label>
+      <label style="--s:4">Estatus del ticket
+        <select name="estatusTicket"><option>Abierto</option><option>En seguimiento</option><option>En espera de refacción</option><option>Resuelto</option></select>
+      </label>
+      <label style="--s:4">Fecha compromiso / atención
+        <input name="fechaComp" type="date">
+      </label>
+      <label style="--s:12" class="w">Falla / Alcance reportado al proveedor
+        <textarea name="detalle" rows="3" required placeholder="Ubicación, cámara/equipo, falla detectada y qué se solicita al proveedor..."></textarea>
+      </label>
+      <label style="--s:12" class="w">Observaciones / Respuesta del proveedor
+        <textarea name="notas" rows="3" placeholder="Número de seguimiento externo, refacciones, fecha de visita..."></textarea>
+      </label>
+    </div>
+    <div class="pie">
+      <button type="button" class="bt" id="tkCopy" style="margin-right:auto">📋 Copiar ticket</button>
+      <button type="button" class="bt" id="tkCancel">Cancelar</button>
+      <button type="submit" class="bt pr">Guardar ticket</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* Reacomoda el formulario ya creado: encabezado fijo (sin botón de tema), cuerpo en 12 columnas y botones siempre visibles */
+(()=>{
+ const d=document.getElementById("dlg"),f=document.getElementById("f");
+ if(!d||!f)return;
+ const mk=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e};
+ const hd=mk("div","hd"),body=mk("div","cuerpo"),pie=mk("div","pie");
+ const ft=document.getElementById("ft");if(ft)hd.append(ft);
+ const cx=mk("button","ib","✕");cx.type="button";cx.title="Cerrar";cx.setAttribute("aria-label","Cerrar");cx.onclick=()=>d.close();
+ hd.append(cx);
+
+ const sizeInt={fOri:4,folio:2,fecha:3,hora:3,tipo:4,ubicacion:4,equipo:4,falla:6,accion:6,tecnico:3,turno:3,personal:3,equipoAltura:3,justificacion:6,prioridad:3,estatus:3,ahorro:4,fObsToggleWrap:8,fObsExtraWrap:12,obs:12};
+ const orderKeys=["fOri","folio","fecha","hora","tipo","ubicacion","equipo","falla","accion","tecnico","turno","personal","equipoAltura","justificacion","prioridad","estatus","ahorro","fObsToggleWrap","fObsExtraWrap","obs"];
+ const foto=mk("div","foto"),foto2=mk("div","foto"),fi=document.getElementById("fi"),fi2=document.getElementById("fi2");
+ if(fi)foto.append(fi.parentElement,document.getElementById("pv"));
+ if(fi2)foto2.append(fi2.parentElement,document.getElementById("pv2"));
+ foto.style.setProperty("--s",6);foto2.style.setProperty("--s",6);
+
+ const byKey={},extras=[];
+ [...f.children].forEach(el=>{
+  if(el.matches(".ac2")){pie.append(el);return}
+  if(el.matches(".gl-conc-bar,.gl-esc-bar")){el.style.setProperty("--s",12);el.classList.add("w");extras.push(el);return}
+  const ctl=el.querySelector("input,select,textarea");
+  const k=el.matches(".gl-hora-lbl")?"hora":((el.id==="fObsToggleWrap"||el.id==="fObsExtraWrap")?el.id:(ctl&&(ctl.name||ctl.id)));
+  const s=sizeInt[k]||6;
+  el.style.setProperty("--s",s);
+  if(s===12||el.matches("textarea"))el.classList.add("w");
+  if(k&&orderKeys.includes(k))byKey[k]=el;else extras.push(el);
+ });
+ orderKeys.forEach(k=>{if(byKey[k])body.append(byKey[k])});
+ extras.forEach(el=>body.append(el));
+ body.append(foto,foto2);
+ f.replaceChildren(hd,body,pie);
+
+ // Mantener sincronizados avisos rápidos de Concluido / Escalado dentro del formulario
+ const estSel=f.elements.estatus;
+ if(estSel)estSel.addEventListener("change",()=>{if(typeof syncStatusBars==="function")syncStatusBars()});
+ const btnAlc=document.getElementById("fOpenAlc"),btnTkt=document.getElementById("fOpenTkt");
+ if(btnAlc)btnAlc.onclick=()=>{
+  const curF=f.elements.folio.value.trim(),act=A.find(x=>x.folio===curF||x.id===eid);
+  if(act){d.close();openCostosModal({actId:act.id})}
+  else{toast("Primero guarda la actividad concluida para registrar sus alcances.")}
+ };
+ if(btnTkt)btnTkt.onclick=()=>{
+  const curF=f.elements.folio.value.trim(),act=A.find(x=>x.folio===curF||x.id===eid);
+  if(act){d.close();openTicketModal(act.id)}
+  else{toast("Primero guarda la actividad escalada para generar su ticket.")}
+ };
+
+ // Efecto luz lumen en las 3 ventanas
+ [d,document.getElementById("dlgCostos"),document.getElementById("dlgTicket")].forEach(dlg=>{
+  if(!dlg)return;
+  dlg.addEventListener("pointermove",e=>{
+   const r=dlg.getBoundingClientRect();
+   dlg.style.setProperty("--mx",(e.clientX-r.left)+"px");
+   dlg.style.setProperty("--my",(e.clientY-r.top)+"px");
+  });
+ });
+})();
+
+/* ==== MÓDULO: COSTOS / ALCANCES PARA COMPRAS & TICKETS A PROVEEDORES ==== */
+(()=>{
+ const KCOST="registroCCTV.costos",KTKT="registroCCTV.tickets";
+ let COSTOS={},TICKETS={},ctCtx={corteId:null,actId:null,showAll:false},tkActId=null;
+ const loadMap=k=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return {}}};
+ const saveCostos=()=>{try{localStorage.setItem(KCOST,JSON.stringify(COSTOS))}catch(e){}};
+ const saveTickets=()=>{try{localStorage.setItem(KTKT,JSON.stringify(TICKETS))}catch(e){}};
+ COSTOS=loadMap(KCOST);
+ TICKETS=loadMap(KTKT);
+
+ const money=n=>{const v=Number(n)||0;return v.toLocaleString("es-MX",{style:"currency",currency:"MXN"})};
+ const num=v=>{const n=parseFloat(String(v||"").replace(/[^0-9.-]/g,""));return Number.isFinite(n)?n:0};
+ const nextTicketFolio=()=>{
+  let max=0;
+  Object.values(TICKETS).forEach(t=>{const m=String(t&&t.tkFolio||"").match(/\d+/);if(m)max=Math.max(max,+m[0])});
+  return "TKT-"+String(max+1).padStart(3,"0");
+ };
+
+ window.getAllCostos=()=>COSTOS;
+ window.setAllCostos=m=>{COSTOS=m||{};saveCostos();if(typeof reg==="function")reg()};
+ window.getAllTickets=()=>TICKETS;
+ window.setAllTickets=m=>{TICKETS=m||{};saveTickets();if(typeof reg==="function")reg()};
+ window.getAlcBadge=folio=>{const l=COSTOS[folio]||[];return l.length?`💰 ${l.length} alcance${l.length>1?"s":""}`:"💰 Alcances"};
+ window.getTicketBadge=folio=>{const t=TICKETS[folio];return t&&t.tkFolio?`🎫 ${esc(t.tkFolio)}`:"🎫 Crear ticket"};
+
+ const getActsForCorte=c=>{
+  if(!c)return [];
+  const sn=typeof cSnap==="function"?cSnap(c):null;
+  if(sn&&sn.length)return sn;
+  const s=typeof cSets==="function"?cSets(c):{closed:[],open:[]};
+  const ids=new Set((s.closed||[]).concat(s.open||[])),lim=c.d2||"9999-12-31";
+  return A.filter(a=>ids.has(a.folio)&&(a.fecha||"")<=lim);
+ };
+
+ const getActiveCostActs=()=>{
+  if(ctCtx.actId){const a=A.find(x=>x.id===ctCtx.actId);return a?[a]:[]}
+  const c=C.find(x=>x.id===ctCtx.corteId);
+  return getActsForCorte(c).slice().sort((x,y)=>(x.folio||"").localeCompare(y.folio||"",undefined,{numeric:true}));
+ };
+
+ const renderCostos=()=>{
+  const body=document.getElementById("ctBody"),ttl=document.getElementById("ctTtl"),sub=document.getElementById("ctSub");
+  if(!body)return;
+  const allL=getActiveCostActs();
+  const isSingle=!!ctCtx.actId;
+  const c=!isSingle?C.find(x=>x.id===ctCtx.corteId):null;
+  const concL=allL.filter(a=>a.estatus==="Concluido");
+  const showL=(isSingle||ctCtx.showAll)?allL:concL;
+
+  ttl.textContent=isSingle&&allL[0]?`💰 Alcances y costos · ${allL[0].folio}`:`💰 Costos y alcances · ${c?c.folio:"Reporte"}`;
+  sub.textContent=isSingle&&allL[0]
+   ?`${fmt(allL[0].fecha)} · ${allL[0].ubicacion||"Sin ubicación"} · ${allL[0].equipo||"Sin equipo"} · ${allL[0].estatus}`
+   :(c?`${rg(c.d1,c.d2)} · ${concL.length} concluida(s) de ${allL.length} actividad(es) en el corte`:"");
+
+  let totalPartidas=0,totalCosto=0;
+  concL.forEach(a=>{(COSTOS[a.folio]||[]).forEach(it=>{totalPartidas++;totalCosto+=num(it.cantidad)*num(it.costoUnit)})});
+  const totalAh=concL.reduce((s,a)=>s+num(a.ahorro),0);
+
+  let html=`<div class="ct-kpis">
+   <div class="ct-kpi"><small>Actividades concluidas</small><b>${concL.length} / ${allL.length}</b></div>
+   <div class="ct-kpi"><small>Partidas registradas</small><b>${totalPartidas}</b></div>
+   <div class="ct-kpi"><small>Costo total (Compras)</small><b>${money(totalCosto)}</b></div>
+   <div class="ct-kpi"><small>Ahorro declarado</small><b>${money(totalAh)}</b></div>
+  </div>`;
+
+  if(!isSingle){
+   html+=`<div class="ct-toolbar">
+    <span style="font-size:12.5px;opacity:.85">${ctCtx.showAll?"Mostrando todas las actividades del reporte":"Mostrando solo actividades concluidas (para Compras)"}</span>
+    <button type="button" class="bt" id="ctToggleAll">${ctCtx.showAll?"Ver solo concluidas":"Ver todas del reporte ("+allL.length+")"}</button>
+   </div>`;
+  }
+
+  if(!showL.length){
+   html+=`<div class="ct-empty">No hay actividades <b>Concluidas</b> en este reporte todavía. Marca una actividad como <b>Concluido</b> o pulsa «Ver todas del reporte» para consultar.</div>`;
+  }else{
+   showL.forEach(a=>{
+    const items=COSTOS[a.folio]||[];
+    const actTot=items.reduce((s,it)=>s+num(it.cantidad)*num(it.costoUnit),0);
+    html+=`<div class="ct-card" data-folio="${esc(a.folio)}">
+     <div class="ct-card-hd">
+      <div>
+       <h4><b>${esc(a.folio)}</b> <span class="pill" style="background:${EC[a.estatus]||"#5B6270"}">${esc(a.estatus)}</span> <span style="font-weight:500;font-size:13px">${esc(a.equipo||"")}</span></h4>
+       <div class="ct-card-meta">${fmt(a.fecha)} · ${esc(a.ubicacion||"Sin ubicación")} · ${esc(a.accion||a.falla||"Sin descripción")}</div>
+      </div>
+      <div style="text-align:right;font-weight:800;font-size:15px;white-space:nowrap">${money(actTot)}</div>
+     </div>
+     ${items.length?`<table class="ct-tbl">
+      <thead><tr><th>Concepto / Material</th><th class="num">Cant.</th><th>Unidad</th><th class="num">Costo unit.</th><th class="num">Subtotal</th><th>Nota Compras</th><th></th></tr></thead>
+      <tbody>${items.map(it=>`<tr>
+       <td><b>${esc(it.concepto)}</b></td>
+       <td class="num">${esc(it.cantidad)}</td>
+       <td>${esc(it.unidad)}</td>
+       <td class="num">${num(it.costoUnit)?money(it.costoUnit):"—"}</td>
+       <td class="num"><b>${num(it.costoUnit)?money(num(it.cantidad)*num(it.costoUnit)):"—"}</b></td>
+       <td>${esc(it.nota||"")}</td>
+       <td style="text-align:right"><button type="button" class="gl-mini-bt" data-cdel="${esc(a.folio)}" data-cid="${esc(it.id)}" title="Quitar partida">✕</button></td>
+      </tr>`).join("")}</tbody>
+     </table>`:`<div style="font-size:12.5px;opacity:.76">Aún sin alcances registrados para ${esc(a.folio)}. Agrega abajo lo utilizado (ej. 23 m de cable, 2 pza RJ45).</div>`}
+     <div class="ct-add" data-addfor="${esc(a.folio)}">
+      <label>Concepto / Material<input type="text" data-f="concepto" placeholder="Ej. Cable UTP Cat6 / Conector RJ45"></label>
+      <label>Cantidad<input type="number" data-f="cantidad" min="0.01" step="any" placeholder="23"></label>
+      <label>Unidad<select data-f="unidad"><option>pza</option><option>m</option><option>caja</option><option>rollo</option><option>kit</option><option>servicio</option><option>tramo</option></select></label>
+      <label>Costo unit. $<input type="number" data-f="costoUnit" min="0" step="0.01" placeholder="0.00"></label>
+      <label>Nota p/ Compras<input type="text" data-f="nota" placeholder="Opcional"></label>
+      <button type="button" class="bt pr" data-cadd="${esc(a.folio)}" style="min-height:36px">+ Agregar</button>
+     </div>
+    </div>`;
+   });
+  }
+  body.innerHTML=html;
+
+  const tg=document.getElementById("ctToggleAll");
+  if(tg)tg.onclick=()=>{ctCtx.showAll=!ctCtx.showAll;renderCostos()};
+ };
+
+ const dlgCostos=document.getElementById("dlgCostos");
+ window.openCostosModal=({corteId=null,actId=null}={})=>{
+  ctCtx={corteId,actId,showAll:false};
+  renderCostos();
+  dlgCostos.showModal();
+  if(typeof snd==="function")snd("open");
+ };
+
+ document.getElementById("ctX").onclick=document.getElementById("ctClose").onclick=()=>dlgCostos.close();
+ dlgCostos.onclick=e=>{if(e.target===dlgCostos)dlgCostos.close()};
+
+ document.getElementById("ctBody").addEventListener("click",e=>{
+  const addBtn=e.target.closest("[data-cadd]");
+  if(addBtn){
+   const folio=addBtn.dataset.cadd,box=addBtn.closest("[data-addfor]");
+   const concepto=box.querySelector('[data-f="concepto"]').value.trim();
+   const cantidad=box.querySelector('[data-f="cantidad"]').value.trim();
+   const unidad=box.querySelector('[data-f="unidad"]').value;
+   const costoUnit=box.querySelector('[data-f="costoUnit"]').value.trim();
+   const nota=box.querySelector('[data-f="nota"]').value.trim();
+   if(!concepto||!cantidad||num(cantidad)<=0){toast("Escribe el concepto y una cantidad válida.");box.querySelector(!concepto?'[data-f="concepto"]':'[data-f="cantidad"]').focus();return}
+   if(!COSTOS[folio])COSTOS[folio]=[];
+   COSTOS[folio].push({id:uid(),concepto,cantidad:num(cantidad),unidad,costoUnit:num(costoUnit),nota});
+   saveCostos();renderCostos();if(typeof reg==="function")reg();if(typeof snd==="function")snd("ok");
+   toast("✅ Alcance agregado a "+folio);
+   return;
+  }
+  const delBtn=e.target.closest("[data-cdel]");
+  if(delBtn){
+   const folio=delBtn.dataset.cdel,id=delBtn.dataset.cid;
+   COSTOS[folio]=(COSTOS[folio]||[]).filter(it=>it.id!==id);
+   if(!COSTOS[folio].length)delete COSTOS[folio];
+   saveCostos();renderCostos();if(typeof reg==="function")reg();if(typeof snd==="function")snd("del");
+  }
+ });
+
+ const buildComprasText=()=>{
+  const allL=getActiveCostActs().filter(a=>a.estatus==="Concluido");
+  const c=!ctCtx.actId?C.find(x=>x.id===ctCtx.corteId):null;
+  const lines=[`RESUMEN DE ALCANCES Y COSTOS PARA COMPRAS${c?" · "+c.folio+" ("+rg(c.d1,c.d2)+")":""}`,""];
+  let grand=0;
+  allL.forEach(a=>{
+   const items=COSTOS[a.folio]||[];
+   if(!items.length)return;
+   lines.push(`• ${a.folio} | ${a.ubicacion||"Sin ubicación"} | ${a.equipo||""}`);
+   items.forEach(it=>{
+    const sub=num(it.cantidad)*num(it.costoUnit);grand+=sub;
+    lines.push(`   - ${it.concepto}: ${it.cantidad} ${it.unidad}${num(it.costoUnit)?` x ${money(it.costoUnit)} = ${money(sub)}`:""}${it.nota?` (${it.nota})`:""}`);
+   });
+  });
+  lines.push("",`TOTAL ESTIMADO: ${money(grand)}`);
+  return lines.join("\n");
+ };
+
+ document.getElementById("ctCopy").onclick=()=>{
+  const txt=buildComprasText();
+  navigator.clipboard?.writeText(txt).then(()=>toast("📋 Resumen para Compras copiado")).catch(()=>toast("No se pudo copiar automáticamente"));
+ };
+
+ document.getElementById("ctCsv").onclick=()=>{
+  const allL=getActiveCostActs().filter(a=>a.estatus==="Concluido");
+  const rows=[["Folio","Fecha","Ubicación","Equipo","Concepto / Material","Cantidad","Unidad","Costo unit. MXN","Subtotal MXN","Nota Compras"]];
+  allL.forEach(a=>{(COSTOS[a.folio]||[]).forEach(it=>{rows.push([a.folio,fmt(a.fecha),a.ubicacion||"",a.equipo||"",it.concepto,it.cantidad,it.unidad,num(it.costoUnit)||0,(num(it.cantidad)*num(it.costoUnit)).toFixed(2),it.nota||""])})});
+  const csv="\ufeff"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const name=ctCtx.actId?"alcances-"+(allL[0]?.folio||"act")+"-"+hoy()+".csv":"costos-compras-"+hoy()+".csv";
+  if(typeof dl==="function")dl(name,csv,"text/csv;charset=utf-8");
+  toast("⬇️ CSV generado para Compras");
+ };
+
+ /* ---- Ticket a proveedores (al escalar) ---- */
+ const dlgTicket=document.getElementById("dlgTicket"),fTicket=document.getElementById("fTicket");
+ const buildTicketText=t=>[
+  `TICKET A PROVEEDORES · ${t.tkFolio}`,
+  `Folio de actividad vinculado: ${t.actFolio}`,
+  `Fecha de escalamiento: ${fmt(t.fecha)}`,
+  `Prioridad: ${t.prioridad}`,
+  `Estatus del ticket: ${t.estatusTicket}`,
+  t.proveedor?`Proveedor / Área: ${t.proveedor}`:"",
+  t.contacto?`Contacto: ${t.contacto}`:"",
+  t.fechaComp?`Fecha compromiso: ${fmt(t.fechaComp)}`:"",
+  "",
+  `Falla / Alcance reportado:\n${t.detalle||"—"}`,
+  t.notas?`\nObservaciones:\n${t.notas}`:""
+ ].filter(Boolean).join("\n");
+
+ window.openTicketModal=actId=>{
+  const a=A.find(x=>x.id===actId);if(!a)return;
+  tkActId=actId;
+  const ex=TICKETS[a.folio];
+  fTicket.elements.tkFolio.value=ex?.tkFolio||nextTicketFolio();
+  fTicket.elements.actFolio.value=a.folio;
+  fTicket.elements.fecha.value=ex?.fecha||hoy();
+  fTicket.elements.proveedor.value=ex?.proveedor||"";
+  fTicket.elements.contacto.value=ex?.contacto||"";
+  fTicket.elements.prioridad.value=ex?.prioridad||(a.prioridad||"Media");
+  fTicket.elements.estatusTicket.value=ex?.estatusTicket||"Abierto";
+  fTicket.elements.fechaComp.value=ex?.fechaComp||"";
+  fTicket.elements.detalle.value=ex?.detalle||[
+   a.ubicacion?`Ubicación: ${a.ubicacion}`:"",
+   a.equipo?`Equipo: ${a.equipo}`:"",
+   a.falla?`Falla: ${a.falla}`:"",
+   a.accion?`Acción previa: ${a.accion}`:""
+  ].filter(Boolean).join("\n");
+  fTicket.elements.notas.value=ex?.notas||"";
+  document.getElementById("tkTtl").textContent=ex?`🎫 Editar ticket · ${ex.tkFolio}`:"🎫 Nuevo ticket a proveedores";
+  dlgTicket.showModal();
+  if(typeof snd==="function")snd("open");
+  setTimeout(()=>fTicket.elements.proveedor.focus(),80);
+ };
+
+ document.getElementById("tkX").onclick=document.getElementById("tkCancel").onclick=()=>dlgTicket.close();
+ dlgTicket.onclick=e=>{if(e.target===dlgTicket)dlgTicket.close()};
+ document.getElementById("tkCopy").onclick=()=>{
+  const el=fTicket.elements;
+  const txt=buildTicketText({tkFolio:el.tkFolio.value,actFolio:el.actFolio.value,fecha:el.fecha.value,prioridad:el.prioridad.value,estatusTicket:el.estatusTicket.value,proveedor:el.proveedor.value.trim(),contacto:el.contacto.value.trim(),fechaComp:el.fechaComp.value,detalle:el.detalle.value.trim(),notas:el.notas.value.trim()});
+  navigator.clipboard?.writeText(txt).then(()=>toast("📋 Ticket copiado para enviar al proveedor")).catch(()=>toast("No se pudo copiar automáticamente"));
+ };
+ fTicket.onsubmit=e=>{
+  e.preventDefault();
+  const el=fTicket.elements,actFolio=el.actFolio.value.trim();
+  const obj={
+   tkFolio:el.tkFolio.value.trim(),
+   actFolio,
+   fecha:el.fecha.value,
+   proveedor:el.proveedor.value.trim(),
+   contacto:el.contacto.value.trim(),
+   prioridad:el.prioridad.value,
+   estatusTicket:el.estatusTicket.value,
+   fechaComp:el.fechaComp.value,
+   detalle:el.detalle.value.trim(),
+   notas:el.notas.value.trim()
+  };
+  TICKETS[actFolio]=obj;
+  saveTickets();
+  dlgTicket.close();
+  if(typeof reg==="function")reg();
+  if(typeof snd==="function")snd("ok");
+  toast(`🎫 Ticket ${obj.tkFolio} guardado para ${actFolio}`);
+ };
+
+ // Re-renderizar tabla una vez que getAlcBadge / getTicketBadge estén listos
+ if(typeof reg==="function")reg();
+})();
+</script>
+<!-- ==================== FIN GLASS LUMEN + COSTOS + TICKETS ==================== -->
 </body>
 </html> 
