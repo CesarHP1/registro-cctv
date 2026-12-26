@@ -9341,7 +9341,7 @@ dialog#dlg #f :is(input,select,textarea),dialog#dlgTicket #fTicket :is(input,sel
 dialog#dlg #f :is(input,select,textarea):focus,dialog#dlgTicket #fTicket :is(input,select,textarea):focus,dialog#dlgCostos :is(input,select):focus{border-color:var(--ac)!important;box-shadow:0 0 0 3px var(--lu),0 0 20px var(--lu)!important;outline:none}
 dialog#dlg #f textarea,dialog#dlgTicket #fTicket textarea{height:96px;resize:vertical}
 dialog#dlg #f input[readonly],dialog#dlgTicket #fTicket input[readonly]{opacity:.78;cursor:not-allowed;border-style:dashed!important;font-weight:700;letter-spacing:.3px}
-dialog#dlg #f #fOri:disabled{opacity:.72;cursor:not-allowed}
+dialog#dlg #f select,dialog#dlgTicket #fTicket select{max-width:100%;min-width:0;text-overflow:ellipsis;overflow:hidden}
 dialog#dlg #f #cn,dialog#dlgTicket #fTicket #tkCancel,dialog#dlgCostos #ctClose{color:var(--tx)!important;border:1px solid var(--bd)!important;background:var(--fld)!important}
 dialog#dlg #f input[type="file"]{padding:7px 10px;cursor:pointer}
 dialog#dlg #f input[type="file"]::file-selector-button{margin-right:10px;padding:5px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--fld);color:var(--tx);cursor:pointer;font-weight:600}
@@ -9395,7 +9395,40 @@ dialog#dlgTicket{width:min(860px,calc(100vw - 24px))}
 .gl-foot-sp{margin-right:auto;font-size:12.5px;opacity:.82}
 
 @media(max-width:1100px){#dlg .cuerpo>*{grid-column:span 6}#dlg .cuerpo>.w{grid-column:1/-1}.ct-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-add{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){#dlg .cuerpo>*,#dlgTicket .cuerpo>*{grid-column:1/-1}.ct-kpis{grid-template-columns:1fr 1fr}.ct-add{grid-template-columns:1fr}}
+@media(max-width:768px){
+  dialog#dlg,dialog#dlgCostos,dialog#dlgTicket{
+    position:fixed!important;
+    inset:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;
+    width:auto!important;height:auto!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important;
+    margin:0!important;border-radius:20px!important;overflow:hidden!important;box-sizing:border-box!important;
+  }
+  dialog#dlg>form,dialog#dlgCostos>.gl-shell,dialog#dlgTicket>form{height:100%!important;max-height:100%!important;min-height:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+  :is(#dlg,#dlgCostos,#dlgTicket) .hd{padding:12px 14px!important;gap:8px}
+  :is(#dlg,#dlgCostos,#dlgTicket) :is(#ft,#ctTtl,#tkTtl){font-size:17px!important;line-height:1.2}
+  :is(#dlg,#dlgCostos,#dlgTicket) .ib{width:34px;height:34px;border-radius:10px}
+  #dlg .cuerpo,#dlgTicket .cuerpo,#dlgCostos .cuerpo{flex:1 1 auto!important;min-height:0!important;grid-template-columns:minmax(0,1fr)!important;padding:12px 14px!important;gap:10px!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+  #dlg .cuerpo>*,#dlgTicket .cuerpo>*,#dlg .cuerpo>.w,#dlgTicket .cuerpo>.w{grid-column:1/-1!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box}
+  dialog#dlg #f :is(input,select,textarea),dialog#dlgTicket #fTicket :is(input,select,textarea),dialog#dlgCostos :is(input,select){font-size:16px!important;min-height:42px!important;padding:8px 10px!important;max-width:100%!important;min-width:0!important}
+  dialog#dlg #f textarea,dialog#dlgTicket #fTicket textarea{height:88px!important}
+  dialog#dlg #f input[type="date"],dialog#dlgTicket #fTicket input[type="date"]{-webkit-appearance:none;appearance:none}
+  .gl-hora24{width:100%;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .gl-obs-bar .bt,.gl-conc-bar .bt,.gl-esc-bar .bt{width:100%;white-space:normal;text-align:center}
+  .gl-conc-bar,.gl-esc-bar{flex-direction:column;align-items:stretch;gap:8px}
+  #dlg .foto{width:100%;box-sizing:border-box;overflow:hidden}
+  #dlg .foto input[type="file"]{font-size:13px!important;min-height:38px!important;max-width:100%}
+  :is(#dlg,#dlgCostos,#dlgTicket) .pie{padding:10px 14px max(10px,env(safe-area-inset-bottom))!important;gap:8px!important;justify-content:stretch!important}
+  #dlg .ac2{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #dlg .ac2 .bt{width:100%;justify-content:center;min-height:42px}
+  #dlgTicket .pie{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #dlgTicket #tkCopy{grid-column:1/-1;margin-right:0!important;width:100%}
+  #dlgCostos .pie .gl-foot-sp{width:100%;margin-right:0!important;font-size:11.5px;text-align:center}
+  #dlgCostos .pie .bt{flex:1 1 calc(50% - 4px);text-align:center;justify-content:center}
+  #dlgCostos #ctClose{flex:1 1 100%}
+  .ct-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .ct-add{grid-template-columns:minmax(0,1fr)!important}
+  .ct-card{overflow-x:auto}
+  .ct-tbl{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
 @media(max-height:720px){
   :is(#dlg,#dlgCostos,#dlgTicket) .hd,:is(#dlg,#dlgCostos,#dlgTicket) .pie{padding:8px 18px}
   :is(#dlg,#dlgCostos,#dlgTicket) .cuerpo{padding:10px 18px;gap:8px}
@@ -9554,6 +9587,7 @@ dialog#dlgTicket{width:min(860px,calc(100vw - 24px))}
  window.setAllTickets=m=>{TICKETS=m||{};saveTickets();if(typeof reg==="function")reg()};
  window.getAlcBadge=folio=>{const l=COSTOS[folio]||[];return l.length?`💰 ${l.length} alcance${l.length>1?"s":""}`:"💰 Alcances"};
  window.getTicketBadge=folio=>{const t=TICKETS[folio];return t&&t.tkFolio?`🎫 ${esc(t.tkFolio)}`:"🎫 Crear ticket"};
+  window.migrateFolioRefs=(oldF,newF)=>{if(!oldF||!newF||oldF===newF)return;let ch=0;if(COSTOS[oldF]){COSTOS[newF]=(COSTOS[newF]||[]).concat(COSTOS[oldF]);delete COSTOS[oldF];saveCostos();ch=1}if(TICKETS[oldF]){TICKETS[newF]=Object.assign({},TICKETS[oldF],{actFolio:newF});delete TICKETS[oldF];saveTickets();ch=1}if(ch&&typeof reg==="function")reg()};
 
  const getActsForCorte=c=>{
   if(!c)return [];
