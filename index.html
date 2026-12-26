@@ -8680,8 +8680,21 @@ const safeNumA=a=>{const v=parseFloat(String(a&&a.ahorro||'').replace(/[^0-9.-]/
   });
 })();
 </script>
-  <!-- ==================== ULTRON CÁPSULA (CHAT / CTRL+F) ==================== -->
+ <!-- ==================== ULTRON CÁPSULA (CHAT + VOZ / CTRL+F) ==================== -->
 <style>
+#execDock #dm.orb-btn{
+  position:fixed!important;left:50%!important;top:76px!important;
+  width:0!important;height:0!important;min-width:0!important;min-height:0!important;
+  padding:0!important;margin:0!important;border:0!important;
+  opacity:0!important;pointer-events:none!important;overflow:hidden!important;
+  background:none!important;box-shadow:none!important;visibility:hidden!important;z-index:-1!important;
+}
+#execDock #dm.orb-btn *{display:none!important;animation:none!important}
+#execDock.exec-in>#lumenNotif{animation-delay:0ms}
+#execDock.exec-in>#logBtn{animation-delay:55ms}
+#execDock.exec-in>#cfgAuth{animation-delay:110ms}
+#execDock.exec-in>#lockBtn{animation-delay:165ms}
+
 #ucWrap{
   position:fixed;top:calc(env(safe-area-inset-top,0px) + 46px);left:0;right:0;z-index:99960;
   display:flex;justify-content:center;pointer-events:none;
@@ -8782,65 +8795,81 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
   const cap=byId('ucCap'),wrap=byId('ucWrap'),ico=byId('ucIco'),ola=byId('ucOla'),inp=byId('ucInp'),resp=byId('ucResp');
   if(!cap||!wrap||!ico||!ola||!inp||!resp) return;
 
+  const dmBtn=byId('dm');
+  if(dmBtn){dmBtn.setAttribute('tabindex','-1');dmBtn.setAttribute('aria-hidden','true');}
+
   const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a);
   const hs=n=>{const v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v);};
   const gateAbierto=()=>{const g=byId('gate');return !!(g&&!g.classList.contains('off'));};
 
-  /* ===== Núcleo WebGL de partículas (idéntico al diseño original) ===== */
+  /* ===== Voz masculina en español (activada por defecto) ===== */
+  let tr=null,mudo=false,lastY=0,ucVoice=null,synthReady=false,saySafety=null,sayTimer=null;
+  function pickVoice(){
+    if(!('speechSynthesis' in window)) return null;
+    const vs=speechSynthesis.getVoices()||[];
+    const es=vs.filter(v=>/^es\b/i.test(v.lang));
+    if(!es.length) return null;
+    const maleRx=/jorge|diego|juan|carlos|miguel|pablo|alvaro|andres|raul|alonso|tomas|mateo|david|male|hombre|\bm\b/i;
+    const femRx=/paulina|monica|helena|sabina|laura|marisol|conchita|lucia|female|mujer/i;
+    return es.find(v=>/es[-_](mx|us)/i.test(v.lang)&&maleRx.test(v.name))
+      || es.find(v=>maleRx.test(v.name))
+      || es.find(v=>/es[-_](mx|us)/i.test(v.lang)&&!femRx.test(v.name))
+      || es.find(v=>!femRx.test(v.name))
+      || es[0];
+  }
+  if('speechSynthesis' in window){
+    speechSynthesis.addEventListener('voiceschanged',()=>{ucVoice=pickVoice();});
+    ucVoice=pickVoice();
+  }
+  function unlockSpeech(){
+    if(synthReady||!('speechSynthesis' in window)) return;
+    synthReady=true;
+    try{speechSynthesis.resume();}catch(_){}
+  }
+  function hablarVoz(texto){
+    if(mudo||(typeof MU!=='undefined'&&MU)||!('speechSynthesis' in window)) return;
+    unlockSpeech();
+    clearTimeout(saySafety);clearTimeout(sayTimer);
+    if(typeof window.ultronPause==='function') window.ultronPause(true);
+    let done=false;
+    const fin=()=>{
+      if(done) return;
+      done=true;
+      clearTimeout(saySafety);clearTimeout(sayTimer);
+      setTimeout(()=>{if(typeof window.ultronPause==='function') window.ultronPause(false);},250);
+    };
+    try{if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();}catch(_){}
+    sayTimer=setTimeout(()=>{
+      try{
+        speechSynthesis.resume();
+        const u=new SpeechSynthesisUtterance(texto);
+        u.lang='es-MX';u.pitch=.78;u.rate=.98;u.volume=1;
+        ucVoice=ucVoice||pickVoice();
+        if(ucVoice) u.voice=ucVoice;
+        u.onend=fin;u.onerror=fin;
+        saySafety=setTimeout(fin,Math.max(4000,texto.length*95));
+        speechSynthesis.speak(u);
+      }catch(_){fin();}
+    },50);
+  }
+  document.addEventListener('pointerdown',unlockSpeech,{once:true,passive:true});
+  document.addEventListener('keydown',unlockSpeech,{once:true,passive:true});
+
+  /* ===== Núcleo WebGL de partículas ===== */
   const mk=()=>{const k=document.createElement('canvas');k.width=k.height=600;return k;};
   const glc=mk(),comp=mk(),x=comp.getContext('2d');
   const gl=glc.getContext('webgl',{antialias:false});
-
-  const VS=`
-  attribute vec3 d,c;attribute vec2 a;
-  uniform float t,e,fade;uniform mat3 m;
-  varying vec4 col;varying float sp;
-  void main(){
-    float s=a.y,dust=step(1.1,a.x);
-    float lob=sin(d.x*3.1+t*1.3)*sin(d.y*2.7-t)*sin(d.z*3.7+t*.8);
-    vec3 n=m*d,k=m*c;
-    float w=dust*t*(.15+s*.5);
-    n.xz=mat2(cos(w),sin(w),-sin(w),cos(w))*n.xz;
-    vec3 P=n*a.x*(.56+lob*.11*(1.-dust)+.012*sin(t*2.+s*40.));
-    float h=fract(sin(dot(c,vec3(12.9,78.2,37.7)))*437.5);
-    vec3 q=P-k*.56;
-    float g=e*(h-.5)*4.;
-    q=q*cos(g)+cross(k,q)*sin(g)+k*dot(k,q)*(1.-cos(g));
-    P=k*.56+q*(1.+e*.3)+k*e*(.14+h*.3);
-    P+=sin(P.yzx*9.+t*5.+s*6.)*e*.075;
-    if(s>.8)P+=n*e*(s-.8)*1.8;
-    float hot=e*(1.-smoothstep(.12,.62,length(P)));
-    float front=smoothstep(-.6,.6,P.z);
-    vec3 base=mix(vec3(0.,.44,1.),vec3(.22,.8,1.),fract(s*13.));
-    base=mix(base*vec3(.6,.72,.95),base,front);
-    sp=step(.955,fract(s*57.));
-    float tw=.5+.5*sin(t*(3.+fract(s*7.)*5.)+s*90.);
-    col=vec4(mix(base,vec3(.62,.93,1.),max(hot,sp*tw*.8)),(.3+.45*front)*mix(1.,.45+.55*tw,max(sp,dust))*fade);
-    gl_Position=vec4(P.xy*.86*(1.+P.z*.18),0.,1.);
-    gl_PointSize=(2.4+pow(fract(s*91.),7.)*6.+sp*(6.+tw*8.)+hot*2.)*(.8+.4*front);
-  }`;
-  const FS=`precision mediump float;varying vec4 col;varying float sp;
-  void main(){
-    vec2 p=abs(gl_PointCoord-.5);
-    float q=length(p)*2.,core=1.-smoothstep(.2,.55,q),halo=max(0.,1.-q);
-    float ray=sp*halo*max(0.,1.-min(p.x,p.y)*16.);
-    float al=col.a*clamp(mix(1.-smoothstep(.2,1.,q),core+halo*halo*.4,sp)+ray,0.,1.);
-    gl_FragColor=vec4(mix(col.rgb,vec3(.95,1.,1.),sp*core)*al,al);
-  }`;
+  const VS=`attribute vec3 d,c;attribute vec2 a;uniform float t,e,fade;uniform mat3 m;varying vec4 col;varying float sp;void main(){float s=a.y,dust=step(1.1,a.x);float lob=sin(d.x*3.1+t*1.3)*sin(d.y*2.7-t)*sin(d.z*3.7+t*.8);vec3 n=m*d,k=m*c;float w=dust*t*(.15+s*.5);n.xz=mat2(cos(w),sin(w),-sin(w),cos(w))*n.xz;vec3 P=n*a.x*(.56+lob*.11*(1.-dust)+.012*sin(t*2.+s*40.));float h=fract(sin(dot(c,vec3(12.9,78.2,37.7)))*437.5);vec3 q=P-k*.56;float g=e*(h-.5)*4.;q=q*cos(g)+cross(k,q)*sin(g)+k*dot(k,q)*(1.-cos(g));P=k*.56+q*(1.+e*.3)+k*e*(.14+h*.3);P+=sin(P.yzx*9.+t*5.+s*6.)*e*.075;if(s>.8)P+=n*e*(s-.8)*1.8;float hot=e*(1.-smoothstep(.12,.62,length(P)));float front=smoothstep(-.6,.6,P.z);vec3 base=mix(vec3(0.,.44,1.),vec3(.22,.8,1.),fract(s*13.));base=mix(base*vec3(.6,.72,.95),base,front);sp=step(.955,fract(s*57.));float tw=.5+.5*sin(t*(3.+fract(s*7.)*5.)+s*90.);col=vec4(mix(base,vec3(.62,.93,1.),max(hot,sp*tw*.8)),(.3+.45*front)*mix(1.,.45+.55*tw,max(sp,dust))*fade);gl_Position=vec4(P.xy*.86*(1.+P.z*.18),0.,1.);gl_PointSize=(2.4+pow(fract(s*91.),7.)*6.+sp*(6.+tw*8.)+hot*2.)*(.8+.4*front);}`;
+  const FS=`precision mediump float;varying vec4 col;varying float sp;void main(){vec2 p=abs(gl_PointCoord-.5);float q=length(p)*2.,core=1.-smoothstep(.2,.55,q),halo=max(0.,1.-q);float ray=sp*halo*max(0.,1.-min(p.x,p.y)*16.);float al=col.a*clamp(mix(1.-smoothstep(.2,1.,q),core+halo*halo*.4,sp)+ray,0.,1.);gl_FragColor=vec4(mix(col.rgb,vec3(.95,1.,1.),sp*core)*al,al);}`;
 
   const N=26000,data=new Float32Array(N*8);
-  const shards=Array.from({length:12},(_,i)=>{
-    const y=1-(i+.5)/6,r=Math.sqrt(1-y*y),a=i*2.39996;
-    return [Math.cos(a)*r,y,Math.sin(a)*r];
-  });
+  const shards=Array.from({length:12},(_,i)=>{const y=1-(i+.5)/6,r=Math.sqrt(1-y*y),a=i*2.39996;return [Math.cos(a)*r,y,Math.sin(a)*r];});
   for(let i=0;i<N;i++){
-    const z=rnd(-1,1),a=rnd(0,TAU),r=Math.sqrt(1-z*z),d=[r*Math.cos(a),r*Math.sin(a),z];
-    const j=d.map(v=>v+rnd(-.16,.16));
+    const z=rnd(-1,1),a=rnd(0,TAU),r=Math.sqrt(1-z*z),d=[r*Math.cos(a),r*Math.sin(a),z],j=d.map(v=>v+rnd(-.16,.16));
     let best=shards[0],top=-9;
     for(const c of shards){const v=c[0]*j[0]+c[1]*j[1]+c[2]*j[2];if(v>top){top=v;best=c;}}
     data.set([...d,...best,(q=>q<.74?rnd(.93,1.04):q<.91?rnd(.15,.92):rnd(1.15,1.5))(Math.random()),Math.random()],i*8);
   }
-
   let uT,uE,uM,uK;
   if(gl){
     const prog=gl.createProgram();
@@ -8850,32 +8879,24 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
       gl.attachShader(prog,sh);
     });
     gl.linkProgram(prog);gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-    [['d',3,0],['c',3,12],['a',2,24]].forEach(([name,size,off])=>{
-      const loc=gl.getAttribLocation(prog,name);
-      gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,32,off);
-    });
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    [['d',3,0],['c',3,12],['a',2,24]].forEach(([name,size,off])=>{const loc=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,32,off);});
     uT=gl.getUniformLocation(prog,'t');uE=gl.getUniformLocation(prog,'e');uM=gl.getUniformLocation(prog,'m');uK=gl.getUniformLocation(prog,'fade');
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);
   }
 
   let e=0,trail=0,until=0,last=performance.now(),drawnOnce=false;
   const icoCtx=ico.getContext('2d');
-  function glow(px,py,R,stops){
-    const g=x.createRadialGradient(px,py,0,px,py,R);
-    stops.forEach(v=>g.addColorStop(...v));
-    x.fillStyle=g;x.beginPath();x.arc(px,py,R,0,TAU);x.fill();
-  }
+  function glow(px,py,R,stops){const g=x.createRadialGradient(px,py,0,px,py,R);stops.forEach(v=>g.addColorStop(...v));x.fillStyle=g;x.beginPath();x.arc(px,py,R,0,TAU);x.fill();}
   function drawIco(now){
     const dt=Math.min(.05,(now-last)/1000),t=now/1000,goal=now<until?1:0;last=now;
-    if(drawnOnce&&!wrap.classList.contains('ver')&&goal===0&&e<.005){return;}
+    if(drawnOnce&&!wrap.classList.contains('ver')&&goal===0&&e<.005) return;
     drawnOnce=true;
     e+=(goal-e)*Math.min(1,dt*(goal?7:1.8));
     trail+=(e-trail)*Math.min(1,dt*7);
     if(gl){
       const ay=t*.35,ax=.35*Math.sin(t*.23),a=Math.cos(ay),b=Math.sin(ay),c=Math.cos(ax),s=Math.sin(ax);
-      gl.uniformMatrix3fv(uM,false,[a,s*b,-c*b, 0,c,s, b,-s*a,c*a]);
+      gl.uniformMatrix3fv(uM,false,[a,s*b,-c*b,0,c,s,b,-s*a,c*a]);
       gl.uniform1f(uT,t);gl.clear(gl.COLOR_BUFFER_BIT);
       if(Math.abs(e-trail)>.02){gl.uniform1f(uE,trail);gl.uniform1f(uK,.3);gl.drawArrays(gl.POINTS,0,N);}
       gl.uniform1f(uE,e);gl.uniform1f(uK,1);gl.drawArrays(gl.POINTS,0,N);
@@ -8886,26 +8907,18 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     if(e>.02){
       for(let i=0;i<14;i++){
         const an=i*2.4+t*(i%2?1.7:-1.3),r=e*(14+(i%5)*18);
-        glow(300+Math.cos(an)*r,300+Math.sin(an*1.3)*r*1.2,e*(22+20*Math.sin(t*9+i*3)**2),
-          [[0,`rgba(240,253,255,${e*.85})`],[.4,`rgba(110,215,255,${e*.55})`],[1,'rgba(0,120,255,0)']]);
+        glow(300+Math.cos(an)*r,300+Math.sin(an*1.3)*r*1.2,e*(22+20*Math.sin(t*9+i*3)**2),[[0,`rgba(240,253,255,${e*.85})`],[.4,`rgba(110,215,255,${e*.55})`],[1,'rgba(0,120,255,0)']]);
       }
-      const tick=Math.floor(t*14);
-      x.lineCap=x.lineJoin='round';
+      const tick=Math.floor(t*14);x.lineCap=x.lineJoin='round';
       for(let i=0;i<12;i++){
-        let an=i*TAU/12+Math.sin(t*3+i)*.5,px=300,py=300;
-        const len=e*(15+(i%4)*7);
+        let an=i*TAU/12+Math.sin(t*3+i)*.5,px=300,py=300,len=e*(15+(i%4)*7);
         x.beginPath();x.moveTo(px,py);
-        for(let j=0;j<8;j++){
-          an+=(hs(tick*31+i*7+j*3)-.5)*1.5;
-          px+=Math.cos(an)*len;py+=Math.sin(an)*len;x.lineTo(px,py);
-        }
+        for(let j=0;j<8;j++){an+=(hs(tick*31+i*7+j*3)-.5)*1.5;px+=Math.cos(an)*len;py+=Math.sin(an)*len;x.lineTo(px,py);}
         x.strokeStyle=`rgba(0,135,255,${e*.45})`;x.lineWidth=5;x.stroke();
         x.strokeStyle=`rgba(232,251,255,${e*.95})`;x.lineWidth=1+hs(tick+i)*1.6;x.stroke();
       }
     }
-    const n=icoCtx.canvas.width;
-    icoCtx.clearRect(0,0,n,n);
-    icoCtx.drawImage(comp,0,0,n,n);
+    const n=icoCtx.canvas.width;icoCtx.clearRect(0,0,n,n);icoCtx.drawImage(comp,0,0,n,n);
   }
 
   /* ===== Onda de la cápsula ===== */
@@ -8925,16 +8938,11 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
       ang+=dt*(50+amp*340);cap.style.setProperty('--a',ang+'deg');
       wx.clearRect(0,0,400,120);
       if(amp>.01){
-        wx.save();
-        wx.globalCompositeOperation='lighter';
+        wx.save();wx.globalCompositeOperation='lighter';
         const voz=amp*(.72+.28*Math.sin(t*9.3)*Math.sin(t*3.7));
         [['0,110,255',9,-5.2,1],['0,190,255',12.5,-6.8,.8],['130,235,255',16,-8.4,.55],['255,255,255',7,-4.3,.3]].forEach(([c,f,v,h],k)=>{
           wx.shadowBlur=0;wx.beginPath();
-          for(let i=0;i<=90;i++){
-            const p=i/90,env=Math.pow(Math.sin(Math.PI*p),2.4);
-            const y=60+env*voz*h*54*Math.sin(p*f+t*v+k*1.7)*(.7+.3*Math.sin(t*(2.3+k)+p*4));
-            i?wx.lineTo(p*400,y):wx.moveTo(p*400,y);
-          }
+          for(let i=0;i<=90;i++){const p=i/90,env=Math.pow(Math.sin(Math.PI*p),2.4),y=60+env*voz*h*54*Math.sin(p*f+t*v+k*1.7)*(.7+.3*Math.sin(t*(2.3+k)+p*4));i?wx.lineTo(p*400,y):wx.moveTo(p*400,y);}
           wx.fillStyle=`rgba(${c},${.22*amp})`;wx.fill();
           wx.shadowColor=`rgb(${c})`;wx.shadowBlur=14;
           wx.strokeStyle=`rgba(${c},${.95*amp})`;wx.lineWidth=2.6;wx.stroke();
@@ -8946,20 +8954,14 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
   }
   requestAnimationFrame(loop);
 
-  /* ===== Utilidades compartidas con el sistema CCTV ===== */
-  let tr=null,mudo=true,lastY=0; // solo por escrito de inicio
+  /* ===== Utilidades y detectores (mismos que tu Ultron de voz) ===== */
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
   const abrirUrl=url=>window.open(url,'_blank','noopener');
-
   function getUserName(){
-    try{
-      const raw=(typeof getCurUser==='function'?getCurUser():'')||'';
-      const clean=String(raw).split('@')[0].replace(/[._-]+/g,' ').trim();
-      return clean||'usuario';
-    }catch(_){return 'usuario';}
+    try{const raw=(typeof getCurUser==='function'?getCurUser():'')||'';return String(raw).split('@')[0].replace(/[._-]+/g,' ').trim()||'usuario';}
+    catch(_){return 'usuario';}
   }
 
-  /* ===== Detectores (mismos que tu Ultron de voz) ===== */
   const esExcel=t=>/\b(excel|exel|excell|xlsx)\b/.test(t)||(/\b(descarg|baj|export|gener|sac|dam|pas|mand)\w*/.test(t)&&/\b(hoja|archivo|tabla)\b/.test(t));
   const esFecha=t=>/\b(que dia|que fecha|en que dia|a que estamos|dime el dia|dime la fecha|fecha de hoy|dia es hoy|dia de hoy|que dia estamos|fecha)\b/.test(t);
   const esHora=t=>/\b(que hora|dime la hora|tienes la hora|hora es|que horas son|hora)\b/.test(t);
@@ -8979,17 +8981,10 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
   const MES_N=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const MES_MAP={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
   const parseSpNum=s=>{
-    const toks=String(s||'').trim().split(/\s+/).filter(Boolean);
-    if(!toks.length) return null;
+    const toks=String(s||'').trim().split(/\s+/).filter(Boolean);if(!toks.length) return null;
     if(/^\d+$/.test(toks[0])) return parseInt(toks[0],10);
-    if(toks.every(w=>/^\d+$/.test(w)||(NUM_W[w]!==undefined&&NUM_W[w]<10))){
-      const d=toks.map(w=>/^\d+$/.test(w)?w:String(NUM_W[w])).join('');
-      return d?parseInt(d,10):null;
-    }
-    if(toks[0]==='cero'){
-      const rest=toks.slice(toks.findIndex(w=>w!=='cero'));
-      return rest.length?parseSpNum(rest.join(' ')):0;
-    }
+    if(toks.every(w=>/^\d+$/.test(w)||(NUM_W[w]!==undefined&&NUM_W[w]<10))){const d=toks.map(w=>/^\d+$/.test(w)?w:String(NUM_W[w])).join('');return d?parseInt(d,10):null;}
+    if(toks[0]==='cero'){const rest=toks.slice(toks.findIndex(w=>w!=='cero'));return rest.length?parseSpNum(rest.join(' ')):0;}
     if(toks[1]==='y'&&NUM_W[toks[0]]>=20&&NUM_W[toks[2]]<10) return NUM_W[toks[0]]+NUM_W[toks[2]];
     return NUM_W[toks[0]]!==undefined?NUM_W[toks[0]]:null;
   };
@@ -8997,363 +8992,184 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
   const RX_ACT=new RegExp('\\b(?:folio\\s+)?(act|actividad|ext|extra|extraordinaria)\\s+(?:numero\\s+|num\\s+)?('+NUM_TOK+'(?:\\s+(?:'+NUM_TOK+'|y)){0,3})\\b');
   const RX_GEN=new RegExp('\\bfolio\\s+(?:numero\\s+|num\\s+)?('+NUM_TOK+'(?:\\s+(?:'+NUM_TOK+'|y)){0,3})\\b');
   const parseFolioReq=t=>{
-    const mRep=t.match(RX_REP);
-    if(mRep){const n=parseSpNum(mRep[1]);if(n!==null&&n>0)return{kind:'REP',num:n};}
-    const mAct=t.match(RX_ACT);
-    if(mAct){const n=parseSpNum(mAct[2]);if(n!==null&&n>0)return{kind:/^ext/i.test(mAct[1])?'EXT':'ACT',num:n};}
-    const mGen=t.match(RX_GEN);
-    if(mGen){const n=parseSpNum(mGen[1]);if(n!==null&&n>0)return{kind:'ANY',num:n};}
+    const mRep=t.match(RX_REP);if(mRep){const n=parseSpNum(mRep[1]);if(n!==null&&n>0)return{kind:'REP',num:n};}
+    const mAct=t.match(RX_ACT);if(mAct){const n=parseSpNum(mAct[2]);if(n!==null&&n>0)return{kind:/^ext/i.test(mAct[1])?'EXT':'ACT',num:n};}
+    const mGen=t.match(RX_GEN);if(mGen){const n=parseSpNum(mGen[1]);if(n!==null&&n>0)return{kind:'ANY',num:n};}
     return null;
   };
   const parseDateRange=t=>{
     const m=t.match(/\bdel?\s+(\d{1,2})(?:\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre))?\s+(?:al?|hasta)\s+(?:el\s+)?(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)?\s*(\d{4}))?\b/);
     if(!m) return null;
-    const yr=m[5]?+m[5]:new Date().getFullYear();
-    const m2=MES_MAP[m[4]],m1=m[2]?MES_MAP[m[2]]:m2;
-    const d1=yr+'-'+String(m1).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0');
-    const d2=yr+'-'+String(m2).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0');
+    const yr=m[5]?+m[5]:new Date().getFullYear(),m2=MES_MAP[m[4]],m1=m[2]?MES_MAP[m[2]]:m2;
+    const d1=yr+'-'+String(m1).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0'),d2=yr+'-'+String(m2).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0');
     return d1<=d2?{d1,d2}:{d1:d2,d2:d1};
   };
 
-  /* ===== Lectura de actividades, reportes, ahorro e inventarios ===== */
+  /* ===== Datos reales CCTV ===== */
   const ulIsExt=a=>/^EXT-/i.test(String(a&&a.folio||''));
   const fmtDia=iso=>{if(!iso||!/^\d{4}-\d{2}-\d{2}/.test(iso))return'';const p=iso.slice(0,10).split('-');return(+p[2])+' de '+MES_N[+p[1]-1];};
   const fmtRng=(d1,d2)=>{
-    if(!d1&&!d2) return 'sin fechas definidas';
-    if(!d1) return 'hasta el '+fmtDia(d2);
-    if(!d2||d1===d2) return 'del '+fmtDia(d1);
+    if(!d1&&!d2) return 'sin fechas definidas';if(!d1) return 'hasta el '+fmtDia(d2);if(!d2||d1===d2) return 'del '+fmtDia(d1);
     const p1=d1.slice(0,10).split('-'),p2=d2.slice(0,10).split('-');
-    if(p1[0]===p2[0]&&p1[1]===p2[1]) return 'del '+(+p1[2])+' al '+(+p2[2])+' de '+MES_N[+p2[1]-1];
-    return 'del '+fmtDia(d1)+' al '+fmtDia(d2);
+    return (p1[0]===p2[0]&&p1[1]===p2[1])?'del '+(+p1[2])+' al '+(+p2[2])+' de '+MES_N[+p2[1]-1]:'del '+fmtDia(d1)+' al '+fmtDia(d2);
   };
   const plur=(n,s,p)=>n===1?s:p;
   const fNum=f=>{const m=String(f||'').match(/\d+/);return m?parseInt(m[0],10):0;};
   const safeScope=()=>{try{return typeof scope==='function'?scope():(typeof A!=='undefined'&&Array.isArray(A)?A:[]);}catch(_){return [];}};
-  const getRepsSorted=()=>{
-    if(typeof C==='undefined'||!Array.isArray(C)) return [];
-    return C.slice().sort((a,b)=>String(b.d2||b.creado||'').localeCompare(String(a.d2||a.creado||''))||fNum(b.folio)-fNum(a.folio));
-  };
+  const getRepsSorted=()=>(typeof C==='undefined'||!Array.isArray(C))?[]:C.slice().sort((a,b)=>String(b.d2||b.creado||'').localeCompare(String(a.d2||a.creado||''))||fNum(b.folio)-fNum(a.folio));
   const repActs=c=>{
     if(!c) return [];
     try{const sn=typeof cSnap==='function'?cSnap(c):null;if(sn&&sn.length) return sn;}catch(_){}
-    try{
-      const s=typeof cSets==='function'?cSets(c):{closed:[],open:[]};
-      const ids=new Set((s.closed||[]).concat(s.open||[]));
-      const lim=c.d2||'9999-12-31';
-      return (typeof A!=='undefined'&&Array.isArray(A)?A:[]).filter(a=>ids.has(a.folio)&&(a.fecha||'')<=lim);
-    }catch(_){return [];}
+    try{const s=typeof cSets==='function'?cSets(c):{closed:[],open:[]},ids=new Set((s.closed||[]).concat(s.open||[])),lim=c.d2||'9999-12-31';return (typeof A!=='undefined'&&Array.isArray(A)?A:[]).filter(a=>ids.has(a.folio)&&(a.fecha||'')<=lim);}catch(_){return [];}
   };
   const allKnownActs=()=>{
-    const map=new Map();
-    const put=(a,src)=>{
-      if(!a||!a.folio) return;
-      const key=String(a.folio).toUpperCase()+'|'+String(a.fecha||'');
-      if(!map.has(key)) map.set(key,{a,src});
-    };
+    const map=new Map(),put=(a,src)=>{if(!a||!a.folio)return;const k=String(a.folio).toUpperCase()+'|'+String(a.fecha||'');if(!map.has(k))map.set(k,{a,src});};
     (typeof A!=='undefined'&&Array.isArray(A)?A:[]).forEach(a=>put(a,'Actual'));
     getRepsSorted().forEach(c=>repActs(c).forEach(a=>put(a,c.folio||'reporte')));
     return Array.from(map.values());
   };
-  const shortItem=a=>{
-    const loc=[a.ubicacion,a.equipo].filter(Boolean).join(', ');
-    const just=(a.justificacion||'').trim();
-    return a.folio+(loc?' en '+loc:'')+(just?', '+just:'');
-  };
+  const shortItem=a=>a.folio+([a.ubicacion,a.equipo].filter(Boolean).length?' en '+[a.ubicacion,a.equipo].filter(Boolean).join(', '):'')+((a.justificacion||'').trim()?', '+a.justificacion.trim():'');
   const safeNumA=a=>{const v=parseFloat(String(a&&a.ahorro||'').replace(/[^0-9.-]/g,''));return Number.isFinite(v)?v:0;};
   const fmtMxn=v=>Math.round(Number(v)||0).toLocaleString('es-MX')+' pesos';
   const curTab=()=>document.querySelector('.tb.on')?.dataset?.v||'v1';
   const isInvScreen=()=>curTab()==='v5'||(typeof VIEW!=='undefined'&&VIEW==='__INV__');
 
   function savingsLine(list,label,onlyMoney){
-    const tot=list.reduce((s,a)=>s+safeNumA(a),0);
-    const conc=list.filter(a=>a.estatus==='Concluido').reduce((s,a)=>s+safeNumA(a),0);
-    const pend=tot-conc,conM=list.filter(a=>safeNumA(a)>0);
+    const tot=list.reduce((s,a)=>s+safeNumA(a),0),conc=list.filter(a=>a.estatus==='Concluido').reduce((s,a)=>s+safeNumA(a),0),pend=tot-conc,conM=list.filter(a=>safeNumA(a)>0);
     if(!tot) return onlyMoney?label+' aún no hay costos ni ahorros registrados.':' Sin ahorros registrados aún.';
-    if(onlyMoney){
-      const top=conM.slice().sort((a,b)=>safeNumA(b)-safeNumA(a)).slice(0,3).map(a=>a.folio+' con '+fmtMxn(safeNumA(a)));
-      return label+' llevas '+fmtMxn(tot)+' de ahorro a la empresa en '+conM.length+' de '+list.length+' actividades: '+fmtMxn(conc)+' en concluidas y '+fmtMxn(pend)+' en abiertas'+(top.length?'. Los mayores son '+top.join(', ')+'.':'.');
-    }
+    if(onlyMoney){const top=conM.slice().sort((a,b)=>safeNumA(b)-safeNumA(a)).slice(0,3).map(a=>a.folio+' con '+fmtMxn(safeNumA(a)));return label+' llevas '+fmtMxn(tot)+' de ahorro a la empresa en '+conM.length+' de '+list.length+' actividades: '+fmtMxn(conc)+' en concluidas y '+fmtMxn(pend)+' en abiertas'+(top.length?'. Los mayores son '+top.join(', ')+'.':'.');}
     return ' En ahorro a la empresa: '+fmtMxn(tot)+' en '+conM.length+' '+plur(conM.length,'actividad','actividades')+' ('+fmtMxn(conc)+' en concluidas y '+fmtMxn(pend)+' en abiertas).';
   }
-
   function invBreakdown(tNorm){
     const L=(typeof INV!=='undefined'&&Array.isArray(INV))?INV:[];
     if(!L.length) return 'Aún no tienes herramientas registradas en inventarios.';
-    const pzs=L.reduce((s,x)=>s+(parseInt(x.cantidad)||1),0);
-    const by=e=>L.filter(x=>x.estado===e);
-    const sh=x=>(x.codigo?x.codigo+' ':'')+(x.herramienta||'herramienta')+(x.ubicacion?' en '+x.ubicacion:'')+(x.responsable?', con '+x.responsable:'');
-    if(/\b(en uso|usando|ocupada|ocupadas|prestada|prestadas)\b/.test(tNorm)){
-      const a=by('En uso');
-      return a.length?'Tienes '+a.length+' '+plur(a.length,'herramienta','herramientas')+' en uso: '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No hay herramientas en uso ahorita.';
-    }
-    if(/\b(danada|danadas|descompuesta|descompuestas|rota|rotas)\b/.test(tNorm)){
-      const a=by('Dañada');
-      return a.length?'Tienes '+a.length+' '+plur(a.length,'herramienta dañada','herramientas dañadas')+': '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas dañadas.';
-    }
-    if(/\b(mantenimiento|reparacion|revision)\b/.test(tNorm)){
-      const a=by('Mantenimiento');
-      return a.length?'Tienes '+a.length+' en mantenimiento: '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas en mantenimiento.';
-    }
-    if(/\b(baja|bajas|fuera de servicio)\b/.test(tNorm)){
-      const a=by('Baja');
-      return a.length?'Tienes '+a.length+' dadas de baja: '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas dadas de baja.';
-    }
-    if(/\b(disponible|disponibles|libre|libres)\b/.test(tNorm)){
-      const a=by('Disponible');
-      return a.length?'Tienes '+a.length+' '+plur(a.length,'herramienta disponible','herramientas disponibles')+': '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas disponibles en este momento.';
-    }
+    const pzs=L.reduce((s,x)=>s+(parseInt(x.cantidad)||1),0),by=e=>L.filter(x=>x.estado===e),sh=x=>(x.codigo?x.codigo+' ':'')+(x.herramienta||'herramienta')+(x.ubicacion?' en '+x.ubicacion:'')+(x.responsable?', con '+x.responsable:'');
+    if(/\b(en uso|usando|ocupada|ocupadas|prestada|prestadas)\b/.test(tNorm)){const a=by('En uso');return a.length?'Tienes '+a.length+' '+plur(a.length,'herramienta','herramientas')+' en uso: '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No hay herramientas en uso ahorita.';}
+    if(/\b(danada|danadas|descompuesta|descompuestas|rota|rotas)\b/.test(tNorm)){const a=by('Dañada');return a.length?'Tienes '+a.length+' '+plur(a.length,'herramienta dañada','herramientas dañadas')+': '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas dañadas.';}
+    if(/\b(mantenimiento|reparacion|revision)\b/.test(tNorm)){const a=by('Mantenimiento');return a.length?'Tienes '+a.length+' en mantenimiento: '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas en mantenimiento.';}
+    if(/\b(baja|bajas|fuera de servicio)\b/.test(tNorm)){const a=by('Baja');return a.length?'Tienes '+a.length+' dadas de baja: '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas dadas de baja.';}
+    if(/\b(disponible|disponibles|libre|libres)\b/.test(tNorm)){const a=by('Disponible');return a.length?'Tienes '+a.length+' '+plur(a.length,'herramienta disponible','herramientas disponibles')+': '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas disponibles en este momento.';}
     const q=tNorm.replace(/\b(busca|buscar|dime|donde|esta|estan|el|la|los|las|de|del|en|mi|mis|ver|dame|muestra|que|cual|herramienta|herramientas|inventario|inventarios|registro|registros|estatus|codigo|tengo|hay|sobre)\b/g,' ').trim();
     if(q.length>=3){
       const hit=L.filter(x=>norm((x.codigo||'')+' '+(x.herramienta||'')+' '+(x.modelo||'')+' '+(x.categoria||'')+' '+(x.ubicacion||'')+' '+(x.responsable||'')).includes(q));
-      if(hit.length){
-        const it=hit[0];
-        return 'Encontré '+hit.length+' '+plur(hit.length,'coincidencia','coincidencias')+'. '+(it.codigo||'')+': '+it.herramienta+(it.modelo?' '+it.modelo:'')+', cantidad '+(parseInt(it.cantidad)||1)+', estado '+(it.estado||'sin definir')+(it.ubicacion?', en '+it.ubicacion:'')+(it.responsable?', responsable '+it.responsable:'')+'.';
-      }
+      if(hit.length){const it=hit[0];return 'Encontré '+hit.length+' '+plur(hit.length,'coincidencia','coincidencias')+'. '+(it.codigo||'')+': '+it.herramienta+(it.modelo?' '+it.modelo:'')+', cantidad '+(parseInt(it.cantidad)||1)+', estado '+(it.estado||'sin definir')+(it.ubicacion?', en '+it.ubicacion:'')+(it.responsable?', responsable '+it.responsable:'')+'.';}
     }
-    const parts=[];
-    [['Disponible','disponible','disponibles'],['En uso','en uso','en uso'],['Mantenimiento','en mantenimiento','en mantenimiento'],['Dañada','dañada','dañadas'],['Baja','de baja','de baja']].forEach(([k,s,p])=>{
-      const n=by(k).length;if(n) parts.push(n+' '+plur(n,s,p));
-    });
+    const parts=[];[['Disponible','disponible','disponibles'],['En uso','en uso','en uso'],['Mantenimiento','en mantenimiento','en mantenimiento'],['Dañada','dañada','dañadas'],['Baja','de baja','de baja']].forEach(([k,s,p])=>{const n=by(k).length;if(n)parts.push(n+' '+plur(n,s,p));});
     return 'En inventarios tienes '+L.length+' '+plur(L.length,'registro','registros')+' ('+pzs+' '+plur(pzs,'pieza','piezas')+' en total): '+parts.join(', ')+'.';
   }
-
   function buildBreakdown(list,label,d1,d2,fb,tNorm){
-    const hasDetail=list&&list.length>0;
-    const t=hasDetail?list.length:(fb?+fb.t||0:0);
-    const rng=fmtRng(d1,d2);
+    const hasDetail=list&&list.length>0,t=hasDetail?list.length:(fb?+fb.t||0:0),rng=fmtRng(d1,d2);
     if(!t) return label+', '+rng+', no hay actividades registradas.';
-
-    if(hasDetail&&esAhorro(tNorm)&&!/\b(actividades|resumen|como vamos|estatus|pendientes|escaladas|extraordinarias)\b/.test(tNorm)){
-      return savingsLine(list,label,true);
-    }
+    if(hasDetail&&esAhorro(tNorm)&&!/\b(actividades|resumen|como vamos|estatus|pendientes|escaladas|extraordinarias)\b/.test(tNorm)) return savingsLine(list,label,true);
     if(hasDetail){
-      if(/\b(solo\s+)?escalad[ao]s?\b/.test(tNorm)&&!/\b(pendient|concluid|resumen|como vamos|actividades tengo|cuantas tengo)\b/.test(tNorm)){
-        const es=list.filter(a=>a.estatus==='Escalado');
-        return es.length?label+' tienes '+es.length+' '+plur(es.length,'escalada','escaladas')+': '+es.slice(0,3).map(shortItem).join('; ')+(es.length>3?', y '+(es.length-3)+' más.':'.'):label+' no tienes actividades escaladas.';
-      }
-      if(/\b(en proceso|trabajando)\b/.test(tNorm)&&!/\b(resumen|como vamos|pendient|concluid|escalad)\b/.test(tNorm)){
-        const ep=list.filter(a=>a.estatus==='En proceso');
-        return ep.length?label+' tienes '+ep.length+' en proceso: '+ep.slice(0,3).map(shortItem).join('; ')+(ep.length>3?', y '+(ep.length-3)+' más.':'.'):label+' no tienes actividades en proceso.';
-      }
-      if(/\b(extraordinari[ao]s?|extras?|fuera de plan)\b/.test(tNorm)&&!/\b(resumen|como vamos|planead|pendient|concluid|escalad|mas)\b/.test(tNorm)){
-        const ex=list.filter(ulIsExt);
-        if(!ex.length) return label+' no tienes actividades extraordinarias.';
-        const exC=ex.filter(a=>a.estatus==='Concluido').length;
-        return label+' tienes '+ex.length+' '+plur(ex.length,'extraordinaria','extraordinarias')+' ('+exC+' '+plur(exC,'concluida','concluidas')+'): '+ex.slice(0,3).map(shortItem).join('; ')+(ex.length>3?', y '+(ex.length-3)+' más.':'.');
-      }
-      if(/\b(prioridad alta|urgentes?|alta prioridad)\b/.test(tNorm)){
-        const al=list.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido');
-        return al.length?label+' tienes '+al.length+' de prioridad alta abiertas: '+al.slice(0,3).map(shortItem).join('; ')+(al.length>3?', y '+(al.length-3)+' más.':'.'):label+' no tienes actividades abiertas de prioridad alta.';
-      }
-      if(/\b(cuales|que)\s+(estan\s+|quedan\s+|son\s+las\s+)?pendientes?\b/.test(tNorm)){
-        const ab=list.filter(a=>a.estatus!=='Concluido');
-        return ab.length?label+' quedan '+ab.length+' abiertas: '+ab.slice(0,3).map(shortItem).join('; ')+(ab.length>3?', y '+(ab.length-3)+' más.':'.'):label+' no queda ninguna pendiente, todo está concluido.';
-      }
+      if(/\b(solo\s+)?escalad[ao]s?\b/.test(tNorm)&&!/\b(pendient|concluid|resumen|como vamos|actividades tengo|cuantas tengo)\b/.test(tNorm)){const es=list.filter(a=>a.estatus==='Escalado');return es.length?label+' tienes '+es.length+' '+plur(es.length,'escalada','escaladas')+': '+es.slice(0,3).map(shortItem).join('; ')+(es.length>3?', y '+(es.length-3)+' más.':'.'):label+' no tienes actividades escaladas.';}
+      if(/\b(en proceso|trabajando)\b/.test(tNorm)&&!/\b(resumen|como vamos|pendient|concluid|escalad)\b/.test(tNorm)){const ep=list.filter(a=>a.estatus==='En proceso');return ep.length?label+' tienes '+ep.length+' en proceso: '+ep.slice(0,3).map(shortItem).join('; ')+(ep.length>3?', y '+(ep.length-3)+' más.':'.'):label+' no tienes actividades en proceso.';}
+      if(/\b(extraordinari[ao]s?|extras?|fuera de plan)\b/.test(tNorm)&&!/\b(resumen|como vamos|planead|pendient|concluid|escalad|mas)\b/.test(tNorm)){const ex=list.filter(ulIsExt);if(!ex.length)return label+' no tienes actividades extraordinarias.';const exC=ex.filter(a=>a.estatus==='Concluido').length;return label+' tienes '+ex.length+' '+plur(ex.length,'extraordinaria','extraordinarias')+' ('+exC+' '+plur(exC,'concluida','concluidas')+'): '+ex.slice(0,3).map(shortItem).join('; ')+(ex.length>3?', y '+(ex.length-3)+' más.':'.');}
+      if(/\b(prioridad alta|urgentes?|alta prioridad)\b/.test(tNorm)){const al=list.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido');return al.length?label+' tienes '+al.length+' de prioridad alta abiertas: '+al.slice(0,3).map(shortItem).join('; ')+(al.length>3?', y '+(al.length-3)+' más.':'.'):label+' no tienes actividades abiertas de prioridad alta.';}
+      if(/\b(cuales|que)\s+(estan\s+|quedan\s+|son\s+las\s+)?pendientes?\b/.test(tNorm)){const ab=list.filter(a=>a.estatus!=='Concluido');return ab.length?label+' quedan '+ab.length+' abiertas: '+ab.slice(0,3).map(shortItem).join('; ')+(ab.length>3?', y '+(ab.length-3)+' más.':'.'):label+' no queda ninguna pendiente, todo está concluido.';}
     }
-
-    const pl=hasDetail?list.filter(a=>!ulIsExt(a)).length:0;
-    const ex=hasDetail?list.filter(ulIsExt).length:0;
+    const pl=hasDetail?list.filter(a=>!ulIsExt(a)).length:0,ex=hasDetail?list.filter(ulIsExt).length:0;
     const conc=hasDetail?list.filter(a=>a.estatus==='Concluido').length:(fb?+fb.conc||0:0);
     const soloP=hasDetail?list.filter(a=>a.estatus==='Pendiente').length:(fb?+fb.pend||0:0);
-    const enPr=hasDetail?list.filter(a=>a.estatus==='En proceso').length:0;
-    const esca=hasDetail?list.filter(a=>a.estatus==='Escalado').length:0;
+    const enPr=hasDetail?list.filter(a=>a.estatus==='En proceso').length:0,esca=hasDetail?list.filter(a=>a.estatus==='Escalado').length:0;
     const abiertas=hasDetail?(soloP+enPr+esca):(fb?+fb.pend||Math.max(0,t-conc):0);
-    const alta=hasDetail?list.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido').length:0;
-    const pct=t?Math.round(conc*100/t):0;
-
+    const alta=hasDetail?list.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido').length:0,pct=t?Math.round(conc*100/t):0;
     let msg=label+', '+rng+', tienes '+t+' '+plur(t,'actividad','actividades');
     if(hasDetail) msg+=ex>0?': '+pl+' '+plur(pl,'planeada','planeadas')+' y '+ex+' '+plur(ex,'extraordinaria','extraordinarias'):' planeadas';
     msg+='. '+conc+' '+plur(conc,'concluida','concluidas')+' ('+pct+'%). ';
     if(!abiertas) msg+='Todo está cerrado, sin pendientes.';
-    else if(hasDetail){
-      const parts=[];
-      if(soloP) parts.push(soloP+' '+plur(soloP,'pendiente','pendientes'));
-      if(enPr) parts.push(enPr+' en proceso');
-      if(esca) parts.push(esca+' '+plur(esca,'escalada','escaladas'));
-      msg+='Quedan '+abiertas+' abiertas: '+parts.join(', ')+(alta?', con '+alta+' de prioridad alta':'')+'.';
-    }else msg+='Quedan '+abiertas+' pendientes.';
+    else if(hasDetail){const p=[];if(soloP)p.push(soloP+' '+plur(soloP,'pendiente','pendientes'));if(enPr)p.push(enPr+' en proceso');if(esca)p.push(esca+' '+plur(esca,'escalada','escaladas'));msg+='Quedan '+abiertas+' abiertas: '+p.join(', ')+(alta?', con '+alta+' de prioridad alta':'')+'.';}
+    else msg+='Quedan '+abiertas+' pendientes.';
     if(hasDetail) msg+=savingsLine(list,label,false);
     return msg;
   }
-
   function currentSummary(tNorm){
     if(isInvScreen()&&!/\b(actividad|actividades|planeada|extraordinaria|ahorro|costo)\b/.test(tNorm)) return invBreakdown(tNorm);
-    const L=safeScope();
-    const activeRep=(typeof VIEW!=='undefined'&&VIEW&&VIEW!=='__INV__')?getRepsSorted().find(x=>x.id===VIEW):null;
+    const L=safeScope(),activeRep=(typeof VIEW!=='undefined'&&VIEW&&VIEW!=='__INV__')?getRepsSorted().find(x=>x.id===VIEW):null;
     const ds=L.map(a=>a.fecha).filter(Boolean).sort();
-    const d1=activeRep?activeRep.d1:((typeof P!=='undefined'&&P.d1)||ds[0]||'');
-    const d2=activeRep?activeRep.d2:((typeof P!=='undefined'&&P.d2)||ds[ds.length-1]||'');
-    const label=activeRep?'En el reporte '+activeRep.folio:'En el periodo actual';
-    return buildBreakdown(L,label,d1,d2,activeRep,tNorm);
+    return buildBreakdown(L,activeRep?'En el reporte '+activeRep.folio:'En el periodo actual',activeRep?activeRep.d1:((typeof P!=='undefined'&&P.d1)||ds[0]||''),activeRep?activeRep.d2:((typeof P!=='undefined'&&P.d2)||ds[ds.length-1]||''),activeRep,tNorm);
   }
-
   function prevWeekSummary(tNorm){
-    const reps=getRepsSorted();
-    const back=/\b(hace dos semanas|penultim[ao]|antepasada)\b/.test(tNorm)?1:0;
-    const rep=reps[back];
+    const reps=getRepsSorted(),back=/\b(hace dos semanas|penultim[ao]|antepasada)\b/.test(tNorm)?1:0,rep=reps[back];
     if(rep) return buildBreakdown(repActs(rep),'En el reporte '+rep.folio,rep.d1,rep.d2,rep,tNorm);
-    const now=new Date(),dow=(now.getDay()+6)%7;
-    const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow-7*(back+1));
-    const sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
-    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const d1=iso(mon),d2=iso(sun);
+    const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow-7*(back+1)),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),d1=iso(mon),d2=iso(sun);
     const L=allKnownActs().filter(x=>x.a.fecha>=d1&&x.a.fecha<=d2).map(x=>x.a);
-    if(!L.length) return 'No encontré reportes cerrados ni actividades registradas para la semana '+fmtRng(d1,d2)+'.';
-    return buildBreakdown(L,'La semana anterior',d1,d2,null,tNorm);
+    return L.length?buildBreakdown(L,'La semana anterior',d1,d2,null,tNorm):'No encontré reportes cerrados ni actividades registradas para la semana '+fmtRng(d1,d2)+'.';
   }
-
   function reportsListSummary(){
-    const reps=getRepsSorted();
-    if(!reps.length) return 'Aún no tienes reportes cerrados guardados.';
-    const items=reps.slice(0,5).map(r=>{
-      const ah=repActs(r).reduce((s,a)=>s+safeNumA(a),0);
-      return r.folio+', '+fmtRng(r.d1,r.d2)+' ('+r.t+' act.'+(ah?', '+fmtMxn(ah)+' ahorrados':'')+')';
-    }).join('; ');
+    const reps=getRepsSorted();if(!reps.length) return 'Aún no tienes reportes cerrados guardados.';
+    const items=reps.slice(0,5).map(r=>{const ah=repActs(r).reduce((s,a)=>s+safeNumA(a),0);return r.folio+', '+fmtRng(r.d1,r.d2)+' ('+r.t+' act.'+(ah?', '+fmtMxn(ah)+' ahorrados':'')+')';}).join('; ');
     return 'Tienes '+reps.length+' '+plur(reps.length,'reporte cerrado','reportes cerrados')+': '+items+(reps.length>5?', y '+(reps.length-5)+' más.':'.');
   }
-
   function folioLookupSummary(req,tNorm){
-    if(req.kind==='REP'){
-      const rep=getRepsSorted().find(c=>fNum(c.folio)===req.num);
-      if(!rep) return 'No encontré el reporte '+req.num+' en tu historial.';
-      return buildBreakdown(repActs(rep),'En el reporte '+rep.folio,rep.d1,rep.d2,rep,tNorm);
-    }
-    const hit=allKnownActs().find(({a})=>{
-      if(fNum(a.folio)!==req.num) return false;
-      if(req.kind==='EXT') return ulIsExt(a);
-      if(req.kind==='ACT') return !ulIsExt(a);
-      return true;
-    });
-    if(!hit){
-      const lbl=req.kind==='EXT'?'EXT-'+req.num:req.kind==='ACT'?'ACT-'+req.num:'folio '+req.num;
-      return 'No encontré '+lbl+' en el periodo actual ni en reportes anteriores.';
-    }
+    if(req.kind==='REP'){const rep=getRepsSorted().find(c=>fNum(c.folio)===req.num);return rep?buildBreakdown(repActs(rep),'En el reporte '+rep.folio,rep.d1,rep.d2,rep,tNorm):'No encontré el reporte '+req.num+' en tu historial.';}
+    const hit=allKnownActs().find(({a})=>fNum(a.folio)===req.num&&(req.kind==='EXT'?ulIsExt(a):(req.kind==='ACT'?!ulIsExt(a):true)));
+    if(!hit) return 'No encontré '+(req.kind==='EXT'?'EXT-'+req.num:req.kind==='ACT'?'ACT-'+req.num:'folio '+req.num)+' en el periodo actual ni en reportes anteriores.';
     const {a,src}=hit,ah=safeNumA(a);
-    return [
-      a.folio+' ('+(ulIsExt(a)?'extraordinaria':'planeada')+')',
-      src!=='Actual'?'del reporte '+src:'en el periodo actual',
-      a.fecha?'fecha '+fmtDia(a.fecha):'',
-      'estatus '+(a.estatus||'sin definir'),
-      a.tipo?'tipo '+a.tipo:'',
-      [a.ubicacion,a.equipo].filter(Boolean).length?'en '+[a.ubicacion,a.equipo].filter(Boolean).join(', '):'',
-      (a.accion||a.falla)?(a.accion||a.falla):'',
-      ah?'ahorro '+fmtMxn(ah):'',
-      (a.estatus!=='Concluido'&&(a.justificacion||'').trim())?'motivo: '+a.justificacion.trim():''
-    ].filter(Boolean).join(', ')+'.';
+    return [a.folio+' ('+(ulIsExt(a)?'extraordinaria':'planeada')+')',src!=='Actual'?'del reporte '+src:'en el periodo actual',a.fecha?'fecha '+fmtDia(a.fecha):'','estatus '+(a.estatus||'sin definir'),a.tipo?'tipo '+a.tipo:'',[a.ubicacion,a.equipo].filter(Boolean).length?'en '+[a.ubicacion,a.equipo].filter(Boolean).join(', '):'',(a.accion||a.falla)?(a.accion||a.falla):'',ah?'ahorro '+fmtMxn(ah):'',(a.estatus!=='Concluido'&&(a.justificacion||'').trim())?'motivo: '+a.justificacion.trim():''].filter(Boolean).join(', ')+'.';
   }
-
   function dateRangeSummary(dr,tNorm){
     const repExact=getRepsSorted().find(c=>c.d1===dr.d1&&c.d2===dr.d2);
     if(repExact) return buildBreakdown(repActs(repExact),'En el reporte '+repExact.folio,repExact.d1,repExact.d2,repExact,tNorm);
-    const L=allKnownActs().filter(x=>x.a.fecha>=dr.d1&&x.a.fecha<=dr.d2).map(x=>x.a);
-    return buildBreakdown(L,'En ese rango',dr.d1,dr.d2,null,tNorm);
+    return buildBreakdown(allKnownActs().filter(x=>x.a.fecha>=dr.d1&&x.a.fecha<=dr.d2).map(x=>x.a),'En ese rango',dr.d1,dr.d2,null,tNorm);
   }
-
   function themeAction(mode){
-    const dm=byId('dm');
-    const isDark=document.body.classList.contains('dark');
-    if(!dm) return 'No encontré el botón de modo noche y día.';
+    const dm=byId('dm'),isDark=document.body.classList.contains('dark');
+    if(!dm) return 'No encontré el controlador de modo noche y día.';
     const target=mode==='toggle'?!isDark:(mode==='night');
     if(target===isDark) return 'Ya está en modo '+(isDark?'noche':'día')+', '+getUserName()+'.';
     try{dm.click();}catch(_){}
     return 'Listo, '+getUserName()+'. Modo '+(target?'noche':'día')+' activado.';
   }
-
-  const wmoDesc=c=>{
-    if(c===0) return 'cielo despejado';
-    if(c<=2) return 'parcialmente nublado';
-    if(c===3) return 'nublado';
-    if(c===45||c===48) return 'con niebla';
-    if(c>=51&&c<=57) return 'con llovizna';
-    if(c>=61&&c<=67) return 'con lluvia';
-    if(c>=71&&c<=77) return 'con nieve';
-    if(c>=80&&c<=82) return 'con chubascos';
-    if(c>=95) return 'con tormenta eléctrica';
-    return '';
-  };
-
+  const wmoDesc=c=>c===0?'cielo despejado':c<=2?'parcialmente nublado':c===3?'nublado':(c===45||c===48)?'con niebla':(c>=51&&c<=57)?'con llovizna':(c>=61&&c<=67)?'con lluvia':(c>=71&&c<=77)?'con nieve':(c>=80&&c<=82)?'con chubascos':c>=95?'con tormenta eléctrica':'';
   function runWeather(){
-    const u=getUserName();
-    if(!navigator.geolocation){decir('Este navegador no permite obtener tu ubicación.');return;}
+    const u=getUserName();if(!navigator.geolocation){decir('Este navegador no permite obtener tu ubicación.');return;}
     decir('Consultando clima…',true);
     navigator.geolocation.getCurrentPosition(async pos=>{
       try{
         const lat=pos.coords.latitude.toFixed(4),lon=pos.coords.longitude.toFixed(4);
-        const wUrl='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,apparent_temperature,weather_code&timezone=auto';
-        const gUrl='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=es';
-        const [wRes,gRes]=await Promise.all([fetch(wUrl),fetch(gUrl).catch(()=>null)]);
+        const [wRes,gRes]=await Promise.all([
+          fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,apparent_temperature,weather_code&timezone=auto'),
+          fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=es').catch(()=>null)
+        ]);
         if(!wRes||!wRes.ok) throw new Error('weather');
-        const w=await wRes.json(),curW=w.current||{};
-        const temp=Math.round(curW.temperature_2m),feels=Math.round(curW.apparent_temperature),desc=wmoDesc(curW.weather_code);
-        let place='tu ubicación';
-        if(gRes&&gRes.ok){try{const g=await gRes.json();place=g.city||g.locality||g.principalSubdivision||place;}catch(_){}}
+        const w=await wRes.json(),curW=w.current||{},temp=Math.round(curW.temperature_2m),feels=Math.round(curW.apparent_temperature),desc=wmoDesc(curW.weather_code);
+        let place='tu ubicación';if(gRes&&gRes.ok){try{const g=await gRes.json();place=g.city||g.locality||g.principalSubdivision||place;}catch(_){}}
         let msg='En '+place+' hay '+temp+' grados';
         if(!Number.isNaN(feels)&&Math.abs(feels-temp)>=2) msg+=', con sensación de '+feels;
         if(desc) msg+=', '+desc;
         decir(msg+'.');
-      }catch(_){
-        decir('No pude consultar la temperatura ahorita. Revisa tu conexión.');
-      }
+      }catch(_){decir('No pude consultar la temperatura ahorita. Revisa tu conexión.');}
     },err=>{
-      if(err&&err.code===1) decir('No tengo permiso para ver tu ubicación, '+u+'. Actívalo en el ícono de la barra del navegador y vuelve a preguntarme.');
-      else decir('No pude obtener tu ubicación en este momento, '+u+'.');
+      decir(err&&err.code===1?'No tengo permiso para ver tu ubicación, '+u+'. Actívalo en el ícono de la barra del navegador y vuelve a preguntarme.':'No pude obtener tu ubicación en este momento, '+u+'.');
     },{enableHighAccuracy:false,timeout:9000,maximumAge:600000});
   }
 
-  /* ===== Enrutador completo (voz Ultron + órdenes de la cápsula) ===== */
+  /* ===== Enrutador completo ===== */
   function responder(raw){
-    const n=norm(raw);
-    const u=getUserName();
-    if(!n) return '';
-
-    // Controles de la cápsula y voz opcional
-    if(/\b(silencio|callate|sin voz)\b/.test(n)){mudo=true;return 'De acuerdo, respondo solo por escrito.';}
-    if(/\b(activa.*voz|con voz|habla)\b/.test(n)){mudo=false;return 'Listo, ahora también te respondo por voz.';}
-    if(/\b(cierra|cierrate|ocultate|apagate|adios|hasta luego|hasta pronto|hasta manana|nos vemos|chao|bye)\b/.test(n)){
-      setTimeout(()=>mostrar(false),2100);
-      return 'Hasta luego, '+u+'.';
-    }
-
-    // Funciones del Ultron CCTV
+    const n=norm(raw),u=getUserName();if(!n) return '';
+    if(/\b(silencio|callate|sin voz|apaga la voz|desactiva.*voz)\b/.test(n)){mudo=true;return 'De acuerdo, respondo solo por escrito.';}
+    if(/\b(activa.*voz|con voz|enciende.*voz|prende.*voz|habla)\b/.test(n)){mudo=false;return 'Listo, la voz está activada.';}
+    if(/\b(cierra|cierrate|ocultate|apagate|adios|hasta luego|hasta pronto|hasta manana|nos vemos|chao|bye)\b/.test(n)){setTimeout(()=>mostrar(false),2100);return 'Hasta luego, '+u+'.';}
     if(esModoNoche(n)) return themeAction('night');
     if(esModoDia(n)) return themeAction('day');
     if(esModoToggle(n)) return themeAction('toggle');
-    if(esExcel(n)){
-      const xlBtn=byId('xlBtn');
-      if(!xlBtn) return 'No encontré el botón de Excel en esta pantalla.';
-      try{xlBtn.click();}catch(_){}
-      return 'Listo, '+u+'. Ya estoy descargando el Excel.';
-    }
-    const fReq=parseFolioReq(n);
-    if(fReq) return folioLookupSummary(fReq,n);
-    const dReq=parseDateRange(n);
-    if(dReq) return dateRangeSummary(dReq,n);
-    if(/^busca(r)?\s+en\s+google\s+/.test(n)){
-      const q=raw.replace(/^busca(r)?\s+en\s+google\s+/i,'').trim();
-      abrirUrl('https://www.google.com/search?q='+encodeURIComponent(q));
-      return 'Buscando '+q+'.';
-    }
+    if(esExcel(n)){const xlBtn=byId('xlBtn');if(!xlBtn)return'No encontré el botón de Excel en esta pantalla.';try{xlBtn.click();}catch(_){}return'Listo, '+u+'. Ya estoy descargando el Excel.';}
+    const fReq=parseFolioReq(n);if(fReq) return folioLookupSummary(fReq,n);
+    const dReq=parseDateRange(n);if(dReq) return dateRangeSummary(dReq,n);
+    if(/^busca(r)?\s+en\s+google\s+/.test(n)){const q=raw.replace(/^busca(r)?\s+en\s+google\s+/i,'').trim();abrirUrl('https://www.google.com/search?q='+encodeURIComponent(q));return'Buscando '+q+'.';}
     if(esListaRep(n)&&!/\b(actual|esta semana|este reporte|anterior|pasado|ultimo)\b/.test(n)) return reportsListSummary();
     if(esInvQuery(n)) return invBreakdown(n);
     if(esSemAnt(n)) return prevWeekSummary(n);
     if(esActQuery(n)||esRepActual(n)||esAhorro(n)) return currentSummary(n);
     if(esClima(n)){runWeather();return null;}
-    if(/^buscar?\s+/i.test(raw.trim())){
-      const q=raw.trim().replace(/^\S+\s+/,'');
-      abrirUrl('https://www.google.com/search?q='+encodeURIComponent(q));
-      return 'Buscando '+q+'.';
-    }
-    const wantD=esFecha(n)&&!/\bbuen(os|as)\s+dias\b/.test(n);
-    const wantT=esHora(n)&&!/\bahora\b/.test(n);
+    if(/^buscar?\s+/i.test(raw.trim())){const q=raw.trim().replace(/^\S+\s+/,'');abrirUrl('https://www.google.com/search?q='+encodeURIComponent(q));return'Buscando '+q+'.';}
+    const wantD=esFecha(n)&&!/\bbuen(os|as)\s+dias\b/.test(n),wantT=esHora(n)&&!/\bahora\b/.test(n);
     if(wantD||wantT){
-      const now=new Date();
-      const fecha=now.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-      const hora=now.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',hour12:true});
-      if(wantD&&wantT) return 'Hoy es '+fecha+' y son las '+hora+', '+u+'.';
-      return wantT?'Son las '+hora+', '+u+'.':'Hoy es '+fecha+', '+u+'.';
+      const now=new Date(),fecha=now.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),hora=now.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',hour12:true});
+      return (wantD&&wantT)?'Hoy es '+fecha+' y son las '+hora+', '+u+'.':(wantT?'Son las '+hora+', '+u+'.':'Hoy es '+fecha+', '+u+'.');
     }
-
-    // Órdenes propias de la cápsula
     if(/copiloto/.test(n)) return 'Listo, modo copiloto. Voy contigo.';
     if(/autopiloto/.test(n)) return 'Listo, autopiloto activado.';
     if(/youtube/.test(n)){abrirUrl('https://www.youtube.com');return 'Abriendo YouTube.';}
@@ -9364,25 +9180,16 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     if(/\b(hola|buenos dias|buenas tardes|buenas noches|que onda|hey|ey)\b/.test(n)) return 'Hola, '+u+'. ¿Qué hacemos?';
     if(/quien eres|tu nombre|como te llamas/.test(n)) return 'Soy Ultron, tu asistente.';
     if(/\bgracias\b/.test(n)) return 'Para servirte, '+u+'.';
-    if(/\b(ayuda|comandos)\b|que (puedes|sabes)/.test(n)){
-      return 'Puedo darte tus actividades, semana anterior, reportes, folios (ACT/EXT/REP), rango de fechas, ahorros, inventarios, clima, hora y fecha, descargar Excel, cambiar modo noche/día, abrir YouTube/Google/WhatsApp o buscar en internet.';
-    }
-
+    if(/\b(ayuda|comandos)\b|que (puedes|sabes)/.test(n)) return 'Puedo darte tus actividades, semana anterior, reportes, folios (ACT/EXT/REP), rango de fechas, ahorros, inventarios, clima, hora y fecha, descargar Excel, cambiar modo noche/día, activar/silenciar voz, abrir YouTube/Google/WhatsApp o buscar en internet.';
     if(typeof window.onUltronCommand==='function') window.onUltronCommand(raw);
     return 'Todavía no sé hacer eso. Escribe "ayuda" para ver lo que puedo hacer.';
   }
 
   function decir(texto,persist=false){
     const ms=Math.max(4000,Math.min(13000,texto.length*78));
-    resp.textContent=texto;
-    resp.classList.add('ver');
+    resp.textContent=texto;resp.classList.add('ver');
     animarCapsula(Math.min(4800,Math.max(2400,texto.length*55)));
-    if(!mudo&&window.speechSynthesis){
-      try{
-        speechSynthesis.cancel();
-        const v=new SpeechSynthesisUtterance(texto);v.lang='es-MX';speechSynthesis.speak(v);
-      }catch(_){}
-    }
+    if(!persist) hablarVoz(texto);
     clearTimeout(tr);
     if(!persist){
       tr=setTimeout(()=>{
@@ -9392,17 +9199,10 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     }
   }
 
-  /* ===== Mostrar / ocultar (Ctrl+F, borde superior, clic fuera) ===== */
   function mostrar(v){
     if(v&&gateAbierto()) return;
     wrap.classList.toggle('ver',v);
-    if(!v){
-      cap.classList.remove('escribe');
-      resp.classList.remove('ver');
-      clearTimeout(tr);
-      inp.value='';
-      inp.blur();
-    }
+    if(!v){cap.classList.remove('escribe');resp.classList.remove('ver');clearTimeout(tr);inp.value='';inp.blur();}
   }
   const ocupada=()=>performance.now()<habla||inp.value||resp.classList.contains('ver')||document.activeElement===inp;
 
@@ -9412,7 +9212,6 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     if(lastY<70) mostrar(true);
     else if(lastY>230&&!ocupada()) mostrar(false);
   });
-
   addEventListener('pointerdown',ev=>{
     if(gateAbierto()) return;
     if(ev.clientY<70&&!cap.contains(ev.target)) mostrar(true);
@@ -9420,25 +9219,11 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
   });
 
   cap.addEventListener('pointerdown',ev=>ev.stopPropagation());
-  cap.addEventListener('click',ev=>{
-    ev.stopPropagation();
-    estimular();
-    cap.classList.add('escribe');
-    inp.focus();
-  });
-  cap.addEventListener('keydown',ev=>{
-    if(ev.target===cap&&(ev.key==='Enter'||ev.key===' ')){
-      ev.preventDefault();
-      cap.click();
-    }
-  });
+  cap.addEventListener('click',ev=>{ev.stopPropagation();estimular();cap.classList.add('escribe');inp.focus();});
+  cap.addEventListener('keydown',ev=>{if(ev.target===cap&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();cap.click();}});
 
   inp.addEventListener('keydown',ev=>{
-    if(ev.key==='Escape'){
-      ev.preventDefault();ev.stopPropagation();
-      mostrar(false);
-      return;
-    }
+    if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();mostrar(false);return;}
     const texto=inp.value.trim();
     if(ev.key!=='Enter'||!texto) return;
     ev.preventDefault();ev.stopPropagation();
@@ -9449,18 +9234,14 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     inp.blur();
   });
 
-  /* ===== Atajo Ctrl + F para abrir y escribir directo ===== */
   addEventListener('keydown',ev=>{
     if((ev.ctrlKey||ev.metaKey)&&!ev.altKey&&!ev.shiftKey&&ev.key.toLowerCase()==='f'){
       if(gateAbierto()) return;
       ev.preventDefault();ev.stopPropagation();
-      mostrar(true);
-      cap.classList.add('escribe');
-      estimular();
+      mostrar(true);cap.classList.add('escribe');estimular();
       setTimeout(()=>{inp.focus();inp.select();},40);
     }else if(ev.key==='Escape'&&wrap.classList.contains('ver')){
-      ev.preventDefault();ev.stopPropagation();
-      mostrar(false);
+      ev.preventDefault();ev.stopPropagation();mostrar(false);
     }
   },true);
 
