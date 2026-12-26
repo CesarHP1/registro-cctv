@@ -3246,7 +3246,7 @@ const syncHora24=()=>{const f=$("#f"),hh=$("#fHH"),mm=$("#fMM");if(f&&hh&&mm)f.e
 $("#fHH").onchange=$("#fMM").onchange=syncHora24;
 const setObsExtraOpen=on=>{const w=$("#fObsExtraWrap"),b=$("#fObsToggle");if(!w||!b)return;w.hidden=!on;b.setAttribute("aria-expanded",String(on));b.textContent=on?"📝 Ocultar observaciones":"📝 + Agregar observaciones"};
 $("#fObsToggle").onclick=()=>{const w=$("#fObsExtraWrap");const open=w.hidden;setObsExtraOpen(open);if(open)setTimeout(()=>$("#f").elements.obsExtra.focus(),40)};
-$("#fOri").onchange=e=>{if(eid)return;$("#f").elements.folio.value=nf(e.target.value==="1");snd("pop")};
+$("#fOri").onchange=e=>{const ex=e.target.value==="1",orig=eid&&A.find(x=>x.id===eid);$("#f").elements.folio.value=(orig&&isExt(orig)===ex)?orig.folio:nf(ex);snd("pop")};
 const pv=()=>{
  $("#pv").innerHTML=img?`<img src="${img}" alt="Antes"><button type="button" class="bt" id="qi">Quitar Antes</button>`:"";
  $("#pv2").innerHTML=img2?`<img src="${img2}" alt="Después"><button type="button" class="bt" id="qi2">Quitar Después</button>`:"";
@@ -3257,8 +3257,8 @@ function openF(id,f2){eid=id||null;const a=id&&A.find(x=>x.id===id),last=A[A.len
  d=a||{folio:nf(),fecha:hoy(),hora:"08:00",tipo:TIPOS[0][0],estatus:"Pendiente",tecnico:last.tecnico||"",prioridad:"",turno:"",personal:"",equipoAltura:"No aplica",obsExtra:""};
  $("#ft").textContent=a?"Editar actividad":"Nueva actividad";
  $("#fOri").value=isExt(d)?"1":"0";
- $("#fOri").disabled=!!a;
- $("#fOri").title=a?"El tipo de folio se bloquea al editar para evitar duplicados":"";
+ $("#fOri").disabled=false;
+ $("#fOri").title="Elige si es Planeada (ACT) o Extraordinaria (EXT). El folio se actualiza automático sin duplicados";
  K.forEach(k=>f.elements[k].value=d[k]||"");
  EXK.forEach(k=>{if(f.elements[k])f.elements[k].value=d[k]||(k==="equipoAltura"?"No aplica":"")});
  if(!f.elements.obs.value.trim())f.elements.obs.value="1.- ";
@@ -3277,10 +3277,11 @@ $("#cn").onclick=()=>$("#dlg").close();
 /* ==== CAMBIO: GUARDAR FORMULARIO ==== */
 $("#f").onsubmit=e=>{e.preventDefault();const f=e.target,o={};K.forEach(k=>o[k]=f.elements[k].value.trim());EXK.forEach(k=>{o[k]=f.elements[k]?f.elements[k].value.trim():""});o.obs=o.obs.split("\n").filter(l=>!/^\d+\.-\s*$/.test(l.trim())).join("\n").trim();o.boceto=img;o.foto2=img2;
  const prevEst=eid?(A.find(a=>a.id===eid)||{}).estatus:"";
+ let oldFolio="";
  if(!eid){if(!o.folio||A.some(a=>a.folio===o.folio))o.folio=nf($("#fOri").value==="1")}
- else{const orig=A.find(a=>a.id===eid);if(orig)o.folio=orig.folio}
+ else{const orig=A.find(a=>a.id===eid);if(orig){oldFolio=orig.folio;const wantExt=$("#fOri").value==="1";if(isExt(orig)===wantExt){o.folio=orig.folio}else if(!o.folio||isExt({folio:o.folio})!==wantExt||A.some(a=>a.id!==eid&&a.folio===o.folio)){o.folio=nf(wantExt)}}}
  let item;
- if(eid){item=A.find(a=>a.id===eid);Object.assign(item,o)}else{item=Object.assign({id:uid()},o);A.push(item)}
+ if(eid){item=A.find(a=>a.id===eid);Object.assign(item,o);if(oldFolio&&oldFolio!==item.folio&&typeof migrateFolioRefs==="function")migrateFolioRefs(oldFolio,item.folio)}else{item=Object.assign({id:uid()},o);A.push(item)}
  save();$("#dlg").close();all();snd("ok");cloudUpsertAct(item);
  if(item.estatus==="Escalado"&&prevEst!=="Escalado"&&typeof openTicketModal==="function")setTimeout(()=>openTicketModal(item.id),120);
  else if(item.estatus==="Concluido"&&prevEst!=="Concluido"&&typeof toast==="function")toast("✅ Actividad "+item.folio+" concluida · Pulsa «💰 Alcances» para registrar materiales de Compras")};
