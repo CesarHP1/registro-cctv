@@ -3297,6 +3297,7 @@ $("#rb").onclick=e=>{const btn=e.target.closest("[data-e],[data-d],[data-i],[dat
  else if(d.i){const a=A.find(x=>x.id===d.i);$("#li").src=a[d.k||"boceto"];$("#lb").classList.remove("max");$("#lb").showModal();snd("img")}};
 /* ==== CAMBIO: ESTATUS EN TABLA ==== */
 $("#rb").onchange=e=>{const id=e.target.dataset.s;if(id){const v=e.target.value,item=A.find(a=>a.id===id);item.estatus=v;save();all();snd(v==="Concluido"?"done":"pop");cloudUpsertAct(item);if(v==="Escalado"&&typeof openTicketModal==="function"){openTicketModal(id)}else if(v==="Concluido"){if(!item.foto2&&confirm("Actividad marcada como Concluida.\n\n¿Deseas agregar la foto final (Después)?")){openF(id,1)}else if(typeof openCostosModal==="function"&&confirm("Actividad "+item.folio+" concluida.\n\n¿Deseas registrar los alcances / materiales usados para Compras?")){openCostosModal({actId:id})}}}};
+  $("#lb").onclick=e=>{if(e.target===$("#lb"))$("#lb").close()};
 $("#lbx").onclick=()=>$("#lb").close();
 $("#q").oninput=()=>{reg();if(Date.now()-lt>45){lt=Date.now();snd("key")}};
 $("#fe").onchange=()=>{reg();snd("pop")};
@@ -3550,8 +3551,9 @@ const setCloudUI=(on,msg)=>{
  $("#ftd").classList.toggle("off",!on);
  $("#fts").textContent=msg||(on?"En línea · Tiempo real":"Sin conexión (Modo local)");
 };
-const packObs=a=>{const clean=String(a.obs||"").replace(/\n?@@AHORRO:[^@\n]*@@/g,"").trim(),v=String(a.ahorro||"").trim();return v?(clean?clean+"\n":"")+"@@AHORRO:"+v+"@@":clean};
-const unpackAct=a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");const m=String(o.obs||"").match(/\n?@@AHORRO:([^@\n]*)@@/);if(m){if(!o.ahorro)o.ahorro=m[1];o.obs=o.obs.replace(/\n?@@AHORRO:[^@\n]*@@/g,"").trim()}o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o};
+const EXK=["personal","equipoAltura","turno","obsExtra"];
+const packObs=a=>{let clean=String(a.obs||"").replace(/\n?@@AHORRO:[^@\n]*@@/g,"").replace(/\n?@@EXTRA:[^@\n]*@@/g,"").trim();const v=String(a.ahorro||"").trim();if(v)clean=(clean?clean+"\n":"")+"@@AHORRO:"+v+"@@";const ex={};EXK.forEach(k=>{const val=String(a&&a[k]||"").trim();if(val)ex[k]=val});if(Object.keys(ex).length)clean=(clean?clean+"\n":"")+"@@EXTRA:"+JSON.stringify(ex)+"@@";return clean};
+const unpackAct=a=>{const o={id:a.id};K.forEach(k=>o[k]=a[k]||"");EXK.forEach(k=>o[k]=a[k]||"");const m=String(o.obs||"").match(/\n?@@AHORRO:([^@\n]*)@@/);if(m){if(!o.ahorro)o.ahorro=m[1];o.obs=o.obs.replace(/\n?@@AHORRO:[^@\n]*@@/g,"").trim()}const mx=String(o.obs||"").match(/\n?@@EXTRA:([^@\n]*)@@/);if(mx){try{const ex=JSON.parse(mx[1]);EXK.forEach(k=>{if(ex&&ex[k]&&!o[k])o[k]=ex[k]})}catch(e){}o.obs=o.obs.replace(/\n?@@EXTRA:[^@\n]*@@/g,"").trim()}o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o};
 const pickAct=a=>{const o={id:a.id};K.forEach(k=>{if(k!=="ahorro")o[k]=a[k]||""});o.obs=packObs(a);o.boceto=a.boceto||"";o.foto2=a.foto2||"";return o};
 const pickCorte=c=>({id:c.id,folio:c.folio||"",d1:c.d1||"",d2:c.d2||"",creado:c.creado||"",t:+c.t||0,conc:+c.conc||0,pend:+c.pend||0,folios:c.folios||""});
 async function cloudSaveUser(user,pass){
