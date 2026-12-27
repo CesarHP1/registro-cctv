@@ -9225,11 +9225,138 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     },{enableHighAccuracy:false,timeout:9000,maximumAge:600000});
   }
 
+/* ===== Control de Chat y Nueva actividad desde la Cápsula ===== */
+  let pendChat=null;
+  const escRx=s=>String(s||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+    .replace(/[aá]/gi,'[aá]').replace(/[eé]/gi,'[eé]')
+    .replace(/[ií]/gi,'[ií]').replace(/[oó]/gi,'[oó]')
+    .replace(/[uúü]/gi,'[uúü]').replace(/[nñ]/gi,'[nñ]');
+
+  const esNuevaAct=t=>/^(nueva actividad|crear actividad|abrir actividad)$/.test(t)||(/\b(nueva|crear|crea|agregar|agrega|anadir|anade|registrar|registra|abre|abrir|generar|genera)\b.*\bactividad\b/.test(t)&&!/\b(reporte|pendientes|concluidas|resumen|cuantas|cuales|folio|act\s+\d)\b/.test(t));
+  const esAbrirChat=t=>/\b(abre|abrir|muestra|mostrar|ver|ensena|ensenar|ir al|ir a)\b.*\b(chat|mensajes|avisos|notificaciones)\b/.test(t)||/^(chat|mensajes|avisos)$/.test(t);
+  const esCerrarChat=t=>/\b(cierra|cerrar|oculta|ocultar|esconde|esconder)\b.*\b(chat|mensajes|avisos|notificaciones)\b/.test(t);
+  const esEnviarIntent=t=>
+    /\b(envia|enviar|enviale|manda|mandar|mandale|escribe|escribir|escribele|dile|avisa|avisar|avisale|notifica|notificar|publica|publicar)\b.*\b(mensaje|aviso|chat|todos)\b/.test(t)
+    || /\b(dile|escribele|avisale|mandale|enviale)\s+(a|al|para)\s+/.test(t)
+    || /^(mensaje|aviso)\s+(a|para)\s+/.test(t);
+
+  function matchChatUser(txt){
+    const api=window.lumenChat;if(!api)return null;
+    const list=api.users().slice().sort((a,b)=>b.nombre.length-a.nombre.length);
+    for(const u of list){
+      const rx=new RegExp('^(?:(?:para|a)\\s+|@)?'+escRx(u.nombre)+'(?=\\s|$|[:.,;-])(?:\\s*[:,-]\\s*|\\s+(?:que|diciendo|de)\\s+|\\s*)','i');
+      const m=txt.match(rx);
+      if(m)return{user:u,rest:txt.slice(m[0].length).trim()};
+    }
+    for(const u of list){
+      const first=u.nombre.split(/\s+/)[0];
+      if(!first||first.length<3)continue;
+      const rx=new RegExp('^(?:(?:para|a)\\s+|@)?'+escRx(first)+'(?=\\s|$|[:.,;-])(?:\\s*[:,-]\\s*|\\s+(?:que|diciendo|de)\\s+|\\s*)','i');
+      const m=txt.match(rx);
+      if(m)return{user:u,rest:txt.slice(m[0].length).trim()};
+    }
+    return null;
+  }
+
+  function parseChatSend(raw){
+    let txt=String(raw||'').trim();
+    txt=txt.replace(/^(?:por\s+favor\s+)?(?:abre|abrir|muestra|mostrar|ver|ir\s+al?|entra\s+al?)\s+(?:el\s+|los\s+)?(?:chat(?:\s+de\s+mensajes)?|mensajes|avisos)(?:\s+y\s+|\s*,\s*)/i,'').trim();
+    const tipo=/\b(aviso|avisa|avisar|avisale)\b/i.test(norm(txt))?'aviso':'chat';
+    let rest=txt.replace(/^(?:por\s+favor\s+)?(?:env[ií]a(?:me|le)?|enviar(?:le)?|manda(?:me|le)?|mandar(?:le)?|escr[ií]be(?:me|le)?|escribir(?:le)?|dile|av[ií]sa(?:me|le)?|avisar(?:le)?|notifica(?:me|le)?|notificar(?:le)?|publica|publicar)\b\s*/i,'').trim();
+    rest=rest.replace(/^(?:un|una|el|la)?\s*(?:mensaje|aviso)\b\s*/i,'').trim();
+
+    const mAll=rest.match(/^(?:(?:para|a)\s+)?(?:todos(?:\s+los\s+usuarios)?|todo\s+el\s+equipo|general|grupal)(?=\s|$|[:.,;-])(?:\s*[:,-]\s*|\s+(?:que|diciendo|de)\s+|\s*)/i);
+    if(mAll)return{tipo,para:'todos',paraNombre:'Todos',texto:rest.slice(mAll[0].length).trim()};
+
+    const hit=matchChatUser(rest);
+    if(hit)return{tipo,para:hit.user.id,paraNombre:hit.user.nombre,texto:hit.rest};
+
+    const mUnk=rest.match(/^(?:para|a)\s+([a-záéíóúñ0-9._-]{2,})(?:\s*[:,-]\s*|\s+(?:que|diciendo|de)\s+|\s+|$)/i);
+    if(mUnk)return{tipo,unknownUser:mUnk[1],texto:rest.slice(mUnk[0].length).trim()};
+
+    return{tipo,para:null,paraNombre:'',texto:rest.replace(/^(?:que|diciendo|:)\s*/i,'').trim()};
+  }
+
+  function askConfirmChat(p){
+    pendChat=Object.assign({},p,{step:'confirm'});
+    window.lumenChat.draft(pendChat);
+    const kind=p.tipo==='aviso'?'aviso':'mensaje';
+    const dest=p.para==='todos'?'para todos':'a '+p.paraNombre;
+    return{text:`¿Enviar ${kind} ${dest}: «${p.texto}»? Escribe "sí" o "enviar" para confirmar, o "no" para cancelar.`,persist:true,speak:true};
+  }
+
+  function handlePendingChat(raw,n){
+    if(/^(no|cancelar|cancela|olvida|olvidalo|mejor no|deten|detente|nada|salir)\b/.test(n)){
+      pendChat=null;
+      if(window.lumenChat)window.lumenChat.clearDraft();
+      return 'Envío cancelado.';
+    }
+    if(pendChat.step==='confirm'){
+      if(/^(si|ok|okey|dale|va|claro|adelante|hazlo|confirmo|confirmar|enviar|envialo|enviala|manda|mandalo|mandala|listo|por favor|sip|sep)\b/.test(n)){
+        const p=pendChat;pendChat=null;
+        window.lumenChat.send(p);
+        const kind=p.tipo==='aviso'?'Aviso':'Mensaje';
+        const dest=p.para==='todos'?'para todos':'a '+p.paraNombre;
+        return `Listo, ${kind.toLowerCase()} enviado ${dest}.`;
+      }
+      return{text:`Tengo listo el ${pendChat.tipo==='aviso'?'aviso':'mensaje'} (${pendChat.para==='todos'?'para todos':'para '+pendChat.paraNombre}). Responde "sí" o "enviar" para mandarlo, o "no" para cancelar.`,persist:true,speak:true};
+    }
+    if(pendChat.step==='recipient'){
+      if(/^(?:para\s+|a\s+)?(todos|todo el equipo|general|grupal)\b/.test(n)){
+        pendChat.para='todos';pendChat.paraNombre='Todos';
+      }else{
+        const hit=matchChatUser(raw);
+        if(!hit){
+          const names=['Todos',...window.lumenChat.users().map(u=>u.nombre)].join(', ');
+          return{text:`No reconocí ese usuario. Disponibles: ${names}. ¿Para quién es?`,persist:true,speak:true};
+        }
+        pendChat.para=hit.user.id;pendChat.paraNombre=hit.user.nombre;
+        if(!pendChat.texto&&hit.rest)pendChat.texto=hit.rest;
+      }
+      if(pendChat.texto)return askConfirmChat(pendChat);
+      pendChat.step='text';
+      window.lumenChat.draft(pendChat);
+      const dest=pendChat.para==='todos'?'para todos':'a '+pendChat.paraNombre;
+      return{text:`¿Qué ${pendChat.tipo==='aviso'?'aviso':'mensaje'} quieres enviar ${dest}?`,persist:true,speak:true};
+    }
+    if(pendChat.step==='text'){
+      pendChat.texto=raw.trim();
+      return askConfirmChat(pendChat);
+    }
+    return null;
+  }
+
   /* ===== Enrutador completo ===== */
   function responder(raw){
     const n=norm(raw),u=getUserName();if(!n) return '';
+    if(pendChat) return handlePendingChat(raw,n);
     if(/\b(silencio|callate|sin voz|apaga la voz|desactiva.*voz)\b/.test(n)){mudo=true;return 'De acuerdo, respondo solo por escrito.';}
     if(/\b(activa.*voz|con voz|enciende.*voz|prende.*voz|habla)\b/.test(n)){mudo=false;return 'Listo, la voz está activada.';}
+    if(esNuevaAct(n)){if(typeof openF==='function')openF();else byId('nw')?.click();setTimeout(()=>mostrar(false),1400);return 'Listo, '+u+'. Abriendo nueva actividad.';}
+    if(esCerrarChat(n)){if(window.lumenChat)window.lumenChat.close();return 'Chat de mensajes cerrado.';}
+    if(esEnviarIntent(n)){
+      if(!window.lumenChat)return 'El chat de mensajes no está disponible.';
+      const p=parseChatSend(raw);
+      const names=['Todos',...window.lumenChat.users().map(x=>x.nombre)].join(', ');
+      if(p.unknownUser){
+        pendChat={step:'recipient',tipo:p.tipo,para:null,paraNombre:'',texto:p.texto};
+        window.lumenChat.open();
+        return{text:`No encontré al usuario «${p.unknownUser}». Disponibles: ${names}. ¿Para quién es?`,persist:true,speak:true};
+      }
+      if(!p.para){
+        pendChat={step:'recipient',tipo:p.tipo,para:null,paraNombre:'',texto:p.texto};
+        window.lumenChat.open();
+        return{text:`¿Para quién es el ${p.tipo==='aviso'?'aviso':'mensaje'}? Disponibles: ${names}.`,persist:true,speak:true};
+      }
+      if(!p.texto){
+        pendChat={step:'text',tipo:p.tipo,para:p.para,paraNombre:p.paraNombre,texto:''};
+        window.lumenChat.draft(pendChat);
+        const dest=p.para==='todos'?'para todos':'a '+p.paraNombre;
+        return{text:`¿Qué ${p.tipo==='aviso'?'aviso':'mensaje'} quieres enviar ${dest}?`,persist:true,speak:true};
+      }
+      return askConfirmChat(p);
+    }
+    if(esAbrirChat(n)){if(window.lumenChat)window.lumenChat.open();return 'Listo, abriendo el chat de mensajes.';}
     if(/\b(cierra|cierrate|ocultate|apagate|adios|hasta luego|hasta pronto|hasta manana|nos vemos|chao|bye)\b/.test(n)){setTimeout(()=>mostrar(false),2100);return 'Hasta luego, '+u+'.';}
     if(esModoNoche(n)) return themeAction('night');
     if(esModoDia(n)) return themeAction('day');
@@ -9254,26 +9381,26 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     if(/youtube/.test(n)){abrirUrl('https://www.youtube.com');return 'Abriendo YouTube.';}
     if(/whatsapp/.test(n)){abrirUrl('https://web.whatsapp.com');return 'Abriendo WhatsApp.';}
     if(/google/.test(n)){abrirUrl('https://www.google.com');return 'Abriendo Google.';}
-    if(/\b(como estas|que tal|que haces|todo bien)\b/.test(n)) return 'Todo listo, '+u+'. Puedes pedirme tus actividades, la semana anterior, un folio, inventarios, ahorro, clima o el Excel.';
+    if(/\b(como estas|que tal|que haces|todo bien)\b/.test(n)) return 'Todo listo, '+u+'. Puedes pedirme tus actividades, crear una actividad, abrir el chat o enviar un mensaje o aviso.';
     if(/\b(me escuchas|estas ahi|sigues ahi|me oyes|funciona)\b/.test(n)) return 'Aquí estoy, '+u+'. Escribe tu orden cuando gustes.';
     if(/\b(hola|buenos dias|buenas tardes|buenas noches|que onda|hey|ey)\b/.test(n)) return 'Hola, '+u+'. ¿Qué hacemos?';
     if(/quien eres|tu nombre|como te llamas/.test(n)) return 'Soy Ultron, tu asistente.';
     if(/\bgracias\b/.test(n)) return 'Para servirte, '+u+'.';
-    if(/\b(ayuda|comandos)\b|que (puedes|sabes)/.test(n)) return 'Puedo darte tus actividades, semana anterior, reportes, folios (ACT/EXT/REP), rango de fechas, ahorros, inventarios, clima, hora y fecha, descargar Excel, cambiar modo noche/día, activar/silenciar voz, abrir YouTube/Google/WhatsApp o buscar en internet.';
+    if(/\b(ayuda|comandos)\b|que (puedes|sabes)/.test(n)) return 'Puedo crear una nueva actividad, abrir o cerrar el chat, enviar mensajes o avisos (a un usuario o a todos, con confirmación), darte actividades, reportes, folios, ahorros, inventarios, clima, hora/fecha, Excel, modo noche/día o buscar en internet.';
     if(typeof window.onUltronCommand==='function') window.onUltronCommand(raw);
     return 'Todavía no sé hacer eso. Escribe "ayuda" para ver lo que puedo hacer.';
   }
 
-  function decir(texto,persist=false){
+  function decir(texto,persist=false,forceSpeak=false){
     const ms=Math.max(4000,Math.min(13000,texto.length*78));
     resp.textContent=texto;resp.classList.add('ver');
     animarCapsula(Math.min(4800,Math.max(2400,texto.length*55)));
-    if(!persist) hablarVoz(texto);
+    if(!persist||forceSpeak) hablarVoz(texto);
     clearTimeout(tr);
     if(!persist){
       tr=setTimeout(()=>{
         resp.classList.remove('ver');
-        if(lastY>230&&!inp.value&&document.activeElement!==inp) mostrar(false);
+        if(lastY>230&&!inp.value&&document.activeElement!==inp&&!pendChat) mostrar(false);
       },ms);
     }
   }
@@ -9281,9 +9408,9 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
   function mostrar(v){
     if(v&&gateAbierto()) return;
     wrap.classList.toggle('ver',v);
-    if(!v){cap.classList.remove('escribe');resp.classList.remove('ver');clearTimeout(tr);inp.value='';inp.blur();}
+    if(!v){pendChat=null;cap.classList.remove('escribe');resp.classList.remove('ver');clearTimeout(tr);inp.value='';inp.blur();}
   }
-  const ocupada=()=>performance.now()<habla||inp.value||resp.classList.contains('ver')||document.activeElement===inp;
+  const ocupada=()=>!!pendChat||performance.now()<habla||inp.value||resp.classList.contains('ver')||document.activeElement===inp;
 
   addEventListener('pointermove',ev=>{
     if(ev.pointerType!=='mouse'||gateAbierto()) return;
@@ -9296,7 +9423,7 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     if(gateAbierto()) return;
     const cerca=Math.abs(ev.clientX-innerWidth/2)<120;
     if(ev.clientY<52&&cerca&&!cap.contains(ev.target)) mostrar(true);
-    else if(!cap.contains(ev.target)&&!resp.contains(ev.target)&&wrap.classList.contains('ver')) mostrar(false);
+    else if(!cap.contains(ev.target)&&!resp.contains(ev.target)&&!ev.target.closest('#lumenNotif')&&wrap.classList.contains('ver')) mostrar(false);
   });
 
   cap.addEventListener('pointerdown',ev=>ev.stopPropagation());
@@ -9310,9 +9437,12 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     ev.preventDefault();ev.stopPropagation();
     inp.value='';
     const res=responder(texto);
-    if(res!==null) decir(res);
-    cap.classList.remove('escribe');
-    inp.blur();
+    if(res!==null){
+      if(typeof res==='object'&&res.text!==undefined) decir(res.text,!!res.persist,!!res.speak);
+      else decir(res);
+    }
+    if(pendChat){cap.classList.add('escribe');setTimeout(()=>{if(pendChat)inp.focus();},40);}
+    else{cap.classList.remove('escribe');inp.blur();}
   });
 
   addEventListener('keydown',ev=>{
