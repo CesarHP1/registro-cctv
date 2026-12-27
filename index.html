@@ -5896,7 +5896,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   renderHeader(); rebuildTarget(); renderStream(fu,fc);
   markRead(me); updateBadge(); renderDrop();
   campana(); startFx();
-  if(matchMedia('(pointer:fine)').matches) setTimeout(()=>{if($notif.classList.contains('open'))$input.focus();},260);
+  if(matchMedia('(pointer:fine)').matches) setTimeout(()=>{if($notif.classList.contains('open')&&document.activeElement!==document.getElementById('ucInp'))$input.focus();},260);
  }
  function closePanel(){
   $notif.classList.remove('open'); $btn.setAttribute('aria-expanded','false');
@@ -5907,7 +5907,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
  $btn.addEventListener('click',e=>{e.stopPropagation(); $notif.classList.contains('open')?closePanel():openPanel();});
  $id('lmCloseBtn').addEventListener('click',e=>{e.stopPropagation(); closePanel();});
  $panel.addEventListener('click',e=>{e.stopPropagation(); if(!e.target.closest('#lmxPop,#lmxEmo'))closePop(); if(!e.target.closest('#lmMentionPop,#lmInput'))closeMentionPop();});
- document.addEventListener('click',e=>{if(!e.target.closest('#lumenNotif'))closePanel();});
+ document.addEventListener('click',e=>{if(!e.target.closest('#lumenNotif,#ucWrap,#ucResp'))closePanel();});
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
    if($lb.classList.contains('show'))$lb.classList.remove('show');
@@ -5935,7 +5935,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.s
   $id('lmModeAviso').setAttribute('aria-selected',String(m==='aviso'));
   $comp.classList.toggle('aviso-mode',m==='aviso');
   if(m==='aviso') $target.value='todos';
-  rebuildTarget(); renderHeader(); $input.focus();
+  const keepUc=document.activeElement&&document.activeElement.id==='ucInp';rebuildTarget(); renderHeader(); if(!keepUc)$input.focus();
  }
  $id('lmModeMsg').addEventListener('click',()=>setMode('chat'));
  $id('lmModeAviso').addEventListener('click',()=>setMode('aviso'));
@@ -6023,7 +6023,46 @@ $input.addEventListener('keydown',e=>{
    syncAll();
   }
  });
+window.addEventListener('storage',e=>{
+  if(e.key===LS_CHAT){
+   try{msgs=JSON.parse(e.newValue||'[]')||[];}catch(_){msgs=[];}
+   syncAll();
+  }
+ });
 
+ window.lumenChat={
+  isOpen:()=>$notif.classList.contains('open'),
+  open:()=>{openPanel();return true;},
+  close:()=>{closePanel();return true;},
+  users:()=>getRealUsers().map(u=>({id:u.id,nombre:u.nombre,rol:u.rol,me:u.id===meId()})),
+  draft:({tipo='chat',para='todos',texto=''}={})=>{
+   openPanel();
+   setMode(tipo==='aviso'?'aviso':'chat');
+   rebuildTarget();
+   const dest=para&&[...$target.options].some(o=>o.value===para)?para:'todos';
+   $target.value=dest;
+   if(texto!==undefined){$input.value=String(texto).slice(0,400);grow();}
+   return{tipo:mode,para:$target.value,texto:$input.value};
+  },
+  clearDraft:()=>{$input.value='';grow();},
+  send:({tipo='chat',para='todos',texto=''}={})=>{
+   const clean=String($input.value||texto||'').trim().slice(0,400);
+   if(!clean)return false;
+   openPanel();
+   setMode(tipo==='aviso'?'aviso':'chat');
+   rebuildTarget();
+   const dest=para&&[...$target.options].some(o=>o.value===para)?para:'todos';
+   $target.value=dest;
+   $input.value=clean;
+   grow();
+   $comp.requestSubmit();
+   return true;
+  }
+ };
+
+ syncAll(); grow();
+ setTimeout(()=>{ ensureChatRealtime(); cloudPullMsgs(); },1000);
+})();
  syncAll(); grow();
  setTimeout(()=>{ ensureChatRealtime(); cloudPullMsgs(); },1000);
 })();
