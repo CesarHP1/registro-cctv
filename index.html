@@ -9318,7 +9318,16 @@ dialog#dlg>form,dialog#dlgCostos>.gl-shell,dialog#dlgTicket>form{display:flex;fl
 
 #dlg .cuerpo,#dlgTicket .cuerpo{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-content:start;padding:16px 22px;overflow-y:auto;min-height:0}
 #dlg .cuerpo>*,#dlgTicket .cuerpo>*{grid-column:span var(--s);min-width:0}
-#dlg .cuerpo>label,#dlgTicket .cuerpo>label,#dlg .foto>label{display:grid;gap:5px;align-content:start;font-size:12.5px;font-weight:600;min-width:0}
+#dlg .cuerpo>label,#dlgTicket .cuerpo>label,#dlg .foto>label,#dlg .gl-sec-g>label{display:grid;gap:5px;align-content:start;font-size:12.5px;font-weight:600;min-width:0}
+#dlg .gl-sec{grid-column:1/-1;display:grid;gap:10px;padding:14px 16px;border-radius:16px;border:1px solid var(--bd);background:rgba(255,255,255,.32)}
+body.dark #dlg .gl-sec{background:rgba(255,255,255,.03)}
+#dlg .gl-sec-t{font-size:14px;font-weight:800;color:var(--tx);letter-spacing:.2px}
+#dlg .gl-sec-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px 12px;align-items:start}
+#dlg .gl-sec-g>*{grid-column:span var(--s,12);min-width:0}
+#dlg .gl-arrow{grid-column:1/-1;text-align:center;font-size:15px;line-height:1;opacity:.6;user-select:none;margin:-4px 0}
+#dlg input[name="justificacion"]{border-style:dashed!important}
+#dlg #fObsToggle{width:100%;justify-content:flex-start;border-style:dashed!important}
+@media(max-width:768px){#dlg .gl-sec-g{grid-template-columns:minmax(0,1fr)!important}#dlg .gl-sec-g>*{grid-column:1/-1!important}}
 #dlgCostos .cuerpo{padding:16px 22px;overflow-y:auto;min-height:0;display:grid;gap:14px;align-content:start}
 /* Restaurar scrollbar luminoso original en ventanas Glass Lumen y tablas */
 :is(#dlg,#dlgCostos,#dlgTicket) .cuerpo::-webkit-scrollbar,.tw::-webkit-scrollbar{width:10px;height:10px}
@@ -9505,7 +9514,7 @@ dialog#dlgTicket{width:min(860px,calc(100vw - 24px))}
 </dialog>
 
 <script>
-/* Reacomoda el formulario ya creado: encabezado fijo (sin botón de tema), cuerpo en 12 columnas y botones siempre visibles */
+/* Reacomoda el formulario ya creado en 5 secciones numeradas manteniendo folio oculto y fotos abajo */
 (()=>{
  const d=document.getElementById("dlg"),f=document.getElementById("f");
  if(!d||!f)return;
@@ -9515,28 +9524,59 @@ dialog#dlgTicket{width:min(860px,calc(100vw - 24px))}
  const cx=mk("button","ib","✕");cx.type="button";cx.title="Cerrar";cx.setAttribute("aria-label","Cerrar");cx.onclick=()=>d.close();
  hd.append(cx);
 
- const sizeInt={fOri:4,folio:2,fecha:3,hora:3,tipo:4,ubicacion:4,equipo:4,falla:6,accion:6,tecnico:3,turno:3,personal:3,equipoAltura:3,justificacion:6,prioridad:3,estatus:3,ahorro:4,fObsToggleWrap:8,fObsExtraWrap:12,obs:12};
- const orderKeys=["fOri","folio","fecha","hora","tipo","ubicacion","equipo","falla","accion","tecnico","turno","personal","equipoAltura","justificacion","prioridad","estatus","ahorro","fObsToggleWrap","fObsExtraWrap","obs"];
  const foto=mk("div","foto"),foto2=mk("div","foto"),fi=document.getElementById("fi"),fi2=document.getElementById("fi2");
  if(fi)foto.append(fi.parentElement,document.getElementById("pv"));
  if(fi2)foto2.append(fi2.parentElement,document.getElementById("pv2"));
  foto.style.setProperty("--s",6);foto2.style.setProperty("--s",6);
 
- const byKey={},extras=[];
+ const byKey={},bars=[];
  [...f.children].forEach(el=>{
   if(el.matches(".ac2")){pie.append(el);return}
-  if(el.matches(".gl-conc-bar,.gl-esc-bar")){el.style.setProperty("--s",12);el.classList.add("w");extras.push(el);return}
+  if(el.matches(".gl-conc-bar,.gl-esc-bar")){el.style.setProperty("--s",12);el.classList.add("w");bars.push(el);return}
   const ctl=el.querySelector("input,select,textarea");
   const k=el.matches(".gl-hora-lbl")?"hora":((el.id==="fObsToggleWrap"||el.id==="fObsExtraWrap")?el.id:(ctl&&(ctl.name||ctl.id)));
-  const s=sizeInt[k]||6;
-  el.style.setProperty("--s",s);
-  if(s===12||el.matches("textarea"))el.classList.add("w");
-  if(k&&orderKeys.includes(k))byKey[k]=el;else extras.push(el);
+  if(k)byKey[k]=el;else bars.push(el);
  });
- orderKeys.forEach(k=>{if(byKey[k])body.append(byKey[k])});
- extras.forEach(el=>body.append(el));
+
+ // Oculta el campo repetido de Folio en el cuerpo (sigue activo para guardar) y lo muestra en el título
+ if(byKey.folio){byKey.folio.hidden=true;body.append(byKey.folio)}
+
+ const sections=[
+  {title:"1. Cuándo",items:[["fOri",4],["fecha",4],["hora",4]]},
+  {title:"2. Dónde y qué pasa",items:[["ubicacion",4],["equipo",4],["tipo",4],["falla",12]]},
+  {title:"3. Quién y con qué",items:[["tecnico",3],["turno",3],["personal",3],["equipoAltura",3],["justificacion",12]]},
+  {title:"4. Qué se hizo",items:[["accion",12],["obs",12],["fObsToggleWrap",12],["fObsExtraWrap",12]]},
+  {title:"5. Cierre",items:[["prioridad",4],["estatus",4],["ahorro",4]],extra:bars}
+ ];
+
+ sections.forEach((sec,idx)=>{
+  if(idx>0)body.append(mk("div","gl-arrow","↓"));
+  const box=mk("div","gl-sec"),ttl=mk("div","gl-sec-t"),grid=mk("div","gl-sec-g");
+  ttl.textContent=sec.title;
+  sec.items.forEach(([k,s])=>{
+   const el=byKey[k];if(!el)return;
+   el.style.setProperty("--s",s);
+   if(s===12||el.matches("textarea"))el.classList.add("w");
+   grid.append(el);
+  });
+  if(sec.extra)sec.extra.forEach(el=>grid.append(el));
+  box.append(ttl,grid);
+  body.append(box);
+ });
+
  body.append(foto,foto2);
  f.replaceChildren(hd,body,pie);
+
+ // Mostrar "Editar actividad · ACT-001" o "Nueva actividad · ACT-XXX" en el encabezado
+ const syncHeaderFolio=()=>{
+  if(!ft||!f.elements.folio)return;
+  const fol=f.elements.folio.value.trim();
+  const base=ft.textContent.split(" · ")[0];
+  ft.textContent=fol?`${base} · ${fol}`:base;
+ };
+ new MutationObserver(()=>{if(d.open)syncHeaderFolio()}).observe(d,{attributes:true,attributeFilter:["open"]});
+ const fOriEl=document.getElementById("fOri");
+ if(fOriEl)fOriEl.addEventListener("change",syncHeaderFolio);
 
  // Mantener sincronizados avisos rápidos de Concluido / Escalado dentro del formulario
  const estSel=f.elements.estatus;
