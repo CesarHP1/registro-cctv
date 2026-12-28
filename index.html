@@ -9906,76 +9906,341 @@ dialog#dlgTicket{width:min(860px,calc(100vw - 24px))}
 })();
 </script>
 <!-- ==================== FIN GLASS LUMEN + COSTOS + TICKETS ==================== -->
-  <!-- Ajuste visual solo tabla Registro (no borra CSS ni afecta PDF/móvil) -->
+ <!-- ==================== MODO PRO TABLA REGISTRO (NO ROMPE NADA) ==================== -->
 <style>
-@media screen and (min-width: 769px) {
-  /* 1. Aprovechar todo el ancho de la pantalla solo en Registro */
-  .wrap:has(#v2.on) { max-width: 100%; padding-inline: 16px; }
+#v2Tools{
+  display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:10px;
+  border:1px solid var(--ln);background:rgba(255,255,255,.75);
+}
+body.dark #v2Tools{background:rgba(255,255,255,.06);border-color:#343A46}
+#v2Tools .vt-b{
+  border:0;background:transparent;color:var(--ch);font:700 12px/1 Arial,sans-serif;
+  padding:6px 8px;border-radius:7px;cursor:pointer;white-space:nowrap;
+  transition:background .18s,color .18s,transform .15s;
+}
+body.dark #v2Tools .vt-b{color:#EAECEF}
+#v2Tools .vt-b:hover{background:rgba(232,89,12,.14);color:var(--or)}
+#v2Tools .vt-b:active{transform:scale(.94)}
+#v2Tools .vt-b.on{background:linear-gradient(135deg,var(--or2),var(--or));color:#fff}
+#v2Tools .vt-pct{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+#v2Tools .vt-sep{width:1px;height:18px;background:var(--ln);margin:0 2px}
+body.dark #v2Tools .vt-sep{background:#343A46}
 
-  /* 2. Más altura para ver varias actividades sin sentirse encerrado */
-  #v2 .tw {
-    max-height: calc(100vh - 205px);
-    min-height: 440px;
-  }
+/* Barra horizontal espejo arriba de la tabla (siempre a la vista) */
+#v2TopScr{
+  overflow-x:auto;overflow-y:hidden;height:14px;margin:0 0 6px;border-radius:99px;
+  background:rgba(15,23,42,.05);display:none;
+}
+body.dark #v2TopScr{background:rgba(255,255,255,.06)}
+#v2TopScr.show{display:block}
+#v2TopScr::-webkit-scrollbar{height:10px}
+#v2TopScr::-webkit-scrollbar-track{background:transparent}
+#v2TopScr::-webkit-scrollbar-thumb{
+  background:linear-gradient(90deg,#dff1ff,#67e8f9);border-radius:99px;
+  border:2px solid rgba(10,13,20,.45);
+}
+#v2TopScr>div{height:1px}
 
-  /* 3. Compactar ligeramente la tabla para que quepan más columnas */
-  #v2 .r {
-    min-width: 1220px;
-    font-size: 11.5px;
-  }
-  #v2 .r th {
-    padding: 8px 6px;
-    line-height: 1.25;
-    white-space: normal;
-  }
-  #v2 .r th:has(.est-q) {
-    white-space: nowrap;
-    padding-inline: 8px;
-  }
-  #v2 .r td {
-    padding: 7px 6px;
-  }
-  #v2 .ob {
-    min-width: 220px;
-    max-width: 300px;
-  }
+/* Aviso sutil de doble clic */
+#v2Hint{font-size:11.5px;color:var(--sl);margin-left:4px;white-space:nowrap}
 
-  /* 4. Fijar Folio a la izquierda y botones (Editar/Eliminar) a la derecha */
+/* Modo Expandir / Pantalla completa */
+#v2.v2-full{
+  position:fixed!important;inset:10px!important;z-index:80;
+  display:flex!important;flex-direction:column!important;gap:6px;
+  padding:14px!important;border-radius:18px;margin:0!important;
+  background:var(--bg);border:1.5px solid var(--or);
+  box-shadow:0 28px 80px rgba(0,0,0,.55);
+  animation:none!important;
+}
+body.dark #v2.v2-full{background:#111317}
+#v2.v2-full .fl{margin-bottom:4px!important;flex:0 0 auto}
+#v2.v2-full #v2TopScr{flex:0 0 auto}
+#v2.v2-full .tw{
+  flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+}
+body.v2-lock{overflow:hidden!important}
+
+/* Fijar Folio (izq) y Acciones (der) al deslizar en PC */
+@media screen and (min-width:769px){
+  #v2 .r tbody tr{cursor:pointer}
   #v2 .r th:first-child,
-  #v2 .r td:first-child:not([colspan]) {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: #fff;
-    box-shadow: 2px 0 6px rgba(0,0,0,.06);
+  #v2 .r td:first-child:not([colspan]){
+    position:sticky;left:0;z-index:1;background:#fff;
+    box-shadow:2px 0 6px rgba(0,0,0,.06);
   }
   #v2 .r th:last-child,
-  #v2 .r td.ac {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    background: #fff;
-    box-shadow: -2px 0 6px rgba(0,0,0,.06);
-    white-space: nowrap;
+  #v2 .r td.ac{
+    position:sticky;right:0;z-index:1;background:#fff;
+    box-shadow:-2px 0 6px rgba(0,0,0,.06);white-space:nowrap;
   }
   #v2 .r tbody tr:nth-child(even) td:first-child:not([colspan]),
-  #v2 .r tbody tr:nth-child(even) td.ac { background: var(--ze); }
+  #v2 .r tbody tr:nth-child(even) td.ac{background:var(--ze)}
   #v2 .r tbody tr:hover td:first-child:not([colspan]),
-  #v2 .r tbody tr:hover td.ac { background: #FFE7D1 !important; }
-
+  #v2 .r tbody tr:hover td.ac{background:#FFE7D1!important}
   body.dark #v2 .r td:first-child:not([colspan]),
-  body.dark #v2 .r td.ac { background: #1B1E24; }
+  body.dark #v2 .r td.ac{background:#1B1E24}
   body.dark #v2 .r tbody tr:nth-child(even) td:first-child:not([colspan]),
-  body.dark #v2 .r tbody tr:nth-child(even) td.ac { background: var(--ze); }
+  body.dark #v2 .r tbody tr:nth-child(even) td.ac{background:var(--ze)}
   body.dark #v2 .r tbody tr:hover td:first-child:not([colspan]),
-  body.dark #v2 .r tbody tr:hover td.ac { background: #2F231B !important; }
-
+  body.dark #v2 .r tbody tr:hover td.ac{background:#2F231B!important}
   #v2 .r th:first-child,
-  #v2 .r th:last-child {
-    z-index: 4;
-    background: linear-gradient(180deg, var(--ch), var(--ch2));
+  #v2 .r th:last-child{
+    z-index:4;background:linear-gradient(180deg,var(--ch),var(--ch2));
   }
+  #v2 .r th:has(.est-q):hover,
+  #v2 .r th:has(.est-q):focus-within{z-index:12}
 }
+
+/* Ficha lateral Glass Lumen (doble clic en una fila) */
+#v2DrBg{
+  position:fixed;inset:0;z-index:86;background:rgba(8,12,22,.42);
+  backdrop-filter:blur(4px);opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .24s ease,visibility .24s;
+}
+#v2DrBg.on{opacity:1;visibility:visible;pointer-events:auto}
+#v2Drawer{
+  position:fixed;top:12px;right:12px;bottom:12px;z-index:88;
+  width:min(480px,calc(100vw - 24px));display:flex;flex-direction:column;
+  border-radius:22px;overflow:hidden;color:var(--ch);
+  background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(235,244,255,.88));
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 28px 70px rgba(0,0,0,.35);
+  transform:translateX(calc(100% + 28px));
+  transition:transform .34s cubic-bezier(.22,1,.36,1);
+}
+#v2Drawer.on{transform:none}
+body.dark #v2Drawer{
+  color:#f2f6ff;
+  background:linear-gradient(160deg,rgba(32,40,56,.92),rgba(14,18,28,.96));
+  border-color:rgba(200,225,255,.2);
+  box-shadow:0 28px 70px rgba(0,0,0,.65);
+}
+#v2Drawer .dr-hd{
+  display:flex;align-items:center;gap:8px;padding:14px 18px;
+  border-bottom:2px solid var(--or);flex:0 0 auto;
+}
+#v2Drawer .dr-hd h3{
+  margin:0;border:0;padding:0;flex:1;font-size:17px;color:var(--ch);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+body.dark #v2Drawer .dr-hd h3{color:#fff}
+#v2Drawer .dr-bd{
+  flex:1 1 auto;overflow-y:auto;padding:14px 18px;display:grid;gap:10px;align-content:start;
+}
+#v2Drawer .dr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#v2Drawer .dr-box{
+  padding:9px 11px;border-radius:12px;border:1px solid var(--ln);
+  background:rgba(255,255,255,.65);font-size:13px;white-space:pre-line;word-break:break-word;
+}
+body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(200,225,255,.14)}
+#v2Drawer .dr-box small{
+  display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.45px;color:var(--sl);margin-bottom:3px;
+}
+#v2Drawer .dr-imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#v2Drawer .dr-imgs img{
+  width:100%;height:150px;object-fit:cover;border-radius:10px;cursor:zoom-in;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);
+}
+#v2Drawer .dr-ft{
+  display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px;
+  border-top:1px solid var(--ln);flex:0 0 auto;
+}
+@media(max-width:768px){#v2Tools,#v2TopScr,#v2Hint{display:none!important}}
+@media print{#v2Tools,#v2TopScr,#v2Hint,#v2Drawer,#v2DrBg{display:none!important}}
+</style>
+
+<script>
+(()=>{
+ 'use strict';
+ const sec=document.getElementById('v2'),
+       fl=sec?.querySelector('.fl'),
+       tw=sec?.querySelector('.tw'),
+       tbl=tw?.querySelector('table.r'),
+       rb=document.getElementById('rb');
+ if(!sec||!fl||!tw||!tbl||!rb)return;
+
+ /* 1. Controles compactos en la barra de filtros (Zoom + Ajustar + Expandir) */
+ const KZ='registroCCTV.tblZoom';
+ let zoom=parseFloat(localStorage.getItem(KZ))||1;
+ if(!Number.isFinite(zoom)||zoom<0.6||zoom>1.3)zoom=1;
+
+ const tools=document.createElement('div');
+ tools.id='v2Tools';
+ tools.innerHTML=
+  '<button type="button" class="vt-b" id="v2Zm" title="Alejar tabla">−</button>'+
+  '<button type="button" class="vt-b vt-pct" id="v2Zp" title="Restablecer zoom a 100%">100%</button>'+
+  '<button type="button" class="vt-b" id="v2Zx" title="Acercar tabla">+</button>'+
+  '<button type="button" class="vt-b" id="v2Fit" title="Ajustar las 16 columnas a la pantalla">◫ Ajustar</button>'+
+  '<span class="vt-sep" aria-hidden="true"></span>'+
+  '<button type="button" class="vt-b" id="v2Exp" title="Expandir tabla a pantalla completa">⤢ Expandir</button>';
+ const close2=document.getElementById('v2Close2');
+ fl.insertBefore(tools,close2||null);
+
+ const hint=document.createElement('span');
+ hint.id='v2Hint';
+ hint.textContent='💡 Doble clic en una fila = ficha completa';
+ const cn2=document.getElementById('cn2');
+ if(cn2&&cn2.parentNode)cn2.after(hint);
+
+ /* 2. Barra horizontal espejo arriba de la tabla */
+ const topScr=document.createElement('div');
+ topScr.id='v2TopScr';
+ topScr.setAttribute('aria-label','Desplazamiento horizontal superior de la tabla');
+ const topIn=document.createElement('div');
+ topScr.appendChild(topIn);
+ tw.before(topScr);
+
+ let syncing=false;
+ const syncTopWidth=()=>{
+  if(innerWidth<=768){topScr.classList.remove('show');return}
+  const need=tw.scrollWidth>tw.clientWidth+2;
+  topScr.classList.toggle('show',need);
+  if(need){topIn.style.width=tw.scrollWidth+'px';topScr.scrollLeft=tw.scrollLeft}
+ };
+ topScr.addEventListener('scroll',()=>{
+  if(syncing)return;syncing=true;tw.scrollLeft=topScr.scrollLeft;syncing=false;
+ },{passive:true});
+ tw.addEventListener('scroll',()=>{
+  if(syncing)return;syncing=true;topScr.scrollLeft=tw.scrollLeft;syncing=false;
+ },{passive:true});
+
+ /* 3. Zoom real y botón Ajustar */
+ const zp=document.getElementById('v2Zp'),
+       expBtn=document.getElementById('v2Exp');
+ const applyZoom=(z,save=true)=>{
+  zoom=Math.max(0.6,Math.min(1.3,Math.round(z*100)/100));
+  tbl.style.zoom=innerWidth>768?String(zoom):'';
+  zp.textContent=Math.round(zoom*100)+'%';
+  if(save)try{localStorage.setItem(KZ,String(zoom))}catch(e){}
+  requestAnimationFrame(syncTopWidth);
+ };
+ const fitZoom=()=>{
+  const prev=tbl.style.zoom;
+  tbl.style.zoom='1';
+  const natW=Math.max(tbl.scrollWidth,1);
+  tbl.style.zoom=prev;
+  const target=(tw.clientWidth-6)/natW;
+  applyZoom(Math.min(1,Math.max(0.6,target)));
+  if(typeof snd==='function')snd('pop');
+ };
+ document.getElementById('v2Zm').onclick=()=>{applyZoom(zoom-0.1);if(typeof snd==='function')snd('pop')};
+ document.getElementById('v2Zx').onclick=()=>{applyZoom(zoom+0.1);if(typeof snd==='function')snd('pop')};
+ zp.onclick=()=>{applyZoom(1);if(typeof snd==='function')snd('pop')};
+ document.getElementById('v2Fit').onclick=fitZoom;
+
+ /* 4. Pantalla completa / Expandir */
+ const setFull=on=>{
+  sec.classList.toggle('v2-full',on);
+  document.body.classList.toggle('v2-lock',on);
+  expBtn.classList.toggle('on',on);
+  expBtn.textContent=on?'✕ Salir':'⤢ Expandir';
+  requestAnimationFrame(()=>requestAnimationFrame(syncTopWidth));
+  if(typeof snd==='function')snd(on?'open':'pop');
+ };
+ expBtn.onclick=()=>setFull(!sec.classList.contains('v2-full'));
+
+ /* 5. Ficha lateral Glass Lumen (doble clic en fila) */
+ const bg=document.createElement('div');bg.id='v2DrBg';
+ const dr=document.createElement('aside');dr.id='v2Drawer';dr.setAttribute('aria-label','Ficha de actividad');
+ document.body.append(bg,dr);
+
+ let curDrId=null;
+ const visibleIds=()=>[...rb.querySelectorAll('tr')].map(tr=>tr.querySelector('[data-s]')?.dataset.s||tr.querySelector('[data-e]')?.dataset.e).filter(Boolean);
+ const closeDr=()=>{curDrId=null;dr.classList.remove('on');bg.classList.remove('on')};
+ bg.onclick=closeDr;
+
+ const box=(lbl,val)=>val?`<div class="dr-box"><small>${esc(lbl)}</small>${esc(val)}</div>`:'';
+ const openDr=id=>{
+  if(typeof A==='undefined')return;
+  const a=A.find(x=>x.id===id);if(!a)return;
+  curDrId=id;
+  const ids=visibleIds(),ix=ids.indexOf(id),
+        ah=typeof numA==='function'?numA(a):0,
+        ext=typeof isExt==='function'?isExt(a):false;
+  dr.innerHTML=
+   `<div class="dr-hd">
+      <h3><b>${esc(a.folio)}</b>
+        ${ext?'<span class="pill" style="background:#8E44AD">⚡ Extra</span>':''}
+        ${a.prioridad?`<span class="pill" style="background:${PC[a.prioridad]||'#9AA0AB'}">${esc(a.prioridad)}</span>`:''}
+        <span class="pill" style="background:${EC[a.estatus]||'#5B6270'}">${esc(a.estatus)}</span>
+      </h3>
+      <button type="button" class="bt" id="drPrev" title="Anterior"${ix<=0?' disabled':''}>←</button>
+      <button type="button" class="bt" id="drNext" title="Siguiente"${ix<0||ix>=ids.length-1?' disabled':''}>→</button>
+      <button type="button" class="bt" id="drCls" title="Cerrar (Esc)">✕</button>
+    </div>
+    <div class="dr-bd">
+      <div class="dr-grid">
+        ${box('Fecha',fmt(a.fecha))}
+        ${box('Hora',a.hora)}
+        ${box('Tipo de acción',a.tipo)}
+        ${box('Ahorro ($)',ah?mxn(ah):'—')}
+        ${box('Ubicación / Área',a.ubicacion)}
+        ${box('ID cámara / equipo',a.equipo)}
+        ${box('Técnico',a.tecnico)}
+        ${box('Turno / Personal',[a.turno,a.personal,a.equipoAltura&&a.equipoAltura!=='No aplica'?a.equipoAltura:''].filter(Boolean).join(' · '))}
+      </div>
+      ${box('Falla / necesidad detectada',a.falla)}
+      ${box('Acción realizada',a.accion)}
+      ${box('Justificación de personal',a.justificacion)}
+      ${box('Resumen del proceso',a.obs)}
+      ${box('Observaciones adicionales',a.obsExtra)}
+      ${(a.boceto||a.foto2)?`<div class="dr-imgs">
+        ${a.boceto?`<div class="dr-box"><small>Antes</small><img src="${a.boceto}" data-drimg="boceto" alt="Antes"></div>`:''}
+        ${a.foto2?`<div class="dr-box"><small>Después</small><img src="${a.foto2}" data-drimg="foto2" alt="Después"></div>`:''}
+      </div>`:''}
+    </div>
+    <div class="dr-ft">
+      <button type="button" class="bt pr" id="drEdit">Editar actividad</button>
+      ${a.estatus==='Escalado'&&typeof openTicketModal==='function'?'<button type="button" class="bt" id="drTkt">🎫 Ticket</button>':''}
+      ${a.estatus==='Concluido'&&typeof openCostosModal==='function'?'<button type="button" class="bt" id="drAlc">💰 Alcances</button>':''}
+      <span class="sp"></span>
+      <span style="font-size:12px;color:var(--sl);align-self:center">${ix>=0?(ix+1)+' de '+ids.length:''}</span>
+    </div>`;
+
+  dr.querySelector('#drCls').onclick=closeDr;
+  dr.querySelector('#drPrev').onclick=()=>{if(ix>0)openDr(ids[ix-1])};
+  dr.querySelector('#drNext').onclick=()=>{if(ix>=0&&ix<ids.length-1)openDr(ids[ix+1])};
+  dr.querySelector('#drEdit').onclick=()=>{closeDr();if(typeof openF==='function')openF(a.id)};
+  const tk=dr.querySelector('#drTkt');if(tk)tk.onclick=()=>{closeDr();openTicketModal(a.id)};
+  const al=dr.querySelector('#drAlc');if(al)al.onclick=()=>{closeDr();openCostosModal({actId:a.id})};
+  dr.querySelectorAll('[data-drimg]').forEach(im=>{
+   im.onclick=()=>{const li=document.getElementById('li'),lb=document.getElementById('lb');if(li&&lb){li.src=a[im.dataset.drimg];lb.classList.remove('max');lb.showModal();if(typeof snd==='function')snd('img')}};
+  });
+  bg.classList.add('on');dr.classList.add('on');
+  if(typeof snd==='function')snd('open');
+ };
+
+ rb.addEventListener('dblclick',e=>{
+  if(e.target.closest('button,select,input,a,img,textarea'))return;
+  const tr=e.target.closest('tr');if(!tr)return;
+  const id=tr.querySelector('[data-s]')?.dataset.s||tr.querySelector('[data-e]')?.dataset.e;
+  if(id)openDr(id);
+ });
+
+ document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]'))return;
+  if(e.key==='Escape'){
+   if(dr.classList.contains('on')){e.preventDefault();closeDr()}
+   else if(sec.classList.contains('v2-full')){e.preventDefault();setFull(false)}
+  }else if(dr.classList.contains('on')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+   const ids=visibleIds(),ix=ids.indexOf(curDrId);
+   if(e.key==='ArrowLeft'&&ix>0)openDr(ids[ix-1]);
+   if(e.key==='ArrowRight'&&ix>=0&&ix<ids.length-1)openDr(ids[ix+1]);
+  }
+ });
+
+ /* Sincronización automática al cambiar filtros, pestaña o tamaño */
+ new MutationObserver(()=>requestAnimationFrame(syncTopWidth)).observe(rb,{childList:true});
+ new MutationObserver(()=>{if(sec.classList.contains('on'))requestAnimationFrame(()=>applyZoom(zoom,false));else if(sec.classList.contains('v2-full'))setFull(false)}).observe(sec,{attributes:true,attributeFilter:['class']});
+ if(window.ResizeObserver){const ro=new ResizeObserver(()=>requestAnimationFrame(syncTopWidth));ro.observe(tw);ro.observe(tbl)}
+ addEventListener('resize',()=>{applyZoom(zoom,false)});
+ applyZoom(zoom,false);
+})();
+</script>
+<!-- ==================== FIN MODO PRO TABLA REGISTRO ==================== -->
 </style>
 </body>
 </html> 
