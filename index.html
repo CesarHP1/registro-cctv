@@ -9908,27 +9908,21 @@ dialog#dlgTicket{width:min(860px,calc(100vw - 24px))}
 <!-- ==================== FIN GLASS LUMEN + COSTOS + TICKETS ==================== -->
 <!-- ==================== MODO PRO TABLA REGISTRO (BOTÓN + TECLA F + GLASS) ==================== -->
 <style>
-/* ===== 1. BARRA DISCRETA CON BOTÓN AMPLIAR ===== */
-#v2Bar{display:flex;justify-content:flex-end;margin-bottom:6px}
+/* ===== 1. BOTÓN AMPLIAR DENTRO DE LA ESQUINA DEL ENCABEZADO ===== */
 #v2Open{
-  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;cursor:pointer;
-  border-radius:10px;border:1px solid var(--ln);
-  background:rgba(255,255,255,.72);color:var(--ch);
-  font-family:inherit;font-size:12.5px;font-weight:700;
-  transition:border-color .2s,color .2s,background .2s,transform .18s,box-shadow .2s;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:5px 9px;cursor:pointer;white-space:nowrap;
+  border-radius:8px;border:1px solid rgba(255,255,255,.24);
+  background:rgba(255,255,255,.08);color:#fff;
+  font:700 11px/1 Arial,sans-serif;
+  transition:border-color .2s,background .2s,transform .18s,box-shadow .2s;
 }
 #v2Open:hover,#v2Open:focus-visible{
-  border-color:var(--or);color:var(--or);transform:translateY(-1px);
-  box-shadow:0 6px 16px -6px rgba(232,89,12,.38);outline:none;
+  background:linear-gradient(135deg,var(--or2),var(--or));
+  border-color:var(--or2);color:#fff;transform:translateY(-1px);
+  box-shadow:0 4px 12px rgba(232,89,12,.45);outline:none;
 }
-#v2Open:active{transform:scale(.96)}
-#v2Open kbd{
-  font:700 10.5px/1 Arial,sans-serif;padding:3px 6px;border-radius:5px;
-  border:1px solid var(--ln);background:rgba(15,23,42,.05);opacity:.78;
-}
-body.dark #v2Open{background:rgba(255,255,255,.06);border-color:#343A46;color:#EAECEF}
-body.dark #v2Open:hover,body.dark #v2Open:focus-visible{border-color:var(--or2);color:var(--or2)}
-body.dark #v2Open kbd{border-color:#3d4452;background:rgba(255,255,255,.08)}
+#v2Open:active{transform:scale(.94)}
 
 /* ===== 2. FONDO DIFUMINADO (POR ENCIMA DE HEADER / NAV / FOOTER) ===== */
 #v2Bg{
@@ -10005,7 +9999,7 @@ body.dark #v2.v2-full{
   to{opacity:0;transform:scale(.95) translateY(10px)}
 }
 #v2.v2-full .fl,
-#v2.v2-full #v2Bar{display:none!important}
+#v2.v2-full #v2Open{display:none!important}
 #v2.v2-full #v2TopBar{display:flex}
 #v2.v2-full .tw{
   flex:1 1 auto!important;min-height:0!important;max-height:none!important;
@@ -10096,10 +10090,16 @@ body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(2
  const canExpand=()=>innerWidth>768;
 
  /* 1. Botón Ampliar [F] + Fondo difuminado + Barra mínima */
- const bar=document.createElement('div');
- bar.id='v2Bar';
- bar.innerHTML='<button type="button" id="v2Open" title="Ampliar tabla (tecla F)">⛶ Ampliar <kbd>F</kbd></button>';
- tw.before(bar);
+ /* 1. Botón Ampliar [F] en la esquina vacía del encabezado + Fondo difuminado + Barra mínima */
+ const thAct=sec.querySelector('table.r thead th:last-child');
+ const openBtn=document.createElement('button');
+ openBtn.type='button';
+ openBtn.id='v2Open';
+ openBtn.title='Ampliar tabla (tecla F)';
+ openBtn.setAttribute('aria-label','Ampliar tabla');
+ openBtn.innerHTML='⛶ Ampliar';
+ if(thAct){thAct.style.textAlign='center';thAct.appendChild(openBtn)}
+ else{tw.before(openBtn)}
 
  const v2Bg=document.createElement('div');
  v2Bg.id='v2Bg';
