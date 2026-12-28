@@ -9906,5 +9906,76 @@ dialog#dlgTicket{width:min(860px,calc(100vw - 24px))}
 })();
 </script>
 <!-- ==================== FIN GLASS LUMEN + COSTOS + TICKETS ==================== -->
+  <!-- Ajuste visual solo tabla Registro (no borra CSS ni afecta PDF/móvil) -->
+<style>
+@media screen and (min-width: 769px) {
+  /* 1. Aprovechar todo el ancho de la pantalla solo en Registro */
+  .wrap:has(#v2.on) { max-width: 100%; padding-inline: 16px; }
+
+  /* 2. Más altura para ver varias actividades sin sentirse encerrado */
+  #v2 .tw {
+    max-height: calc(100vh - 205px);
+    min-height: 440px;
+  }
+
+  /* 3. Compactar ligeramente la tabla para que quepan más columnas */
+  #v2 .r {
+    min-width: 1220px;
+    font-size: 11.5px;
+  }
+  #v2 .r th {
+    padding: 8px 6px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  #v2 .r th:has(.est-q) {
+    white-space: nowrap;
+    padding-inline: 8px;
+  }
+  #v2 .r td {
+    padding: 7px 6px;
+  }
+  #v2 .ob {
+    min-width: 220px;
+    max-width: 300px;
+  }
+
+  /* 4. Fijar Folio a la izquierda y botones (Editar/Eliminar) a la derecha */
+  #v2 .r th:first-child,
+  #v2 .r td:first-child:not([colspan]) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #fff;
+    box-shadow: 2px 0 6px rgba(0,0,0,.06);
+  }
+  #v2 .r th:last-child,
+  #v2 .r td.ac {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: #fff;
+    box-shadow: -2px 0 6px rgba(0,0,0,.06);
+    white-space: nowrap;
+  }
+  #v2 .r tbody tr:nth-child(even) td:first-child:not([colspan]),
+  #v2 .r tbody tr:nth-child(even) td.ac { background: var(--ze); }
+  #v2 .r tbody tr:hover td:first-child:not([colspan]),
+  #v2 .r tbody tr:hover td.ac { background: #FFE7D1 !important; }
+
+  body.dark #v2 .r td:first-child:not([colspan]),
+  body.dark #v2 .r td.ac { background: #1B1E24; }
+  body.dark #v2 .r tbody tr:nth-child(even) td:first-child:not([colspan]),
+  body.dark #v2 .r tbody tr:nth-child(even) td.ac { background: var(--ze); }
+  body.dark #v2 .r tbody tr:hover td:first-child:not([colspan]),
+  body.dark #v2 .r tbody tr:hover td.ac { background: #2F231B !important; }
+
+  #v2 .r th:first-child,
+  #v2 .r th:last-child {
+    z-index: 4;
+    background: linear-gradient(180deg, var(--ch), var(--ch2));
+  }
+}
+</style>
 </body>
 </html> 
