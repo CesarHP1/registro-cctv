@@ -5206,9 +5206,9 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('keydown',e=>{if(e.key==='m'||e.key==='M'){Monedas.despertar();Monedas.alternar();return;}Monedas.despertar();if(e.code==='Space'||e.code==='Enter'){e.preventDefault();impulso();}});
 
 const reloj=new THREE.Clock(),suave=t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);},TAU=Math.PI*2;
-let iniciado=false;
+let iniciado=false,enPantalla=true;
 function tick(){
- if(!canvas.clientWidth||document.hidden){renderer.setAnimationLoop(null);return;}
+ if(!enPantalla||!canvas.clientWidth||document.hidden){renderer.setAnimationLoop(null);return;}
  const dt=Math.min(reloj.getDelta(),.05),t=reloj.getElapsedTime();
  if(!arrastrando){
   if(!reducido)av.y+=(CFG.giroBase-av.y)*Math.min(1,.55*dt);
@@ -5231,8 +5231,10 @@ function tick(){
  camera.position.set(0,d*.17,d);camera.lookAt(0,-.35,0);
  renderer.render(scene,camera);
 }
-function arrancar(){if(iniciado)return;iniciado=true;nacido=reloj.getElapsedTime();signo.rotation.set(.08,.5,0);av.y=reducido?0:-2.4;reloj.getDelta();if(!document.hidden&&canvas.clientWidth)renderer.setAnimationLoop(tick);}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){renderer.setAnimationLoop(null);}else if(iniciado){reloj.getDelta();renderer.setAnimationLoop(tick);}});<\/script>
+function syncLoop(){if(!iniciado)return;if(!enPantalla||document.hidden||!canvas.clientWidth){renderer.setAnimationLoop(null);}else{reloj.getDelta();renderer.setAnimationLoop(tick);}}
+window.addEventListener('message',ev=>{if(ev.data&&ev.data.type==='peso-vis'){enPantalla=!!ev.data.vis;syncLoop();}});
+function arrancar(){if(iniciado)return;iniciado=true;nacido=reloj.getElapsedTime();signo.rotation.set(.08,.5,0);av.y=reducido?0:-2.4;syncLoop();}
+document.addEventListener('visibilitychange',syncLoop);<\/script>
 </body>
 </html>`;
  };
@@ -7502,14 +7504,44 @@ btn.addEventListener('click',runExport);
   if (!states.length) { canvas.remove(); return; }
   navEl.classList.add('has-3d-icons');
 
-  function frame(nowMs) {
-    const t = nowMs * 0.001;
-    const nr = canvas.getBoundingClientRect();
-    const rawDpr = Math.max(3, Math.min((window.devicePixelRatio || 1) * 2, 4));
-    const dpr = Math.min(rawDpr, 4096 / Math.max(1, nr.width));
-    const nw = Math.max(1, Math.floor(nr.width * dpr));
-    const nh = Math.max(1, Math.floor(nr.height * dpr));
-    if (canvas.width !== nw || canvas.height !== nh) { canvas.width = nw; canvas.height = nh; }
+const gateEl = document.getElementById('gate');
+let navVis = true, layoutDirty = true, cachedW = 0, cachedH = 0;
+function measureIcons() {
+  layoutDirty = false;
+  const nr = canvas.getBoundingClientRect();
+  cachedW = nr.width; cachedH = nr.height;
+  if (!cachedW || !cachedH) return;
+  for (const st of states) {
+    const sr = st.svg.getBoundingClientRect();
+    st._ok = !!(sr.width && sr.right >= nr.left && sr.left <= nr.right);
+    st._box = Math.round(Math.max(34, sr.height * 2.35));
+    st._cx = (sr.left + sr.width * 0.5) - nr.left;
+    st._cy = nr.bottom - (sr.top + sr.height * 0.5) + 1.5;
+  }
+}
+const markDirty = () => { layoutDirty = true; };
+if ('ResizeObserver' in window) new ResizeObserver(markDirty).observe(navEl);
+if ('IntersectionObserver' in window) new IntersectionObserver(es => { navVis = !!es[0]?.isIntersecting; }, { rootMargin: '80px 0px' }).observe(navEl);
+window.addEventListener('resize', markDirty, { passive: true });
+navEl.addEventListener('transitionend', markDirty, { passive: true });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(markDirty);
+setTimeout(markDirty, 150); setTimeout(markDirty, 500);
+measureIcons();
+
+function frame(nowMs) {
+  if (document.hidden || (gateEl && !gateEl.classList.contains('off')) || !navVis) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (layoutDirty || !cachedW || !cachedH) measureIcons();
+  if (!cachedW || !cachedH) { requestAnimationFrame(frame); return; }
+
+  const t = nowMs * 0.001;
+  const rawDpr = Math.max(3, Math.min((window.devicePixelRatio || 1) * 2, 4));
+  const dpr = Math.min(rawDpr, 4096 / Math.max(1, cachedW));
+  const nw = Math.max(1, Math.floor(cachedW * dpr));
+  const nh = Math.max(1, Math.floor(cachedH * dpr));
+  if (canvas.width !== nw || canvas.height !== nh) { canvas.width = nw; canvas.height = nh; }
 
     gl.disable(gl.SCISSOR_TEST);
     gl.viewport(0, 0, nw, nh);
@@ -7529,11 +7561,10 @@ btn.addEventListener('click',runExport);
       st.yaw += (tYaw - st.yaw) * 0.15;
       st.pitch += (tPitch - st.pitch) * 0.15;
 
-      const sr = st.svg.getBoundingClientRect();
-      if (!sr.width || sr.right < nr.left || sr.left > nr.right) continue;
-      const box = Math.round(Math.max(34, sr.height * 2.35));
-      const cx = (sr.left + sr.width * 0.5) - nr.left;
-      const cy = nr.bottom - (sr.top + sr.height * 0.5) + 1.5;
+      if (!st._ok) continue;
+      const box = st._box;
+      const cx = st._cx;
+      const cy = st._cy;
       const vx = Math.floor((cx - box * 0.5) * dpr);
       const vy = Math.floor((cy - box * 0.5) * dpr);
       const vw = Math.max(1, Math.floor(box * dpr));
@@ -8622,8 +8653,11 @@ const safeNumA=a=>{const v=parseFloat(String(a&&a.ahorro||'').replace(/[^0-9.-]/
   }
 
   // Mini núcleo Lumen dentro del botón junto a Excel
+ const gateMini=document.getElementById('gate');
+  let miniVis=true;
+  if('IntersectionObserver' in window) new IntersectionObserver(es=>{miniVis=!!es[0]?.isIntersecting;},{rootMargin:'80px 0px'}).observe(btn);
   function miniLoop(now){
-    if(now-miniLast>32){
+    if(!document.hidden&&(!gateMini||gateMini.classList.contains('off'))&&miniVis&&now-miniLast>32){
       miniLast=now;
       const live=listening&&!pausedByApp;
       const sp=now*.001*(live?1.25:.45);
