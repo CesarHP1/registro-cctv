@@ -3182,16 +3182,15 @@ function dash(){
  rp=PRI.map(x=>[x[0],n("prioridad",x[0])]).concat([["Sin asignar",L.filter(a=>!a.prioridad).length]]),
  per=viewLabel();
  $("#sub").textContent=`Central de Alertas y Monitoreo   |   Periodo: ${per}   |   Actividades en el registro: ${A.length}`;
-const lv=(v,max)=>Math.max(.18,Math.min(1,v/(max||1))),
- kp=[
-  ["Actividades registradas",t,"Total del periodo","",["#FF7A2F","#F4A26B","#FFD166"],lv(t,Math.max(t,8)),1.15,3.2],
-  ["Actividades concluidas",conc,"Cerradas y validadas","",["#2E9D4F","#6FE396","#38BDF8"],conc?lv(conc,t):.2,conc?1.0:.5,2.6],
-  ["Avance de cierre",p(conc)+"%","Concluidas ÷ registradas","",["#5FCE82","#38BDF8","#A78BFA"],conc?p(conc)/100:.2,conc?1.2:.5,3.0],
-  ["Pendientes por atender",pend,"Pendiente + En proceso + Escalado","",["#F2B01E","#FF7A2F","#FDE047"],pend?lv(pend,t):.2,pend?1.45:.5,3.5],
-  ["Prioridad alta abiertas",alta,"Requieren atención inmediata",alta?"red":"",alta?["#FF4D4F","#FF7A2F","#F43F5E"]:["#64748B","#38BDF8","#94A3B8"],alta?Math.min(1,.55+alta*.2):.18,alta?2.35:.45,alta?4.2:2.2],
-  ["Fallas correctivas",p(corr)+"%","% del total que fueron fallas","",["#FF7A2F","#E8590C","#FB7185"],corr?p(corr)/100:.2,1.25,3.4]
+const kp=[
+  ["registradas","Actividades registradas",t,"Total del periodo","","#FF7A2F,#F4A26B,#FFD166"],
+  ["concluidas","Actividades concluidas",conc,"Cerradas y validadas","","#2E9D4F,#6FE396,#38BDF8"],
+  ["avance","Avance de cierre",p(conc)+"%","Concluidas ÷ registradas","","#5FCE82,#38BDF8,#A78BFA"],
+  ["pendientes","Pendientes por atender",pend,"Pendiente + En proceso + Escalado","","#F2B01E,#FF7A2F,#FDE047"],
+  ["alta","Prioridad alta abiertas",alta,"Requieren atención inmediata",alta?"red":"",alta?"#FF4D4F,#FF7A2F,#F43F5E":"#64748B,#38BDF8,#94A3B8"],
+  ["fallas","Fallas correctivas",p(corr)+"%","% del total que fueron fallas","","#FF7A2F,#E8590C,#FB7185"]
  ];
- $("#kpis").innerHTML=kp.map((k,i)=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><div class="k-cam" style="position:relative;height:66px;margin:4px 10px 8px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#1b202c,#0c0e14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 24px rgba(0,0,0,.55);cursor:crosshair"><canvas class="spkc" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" data-c1="${k[4][0]}" data-c2="${k[4][1]}" data-c3="${k[4][2]}" data-v="${k[5].toFixed(2)}" data-s="${k[6]}" data-f="${k[7]}" data-p="${i*1.4}"></canvas></div><div class="kc">${k[2]}</div></div>`).join("");
+ $("#kpis").innerHTML=kp.map(k=>`<div class="k" data-kpi="${k[0]}"><div class="kl">${k[1]}</div><div class="kn${k[4]?" "+k[4]:""}">${k[2]}</div><div class="k-cam"><canvas class="spkc" data-c="${k[5]}"></canvas></div><div class="kc">${k[3]}</div></div>`).join("");
  $("#tabs3").innerHTML=tbl("¿Qué tipo de trabajo se hizo?","Tipo de acción",rt)+tbl("¿En qué estado están?","Estatus",re)+tbl("¿Qué tan urgente es?","Prioridad",rp);
  window._priData=rp;window._estData=re;
  $("#charts").innerHTML=`<div class="card"><h3>Actividades por tipo</h3>${bars(rt)}</div><div class="card" id="estCard"><h3>Estatus de actividades</h3><div id="est3d"></div></div><div class="card" id="priCard"><h3>Actividades por prioridad</h3><div id="pri3d" tabindex="0"></div></div>`;
@@ -3920,16 +3919,16 @@ function dashInv(){
  rc=ICAT.map(x=>[x[0],n("categoria",x[0])]),re=IEST.map(x=>[x[0],n("estado",x[0])]),
  uTot=INV.reduce((s,x)=>s+(parseInt(x.cantidad)||1),0);
  $("#sub").textContent=`Central de Alertas y Monitoreo   |   Vista: Inventarios (Herramienta)   |   Registros: ${t} (${uTot} pzas)`;
- const lv=(v,m)=>Math.max(.18,Math.min(1,v/(m||1))),
+const catAct=rc.filter(x=>x[1]>0).length,
  kp=[
-  ["Herramientas registradas",t,`Total (${uTot} unidades)`,"",["#FF7A2F","#F4A26B","#FFD166"],lv(t,Math.max(t,8)),1.15,3.2],
-  ["Disponibles en resguardo",disp,"Listas para asignarse","",["#2E9D4F","#6FE396","#38BDF8"],disp?lv(disp,t):.2,disp?1.0:.5,2.6],
-  ["% Disponibilidad",p(disp)+"%","Disponibles ÷ registradas","",["#5FCE82","#38BDF8","#A78BFA"],disp?p(disp)/100:.2,disp?1.2:.5,3.0],
-  ["En uso actualmente",uso,"Asignadas a técnicos/obras","",["#2F80ED","#38BDF8","#93C5FD"],uso?lv(uso,t):.2,uso?1.35:.5,3.2],
-  ["Mantenimiento / Dañadas",prob,"Requieren atención o baja",prob?"red":"",prob?["#FF4D4F","#FF7A2F","#F43F5E"]:["#64748B","#38BDF8","#94A3B8"],prob?Math.min(1,.55+prob*.2):.18,prob?2.2:.45,prob?4.0:2.2],
-  ["Categorías activas",rc.filter(x=>x[1]>0).length,"Tipos de herramienta","",["#F59E0B","#FF7A2F","#FDE047"],lv(rc.filter(x=>x[1]>0).length,6),1.15,3.0]
+  ["registradas","Herramientas registradas",t,`Total (${uTot} unidades)`,"","#FF7A2F,#F4A26B,#FFD166",""],
+  ["disponibles","Disponibles en resguardo",disp,"Listas para asignarse","","#2E9D4F,#6FE396,#38BDF8",""],
+  ["avance","% Disponibilidad",p(disp)+"%","Disponibles ÷ registradas","","#5FCE82,#38BDF8,#A78BFA",""],
+  ["enuso","En uso actualmente",uso,"Asignadas a técnicos/obras","","#2F80ED,#38BDF8,#93C5FD",""],
+  ["alta","Mantenimiento / Dañadas",prob,"Requieren atención o baja",prob?"red":"",prob?"#FF4D4F,#FF7A2F,#F43F5E":"#64748B,#38BDF8,#94A3B8",""],
+  ["categorias","Categorías activas",catAct,"Tipos de herramienta","","#F59E0B,#FF7A2F,#FDE047",ICAT.length||6]
  ];
- $("#kpis").innerHTML=kp.map((k,i)=>`<div class="k"><div class="kl">${k[0]}</div><div class="kn ${k[3]||""}">${k[1]}</div><div class="k-cam" style="position:relative;height:66px;margin:4px 10px 8px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#1b202c,#0c0e14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 24px rgba(0,0,0,.55);cursor:crosshair"><canvas class="spkc" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" data-c1="${k[4][0]}" data-c2="${k[4][1]}" data-c3="${k[4][2]}" data-v="${k[5].toFixed(2)}" data-s="${k[6]}" data-f="${k[7]}" data-p="${i*1.4}"></canvas></div><div class="kc">${k[2]}</div></div>`).join("");
+ $("#kpis").innerHTML=kp.map(k=>`<div class="k" data-kpi="${k[0]}"${k[6]?` data-max="${k[6]}"`:""}><div class="kl">${k[1]}</div><div class="kn${k[4]?" "+k[4]:""}">${k[2]}</div><div class="k-cam"><canvas class="spkc" data-c="${k[5]}"></canvas></div><div class="kc">${k[3]}</div></div>`).join("");
  $("#tabs3").innerHTML=tbl("Por categoría","Categoría",rc)+tbl("Por estado","Estado",re)+tbl("Resumen rápido","Indicador",[["Total registros",t],["Piezas totales",uTot],["En uso",uso],["Disponibles",disp]]);
  const R=54,C2=2*Math.PI*R;let o=0;
  const sg=re.filter(r=>r[1]).map(r=>{const l=r[1]*C2/t,e=`<circle class="sg" data-n="${r[0]}" data-v="${r[1]}" data-d="${Math.max(l-2,.1)} ${C2}" cx="70" cy="70" r="${R}" fill="none" stroke="${IEC[r[0]]}" stroke-width="18" style="stroke-dasharray:0 ${C2};stroke-dashoffset:${-o}" transform="rotate(-90 70 70)"/>`;o+=l;return e}).join("");
@@ -3977,61 +3976,202 @@ $("#ib").onclick=e=>{const d=e.target.dataset;
 };
 $("#ib").onchange=e=>{const id=e.target.dataset.is;if(id){const it=INV.find(x=>x.id===id);it.estado=e.target.value;saveInv();renderInv();if(VIEW==="__INV__")dashInv();syncBar();snd("pop");cloudUpsertInv(it)}};
 renderInv();syncBar();cloudPullInv();
-/* ---- Mini-cámaras Aetheris en cada KPI (3 ondas + partículas + cursor) ---- */
+/* ---- Líneas elásticas con brillo lumen sincronizadas con #kpis (dash / dashInv / Registro) ---- */
 (()=>{
- let tm=0,ltm=0,ptr={el:null,x:0,y:0};
- $("#kpis").addEventListener("pointermove",e=>{
+ const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const STEP=6,ptr={el:null,x:0,y:0};
+ const box=$("#kpis");
+ const stateByEl=new WeakMap();
+ const prevByKey=new Map();
+ function getState(el,i){
+  let c=stateByEl.get(el);
+  if(!c){
+   const type=el.dataset.kpi||("k"+i);
+   const prev=prevByKey.get(type);
+   c={
+    el,type,
+    kn:el.querySelector(".kn"),
+    cam:el.querySelector(".k-cam"),
+    cv:el.querySelector("canvas.spkc"),
+    max:+el.dataset.max||0,
+    ph:prev?prev.ph:i*1.4,
+    tm:prev?prev.tm:0,
+    pulse:0,
+    from:prev?prev.val:0,
+    val:0,
+    raw:"",
+    pct:false,
+    shown:null,
+    t0:0,
+    d:prev?prev.d.slice():[],
+    s:prev?prev.s.slice():[],
+    nodes:prev?prev.nodes:null
+   };
+   stateByEl.set(el,c);
+  }
+  return c;
+ }
+ function movePtr(e){
   const cam=e.target.closest(".k-cam");
-  if(!cam){ptr.el=null;return}
-  const r=cam.getBoundingClientRect();
-  ptr={el:cam,x:e.clientX-r.left,y:e.clientY-r.top};
- });
- $("#kpis").addEventListener("pointerleave",()=>{ptr.el=null});
- $("#kpis").addEventListener("click",e=>{
+  if(!cam||!box.contains(cam)){ptr.el=null;return}
+  const cv=cam.querySelector("canvas.spkc");
+  if(!cv)return;
+  const r=cv.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  ptr.el=cam;
+  ptr.x=(e.clientX-r.left)*cv.clientWidth/r.width;
+  ptr.y=(e.clientY-r.top)*cv.clientHeight/r.height;
+ }
+ const clearPtr=()=>{ptr.el=null};
+ box.addEventListener("pointermove",movePtr);
+ box.addEventListener("pointerdown",e=>{
   const cam=e.target.closest(".k-cam");
-  if(cam&&cam._st){cam._st.pulse=1.6;snd("pop")}
+  if(!cam)return;
+  movePtr(e);
+  const el=cam.closest(".k");
+  if(el){
+   const c=stateByEl.get(el);
+   if(c){c.pulse=1.6;if(typeof snd==="function")snd("pop")}
+  }
  });
+ box.addEventListener("pointerleave",clearPtr);
+ box.addEventListener("pointercancel",clearPtr);
+ box.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")clearPtr()});
+ function read(c,now){
+  if(!c.kn)return;
+  const s=c.kn.textContent.trim();
+  if(s===c.shown)return;
+  const nextVal=parseFloat(s.replace(",","."))||0;
+  const prevShown=c.shown;
+  if(prevShown!==null)c.from=c.val;
+  c.raw=c.shown=s;
+  c.val=nextVal;
+  c.pct=s.includes("%");
+  c.t0=now;
+  if(prevShown===null&&c.from===c.val)c.t0=now-1400;
+ }
+ let last=0,acc=0;
  function loop(now){
-  const dt=ltm?Math.min(.05,Math.max(.001,(now-ltm)/1000)):.016;ltm=now;
+  const dt=last?Math.min(.05,Math.max(.001,(now-last)/1000)):.016;
+  last=now;
   if(!document.hidden&&$("#v1").classList.contains("on")&&$("#gate").classList.contains("off")){
-   const k=dt*60;tm+=dt*2.1;
-   const cams=[...$$("#kpis .k-cam")].map(cam=>{const rc=cam.getBoundingClientRect();return(rc.bottom>=0&&rc.top<=innerHeight)?{cam,w:Math.min(600,cam.clientWidth)}:null}).filter(Boolean);
-   cams.forEach(({cam,w})=>{
-    const cv=cam.firstElementChild,h=66;if(!cv||!w)return;
-    const dpr=Math.min(devicePixelRatio||1,1.5);
-    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
-    if(!cam._st)cam._st={pulse:0,nodes:Array.from({length:14},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8}))};
-    const st=cam._st,ctx=cv.getContext("2d");
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-    const c1=cv.dataset.c1,c2=cv.dataset.c2,c3=cv.dataset.c3,val=+cv.dataset.v||.3,spd=+cv.dataset.s||1,frq=+cv.dataset.f||3,ph=+cv.dataset.p||0,
-    act=ptr.el===cam,cy=h*.52,amp=Math.max(4,h*.23*val);
-    ctx.strokeStyle="rgba(255,255,255,.045)";ctx.lineWidth=1;ctx.beginPath();
-    for(let x=0;x<w;x+=18){ctx.moveTo(x,0);ctx.lineTo(x,h)}
-    for(let y=0;y<h;y+=18){ctx.moveTo(0,y);ctx.lineTo(w,y)}
-    ctx.stroke();
-    const ns=st.nodes,mult=(.65+spd*.45)*(1+st.pulse)*(act?1.35:1)*k;
-    for(let i=0;i<ns.length;i++){
-     const n=ns[i];n.x+=n.vx*mult;n.y+=n.vy*mult;
-     if(n.x<0||n.x>w)n.vx*=-1;if(n.y<0||n.y>h)n.vy*=-1;
-     if(act){const dx=ptr.x-n.x,dy=ptr.y-n.y,d=Math.hypot(dx,dy);if(d<80&&d>4){n.x+=(dx/d)*1.15*k;n.y+=(dy/d)*1.15*k}}
-     ctx.fillStyle=c1;ctx.globalAlpha=1;ctx.beginPath();ctx.arc(n.x,n.y,1.7,0,7);ctx.fill();
-     for(let j=i+1;j<ns.length;j++){
-      const m=ns[j],d=Math.hypot(n.x-m.x,n.y-m.y);
-      if(d<52){ctx.strokeStyle=c1;ctx.globalAlpha=(1-d/52)*.35;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(m.x,m.y);ctx.stroke()}
-     }
+   acc+=dt*60;
+   const steps=Math.floor(acc);
+   acc-=steps;
+   const els=[...box.querySelectorAll(".k")];
+   const cards=els.map((el,i)=>getState(el,i));
+   cards.forEach(c=>read(c,now));
+   const total=(cards.find(c=>c.type==="registradas")||{}).val||0;
+   cards.forEach(c=>{
+    if(!c.kn||!c.cv||!c.cam)return;
+    const p=calm?1:1-Math.pow(1-Math.min(1,Math.max(0,now-c.t0)/1400),3);
+    const animVal=c.from+(c.val-c.from)*p;
+    const text=p<1?Math.round(animVal)+(c.pct?"%":""):c.raw;
+    if(text!==c.shown)c.kn.textContent=c.shown=text;
+    const base=c.pct?100:(c.max||Math.max(total,c.val));
+    const r=base?Math.min(1,Math.max(0,animVal/base)):0;
+    const alert=c.type==="alta"&&c.val>0;
+    if(c.type==="alta")c.kn.classList.toggle("red",alert);
+    const col=alert?["#FF4D4F","#FF7A2F","#F43F5E"]:(c.cv.dataset.c||"#FF7A2F,#F4A26B,#FFD166").split(",");
+    const rc=c.cam.getBoundingClientRect();
+    if(rc.bottom<0||rc.top>innerHeight){
+     prevByKey.set(c.type,{val:c.val,ph:c.ph,tm:c.tm,d:c.d,s:c.s,nodes:c.nodes});
+     return;
     }
-    [{c:c1,s:1,o:0,a:.94},{c:c2,s:1.35,o:1.8,a:.78},{c:c3,s:.7,o:3.4,a:.6}].forEach(ly=>{
-     ctx.beginPath();ctx.strokeStyle=ly.c;
-     for(let x=0;x<=w;x+=4){
-      const nx=x/w;
-      let yw=Math.sin(nx*Math.PI*frq+tm*spd*ly.s+ph+ly.o)*amp*(1+st.pulse*.55)+Math.cos(nx*9-tm*spd*1.4)*(amp*.22);
-      if(act){const dx=x-ptr.x,dy=cy+yw-ptr.y,d=Math.hypot(dx,dy);if(d<65){const f=(1-d/65)*18;yw+=ptr.y<cy?-f:f}}
-      const y=cy+yw;x?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    const w=c.cv.clientWidth,h=c.cv.clientHeight;
+    if(!w||!h)return;
+    const dpr=Math.min(devicePixelRatio||1,2);
+    if(c.cv.width!==Math.round(w*dpr)||c.cv.height!==Math.round(h*dpr)){
+     c.cv.width=Math.round(w*dpr);
+     c.cv.height=Math.round(h*dpr);
+    }
+    const g=c.cv.getContext("2d");
+    g.setTransform(dpr,0,0,dpr,0,0);
+    g.clearRect(0,0,w,h);
+    g.globalCompositeOperation="lighter";
+    const act=ptr.el===c.cam,cy=h*.52,amp=h*(.07+.18*r);
+    if(!calm)c.tm+=dt*2.1*(.55+r*.9);
+    const wave=(x,mul,off)=>
+     cy+Math.sin(x/w*Math.PI*3.1+c.tm*mul+c.ph+off)*amp*(1+c.pulse*.55)
+       +Math.cos(x/w*9-c.tm*1.4)*amp*.22;
+    const m=Math.ceil(w/STEP)+1;
+    if(c.d.length!==m){c.d=Array(m).fill(0);c.s=Array(m).fill(0)}
+    for(let n=0;n<steps;n++){
+     for(let i=0;i<m;i++){
+      c.s[i]+=((c.d[i-1]||0)+(c.d[i+1]||0)-2*c.d[i])*.22-c.d[i]*.025;
+      const f=act?1-Math.abs(i*STEP-ptr.x)/70:0;
+      if(f>0)c.s[i]+=(ptr.y-wave(i*STEP,1,0)-c.d[i])*f*f*.12;
+      c.s[i]*=.91;
      }
-     ctx.globalAlpha=ly.a*.24;ctx.lineWidth=5;ctx.stroke();
-     ctx.globalAlpha=ly.a;ctx.lineWidth=1.8;ctx.stroke();
+     for(let i=0;i<m;i++)c.d[i]+=c.s[i];
+    }
+    const bend=x=>{
+     const i=Math.min(m-2,Math.max(0,Math.floor(x/STEP))),t=x/STEP-i;
+     return c.d[i]*(1-t)+c.d[i+1]*t;
+    };
+    if(act){
+     const halo=g.createRadialGradient(ptr.x,ptr.y,0,ptr.x,ptr.y,55);
+     halo.addColorStop(0,col[1]+"55");
+     halo.addColorStop(1,col[1]+"00");
+     g.fillStyle=halo;
+     g.fillRect(0,0,w,h);
+    }
+    if(!c.nodes)c.nodes=Array.from({length:14},()=>({
+     x:Math.random()*w,y:Math.random()*h,vx:Math.random()*.8-.4,vy:Math.random()*.8-.4
+    }));
+    const on=Math.round(r*14);
+    c.nodes.forEach((n,i)=>{
+     if(!calm){
+      const boost=steps*(1+c.pulse*2);
+      n.x+=n.vx*boost;
+      n.y+=n.vy*boost;
+      if(n.x<0||n.x>w)n.vx=n.x<0?Math.abs(n.vx):-Math.abs(n.vx);
+      if(n.y<0||n.y>h)n.vy=n.y<0?Math.abs(n.vy):-Math.abs(n.vy);
+     }
+     g.fillStyle=g.strokeStyle=col[0];
+     g.globalAlpha=i<on?1:.25;
+     g.beginPath();
+     g.arc(n.x,n.y,i<on?1.8:1.2,0,7);
+     g.fill();
+     g.lineWidth=.8;
+     c.nodes.slice(i+1).forEach(q=>{
+      const d=Math.hypot(n.x-q.x,n.y-q.y);
+      if(d>=52)return;
+      g.globalAlpha=(1-d/52)*.25;
+      g.beginPath();
+      g.moveTo(n.x,n.y);
+      g.lineTo(q.x,q.y);
+      g.stroke();
+     });
     });
-    ctx.globalAlpha=1;st.pulse*=Math.pow(.93,k);if(st.pulse<.01)st.pulse=0;
+    [[1,0,1,.95],[1.35,1.8,.75,.75],[.7,3.4,.5,.6]].forEach(([mul,off,flex,a],j)=>{
+     const path=new Path2D();
+     for(let x=0;x<w+4;x+=4){
+      const q=Math.min(x,w);
+      path.lineTo(q,wave(q,mul,off)+bend(q)*flex);
+     }
+     g.strokeStyle=col[j]||col[0];
+     [[8,.09],[4,.22],[1.6,1]].forEach(([width,k])=>{
+      g.lineWidth=width;
+      g.globalAlpha=a*k;
+      g.stroke(path);
+     });
+    });
+    if(r>0&&!calm){
+     const x=(now*.09+c.ph*90)%Math.max(8,w*r);
+     const y=wave(x,1,0)+bend(x);
+     const spark=g.createRadialGradient(x,y,0,x,y,11);
+     spark.addColorStop(0,"#ffffff");
+     spark.addColorStop(.3,col[0]+"cc");
+     spark.addColorStop(1,col[0]+"00");
+     g.globalAlpha=1;
+     g.fillStyle=spark;
+     g.fillRect(x-11,y-11,22,22);
+    }
+    g.globalAlpha=1;
+    g.globalCompositeOperation="source-over";
+    c.pulse*=Math.pow(.93,steps);
+    prevByKey.set(c.type,{val:c.val,ph:c.ph,tm:c.tm,d:c.d,s:c.s,nodes:c.nodes});
    });
   }
   requestAnimationFrame(loop);
