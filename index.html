@@ -10268,30 +10268,25 @@ body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(2
 })();
 </script>
 <!-- ==================== FIN MODO PRO TABLA REGISTRO ==================== -->
-  <!-- ==================== SCROLL REVEAL · SOLO ESTATUS (NO ROMPE NADA) ==================== -->
+  <!-- ==================== SCROLL REVEAL v2 · SOLO ESTATUS ==================== -->
 <style>
-#v1 .sr-item{
+#v1 .sr-item{opacity:1;animation:none!important}
+
+/* Oculta SIN transición: así nunca se ve "desvanecerse" mientras se prepara */
+#v1 .sr-item.sr-wait{
   opacity:0;
-  translate:0 36px;       /* distancia que sube al aparecer */
-  scale:.96;
-  animation:none!important;
-  transition:
-    opacity .62s cubic-bezier(.22,1,.36,1) var(--sr-d,0ms),
-    translate .72s cubic-bezier(.22,1,.36,1) var(--sr-d,0ms),
-    scale .72s cubic-bezier(.22,1,.36,1) var(--sr-d,0ms),
-    transform .3s var(--ease),
-    box-shadow .3s var(--ease),
-    border-color .3s,
-    background .3s;
-  will-change:opacity,translate,scale;
+  translate:0 32px;
+  scale:.965;
+  transition:none!important;
 }
+/* Solo existe durante la entrada; después la tarjeta recupera sus transiciones propias */
 #v1 .sr-item.sr-in{
-  opacity:1;
-  translate:0 0;
-  scale:1;
-  will-change:auto;
+  transition:
+    opacity .55s cubic-bezier(.22,1,.36,1) var(--sr-d,0ms),
+    translate .7s cubic-bezier(.22,1,.36,1) var(--sr-d,0ms),
+    scale .7s cubic-bezier(.22,1,.36,1) var(--sr-d,0ms);
 }
-/* Pequeño brillo de entrada en la barra de scroll de Estatus (opcional) */
+
 #srBar{
   position:fixed;top:0;left:0;height:2.5px;width:100%;z-index:85;pointer-events:none;
   transform-origin:left center;transform:scaleX(0);opacity:0;
@@ -10301,13 +10296,9 @@ body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(2
 }
 #srBar.on{opacity:1}
 
-@media(prefers-reduced-motion:reduce){
-  #v1 .sr-item{opacity:1!important;translate:none!important;scale:1!important;transition:none!important}
-  #srBar{display:none!important}
-}
-@media print{
-  #v1 .sr-item{opacity:1!important;translate:none!important;scale:1!important;transition:none!important}
-  #srBar{display:none!important}
+@media print,(prefers-reduced-motion:reduce){
+  #v1 .sr-item.sr-wait{opacity:1;translate:none;scale:1}
+  #srBar{display:none}
 }
 </style>
 
@@ -10315,87 +10306,114 @@ body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(2
 (()=>{
  'use strict';
  const sec=document.getElementById('v1');
- if(!sec||!('IntersectionObserver' in window))return;
+ if(!sec||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const gate=document.getElementById('gate');
  const gateOpen=()=>!!(gate&&!gate.classList.contains('off'));
+ const activa=()=>sec.classList.contains('on')&&!gateOpen();
 
- /* Línea sutil de progreso de scroll arriba (solo en Estatus) */
+ /* ---------- Ajustes ---------- */
+ const REPETIR_AL_SUBIR=true;       // reanima lo que vuelve a quedar debajo de la pantalla
+ const REPETIR_AL_REDIBUJAR=false;  // true = reanima cada vez que dash() repinta
+ const ESCALON=80;                  // ms entre tarjetas que entran juntas
+ const SELECTOR='#kpis > .k, #tabs3 > .card, #charts > .card, #avanceCard, #lect';
+
+ const vistas=new Set();      // posiciones que ya entraron (sobreviven al repintado)
+ const observadas=new Set();  // nodos vigilados ahora
+ const timers=new WeakMap();
+ const clave=el=>el.id||el.parentElement.id+':'+[...el.parentElement.children].indexOf(el);
+
+ /* El escalonado sale de lo que entra junto, no de un número fijo de columnas */
+ const mostrar=els=>{
+  els.filter(el=>el.classList.contains('sr-wait'))
+   .map(el=>[el,el.getBoundingClientRect()])
+   .sort((a,b)=>a[1].top-b[1].top||a[1].left-b[1].left)
+   .forEach(([el],i)=>{
+    const d=Math.min(i,6)*ESCALON;
+    el.style.setProperty('--sr-d',d+'ms');
+    el.classList.add('sr-in');
+    el.classList.remove('sr-wait');
+    vistas.add(clave(el));
+    timers.set(el,setTimeout(()=>el.classList.remove('sr-in'),d+750));
+   });
+ };
+ const ocultar=el=>{
+  clearTimeout(timers.get(el));
+  el.classList.remove('sr-in');
+  el.classList.add('sr-wait');
+ };
+
+ /* Un observador para entrar y otro para reiniciar (solo cuando ya salió por completo) */
+ const entra=new IntersectionObserver(es=>{
+  if(gateOpen())return;
+  mostrar(es.filter(e=>e.isIntersecting).map(e=>e.target));
+ },{rootMargin:'0px 0px -28px 0px'});
+
+ const sale=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+   if(!e.isIntersecting&&e.boundingClientRect.top>=innerHeight-2)ocultar(e.target);
+  });
+ });
+
+ const preparar=()=>{
+  observadas.forEach(el=>{           // suelta las tarjetas que dash() ya eliminó
+   if(el.isConnected)return;
+   entra.unobserve(el);sale.unobserve(el);observadas.delete(el);
+  });
+  if(!sec.classList.contains('on'))return;
+  sec.querySelectorAll(SELECTOR).forEach(el=>{
+   if(observadas.has(el))return;
+   observadas.add(el);
+   el.classList.add('sr-item');
+   if(REPETIR_AL_REDIBUJAR||!vistas.has(clave(el)))el.classList.add('sr-wait');
+   entra.observe(el);
+   if(REPETIR_AL_SUBIR)sale.observe(el);
+  });
+ };
+
+ const revelarVisibles=(margen=-28)=>{
+  if(!activa())return;
+  mostrar([...observadas].filter(el=>{
+   const r=el.getBoundingClientRect();
+   return r.height&&r.top<innerHeight+margen&&r.bottom>0;
+  }));
+ };
+
+ /* ---------- Barra de progreso ---------- */
  const bar=document.createElement('div');
  bar.id='srBar';
  bar.setAttribute('aria-hidden','true');
  document.body.appendChild(bar);
- let barRaf=0;
- const updateBar=()=>{
-  barRaf=0;
-  const active=sec.classList.contains('on')&&!gateOpen();
+ let raf=0;
+ const pintarBarra=()=>{
+  raf=0;
   const max=document.documentElement.scrollHeight-innerHeight;
-  bar.classList.toggle('on',active&&max>40);
-  if(active&&max>40){
-   const p=Math.min(1,Math.max(0,scrollY/max));
-   bar.style.transform=`scaleX(${p.toFixed(4)})`;
-  }
+  const ver=activa()&&max>40;
+  bar.classList.toggle('on',ver);
+  if(ver)bar.style.transform=`scaleX(${Math.min(1,Math.max(0,scrollY/max)).toFixed(4)})`;
+  if(scrollY>=max-2)revelarVisibles(40);   // al fondo no se queda nada oculto
  };
- addEventListener('scroll',()=>{if(!barRaf)barRaf=requestAnimationFrame(updateBar)},{passive:true});
- addEventListener('resize',()=>{if(!barRaf)barRaf=requestAnimationFrame(updateBar)},{passive:true});
+ const agendar=()=>{if(!raf)raf=requestAnimationFrame(pintarBarra)};
+ addEventListener('scroll',agendar,{passive:true});
+ addEventListener('resize',agendar,{passive:true});
+ if('ResizeObserver' in window)new ResizeObserver(agendar).observe(sec);
 
- /* Observador de scroll para las tarjetas de Estatus */
- const SELECTOR='#kpis > .k, #tabs3 > .card, #charts > .card, #avanceCard, #lect';
- const seen=new WeakSet();
+ /* Dos frames: el navegador necesita registrar el estado oculto antes de animar */
+ const luego=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{revelarVisibles();agendar()}));
 
- const io=new IntersectionObserver(entries=>{
-  if(gateOpen())return;
-  entries.forEach(en=>{
-   const el=en.target;
-   if(en.isIntersecting){
-    el.classList.add('sr-in');
-   }else if(en.boundingClientRect.top>innerHeight-10){
-    /* Reinicia solo al subir y dejar la tarjeta debajo de la pantalla (borra este else if si quieres que anime solo una vez) */
-    el.classList.remove('sr-in');
-   }
-  });
- },{threshold:0.06,rootMargin:'0px 0px -28px 0px'});
+ /* dash() repinta: se prepara antes de que el navegador dibuje */
+ new MutationObserver(ms=>{
+  if(!ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1)))return;
+  preparar();luego();
+ }).observe(sec,{childList:true,subtree:true});
 
- const bind=()=>{
-  if(!sec.classList.contains('on'))return;
-  const items=[...sec.querySelectorAll(SELECTOR)];
-  items.forEach(el=>{
-   if(seen.has(el))return;
-   seen.add(el);
-   const parent=el.parentElement;
-   const idx=parent?[...parent.children].indexOf(el):0;
-   const delay=(parent&&(parent.id==='kpis'||parent.id==='tabs3'||parent.id==='charts'))?(idx%3)*85:0;
-   el.style.setProperty('--sr-d',delay+'ms');
-   el.classList.add('sr-item');
-   io.observe(el);
-  });
- };
+ /* Cambio de pestaña y salida del login */
+ new MutationObserver(()=>{preparar();luego();agendar()}).observe(sec,{attributes:true,attributeFilter:['class']});
+ if(gate)new MutationObserver(()=>{agendar();if(!gateOpen())setTimeout(luego,180)}).observe(gate,{attributes:true,attributeFilter:['class']});
 
- const revealVisible=()=>{
-  if(gateOpen()||!sec.classList.contains('on'))return;
-  bind();
-  requestAnimationFrame(()=>{
-   sec.querySelectorAll('.sr-item').forEach(el=>{
-    const r=el.getBoundingClientRect();
-    if(r.top<innerHeight-20&&r.bottom>0)el.classList.add('sr-in');
-   });
-   updateBar();
-  });
- };
-
- /* Detectar cuando dash() redibuja las tarjetas */
- ['kpis','tabs3','charts'].forEach(id=>{
-  const node=document.getElementById(id);
-  if(node)new MutationObserver(()=>{bind();if(!gateOpen())setTimeout(revealVisible,40)}).observe(node,{childList:true});
- });
-
- /* Al cambiar de pestaña hacia Estatus o salir del login */
- new MutationObserver(()=>{updateBar();if(sec.classList.contains('on'))setTimeout(revealVisible,50)}).observe(sec,{attributes:true,attributeFilter:['class']});
- if(gate)new MutationObserver(()=>{if(!gateOpen())setTimeout(revealVisible,180);updateBar()}).observe(gate,{attributes:true,attributeFilter:['class']});
-
- bind();
- if(!gateOpen())setTimeout(revealVisible,80);
+ preparar();
+ luego();
 })();
 </script>
-<!-- ==================== FIN SCROLL REVEAL · SOLO ESTATUS ==================== -->
+<!-- ==================== FIN SCROLL REVEAL v2 ==================== -->
 </body>
 </html> 
