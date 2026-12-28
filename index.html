@@ -136,34 +136,26 @@ nav{
 /* ===== KPIS Y TARJETAS ===== */
 .kpis,.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
 .k{
-  position:relative;background:#fff;border:1px solid var(--ln);border-radius:10px;overflow:hidden;text-align:center;
-  box-shadow:0 3px 12px rgba(0,0,0,.04);
-  transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s,background .3s;
-  animation:popIn .45s var(--ease) both;
+  position:relative;background:rgba(255,255,255,.88);border:1px solid var(--ln);border-radius:10px;overflow:hidden;text-align:center;
+  box-shadow:0 10px 28px -12px rgba(43,47,54,.14);
+  transition:transform .3s var(--ease),box-shadow .3s,border-color .3s;
+  animation:popIn .45s var(--ease) backwards;
 }
 .k:nth-child(1){animation-delay:.03s}.k:nth-child(2){animation-delay:.07s}.k:nth-child(3){animation-delay:.11s}
 .k:nth-child(4){animation-delay:.15s}.k:nth-child(5){animation-delay:.19s}.k:nth-child(6){animation-delay:.23s}
-.k::after{
-  content:'';position:absolute;inset:0;background:linear-gradient(125deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);
-  transform:translateX(-120%);transition:transform .7s var(--ease);pointer-events:none;
-}
 .k:hover{transform:translateY(-6px) scale(1.015);box-shadow:0 16px 34px rgba(232,89,12,.2);border-color:#f4a26b}
-.k:hover::after{transform:translateX(120%)}
 .kl{
   background:linear-gradient(180deg,var(--ch),var(--ch2));border-top:3px solid var(--or);
   color:#fff;font-weight:700;font-size:12.5px;padding:9px;letter-spacing:.3px;
-  transition:background .3s;
 }
-.k:hover .kl{background:linear-gradient(180deg,#353a43,#23272e)}
 .kn{
-  font:700 42px Arial;color:var(--or);padding:10px 0 4px;
+  font-weight:700;font-size:42px;color:var(--or);padding:10px 0 4px;line-height:1.2;
   transition:transform .3s var(--ease),text-shadow .3s;
 }
 .k:hover .kn{transform:scale(1.08);text-shadow:0 4px 16px rgba(232,89,12,.25)}
 .kn.red{color:#C0392B;animation:alertPulse 2.2s infinite}
-@keyframes alertPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes alertPulse{50%{transform:scale(1.04)}}
 .kc{background:var(--bg);color:var(--sl);font-style:italic;font-size:11.5px;padding:6px}
-
 .card{
   position:relative;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:14px;
   box-shadow:0 3px 12px rgba(0,0,0,.04);
@@ -632,8 +624,8 @@ body.dark .per,body.dark .fl,body.dark .card,body.dark .k{background:rgba(27,30,
 .cc i::after,.br i::after{content:"";position:absolute;inset:2px 15% auto;height:35%;border-radius:99px;background:linear-gradient(rgba(255,255,255,.45),transparent);pointer-events:none}
 .gar{filter:drop-shadow(0 0 8px rgba(46,157,79,.65))}
 .sg{filter:drop-shadow(0 0 5px rgba(0,0,0,.18))}
-.k-cam{position:relative;height:66px;margin:4px 10px 8px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#1b202c,#0c0e14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 24px rgba(0,0,0,.55);cursor:crosshair}
-.spkc{display:block;width:100%;height:100%;pointer-events:none}
+.k-cam{position:relative;height:66px;margin:4px 10px 8px;border-radius:12px;overflow:hidden;cursor:crosshair;touch-action:none;background:radial-gradient(circle,#1b202c,#0c0e14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 24px rgba(0,0,0,.55)}
+.spkc{position:absolute;inset:0;width:100%;height:100%}
 @media print{.k-cam{display:none!important}}
 @media print{.ambient-blobs,#avanceCard::before,.k::before,.cc i::after,.br i::after{display:none!important}.per,.fl,.card,.k{backdrop-filter:none!important;background:#fff!important}} 
 /* ===== DOCK ARC (Liquid Día / Neón Noche) + HALO DESLIZANTE UNIFICADO ===== */
