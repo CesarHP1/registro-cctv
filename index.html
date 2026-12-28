@@ -10268,5 +10268,134 @@ body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(2
 })();
 </script>
 <!-- ==================== FIN MODO PRO TABLA REGISTRO ==================== -->
+  <!-- ==================== SCROLL REVEAL · SOLO ESTATUS (NO ROMPE NADA) ==================== -->
+<style>
+#v1 .sr-item{
+  opacity:0;
+  translate:0 36px;       /* distancia que sube al aparecer */
+  scale:.96;
+  animation:none!important;
+  transition:
+    opacity .62s cubic-bezier(.22,1,.36,1) var(--sr-d,0ms),
+    translate .72s cubic-bezier(.22,1,.36,1) var(--sr-d,0ms),
+    scale .72s cubic-bezier(.22,1,.36,1) var(--sr-d,0ms),
+    transform .3s var(--ease),
+    box-shadow .3s var(--ease),
+    border-color .3s,
+    background .3s;
+  will-change:opacity,translate,scale;
+}
+#v1 .sr-item.sr-in{
+  opacity:1;
+  translate:0 0;
+  scale:1;
+  will-change:auto;
+}
+/* Pequeño brillo de entrada en la barra de scroll de Estatus (opcional) */
+#srBar{
+  position:fixed;top:0;left:0;height:2.5px;width:100%;z-index:85;pointer-events:none;
+  transform-origin:left center;transform:scaleX(0);opacity:0;
+  background:linear-gradient(90deg,#E8590C,#FF7A2F,#38BDF8);
+  box-shadow:0 0 10px rgba(232,89,12,.55);
+  transition:opacity .25s ease;
+}
+#srBar.on{opacity:1}
+
+@media(prefers-reduced-motion:reduce){
+  #v1 .sr-item{opacity:1!important;translate:none!important;scale:1!important;transition:none!important}
+  #srBar{display:none!important}
+}
+@media print{
+  #v1 .sr-item{opacity:1!important;translate:none!important;scale:1!important;transition:none!important}
+  #srBar{display:none!important}
+}
+</style>
+
+<script>
+(()=>{
+ 'use strict';
+ const sec=document.getElementById('v1');
+ if(!sec||!('IntersectionObserver' in window))return;
+ const gate=document.getElementById('gate');
+ const gateOpen=()=>!!(gate&&!gate.classList.contains('off'));
+
+ /* Línea sutil de progreso de scroll arriba (solo en Estatus) */
+ const bar=document.createElement('div');
+ bar.id='srBar';
+ bar.setAttribute('aria-hidden','true');
+ document.body.appendChild(bar);
+ let barRaf=0;
+ const updateBar=()=>{
+  barRaf=0;
+  const active=sec.classList.contains('on')&&!gateOpen();
+  const max=document.documentElement.scrollHeight-innerHeight;
+  bar.classList.toggle('on',active&&max>40);
+  if(active&&max>40){
+   const p=Math.min(1,Math.max(0,scrollY/max));
+   bar.style.transform=`scaleX(${p.toFixed(4)})`;
+  }
+ };
+ addEventListener('scroll',()=>{if(!barRaf)barRaf=requestAnimationFrame(updateBar)},{passive:true});
+ addEventListener('resize',()=>{if(!barRaf)barRaf=requestAnimationFrame(updateBar)},{passive:true});
+
+ /* Observador de scroll para las tarjetas de Estatus */
+ const SELECTOR='#kpis > .k, #tabs3 > .card, #charts > .card, #avanceCard, #lect';
+ const seen=new WeakSet();
+
+ const io=new IntersectionObserver(entries=>{
+  if(gateOpen())return;
+  entries.forEach(en=>{
+   const el=en.target;
+   if(en.isIntersecting){
+    el.classList.add('sr-in');
+   }else if(en.boundingClientRect.top>innerHeight-10){
+    /* Reinicia solo al subir y dejar la tarjeta debajo de la pantalla (borra este else if si quieres que anime solo una vez) */
+    el.classList.remove('sr-in');
+   }
+  });
+ },{threshold:0.06,rootMargin:'0px 0px -28px 0px'});
+
+ const bind=()=>{
+  if(!sec.classList.contains('on'))return;
+  const items=[...sec.querySelectorAll(SELECTOR)];
+  items.forEach(el=>{
+   if(seen.has(el))return;
+   seen.add(el);
+   const parent=el.parentElement;
+   const idx=parent?[...parent.children].indexOf(el):0;
+   const delay=(parent&&(parent.id==='kpis'||parent.id==='tabs3'||parent.id==='charts'))?(idx%3)*85:0;
+   el.style.setProperty('--sr-d',delay+'ms');
+   el.classList.add('sr-item');
+   io.observe(el);
+  });
+ };
+
+ const revealVisible=()=>{
+  if(gateOpen()||!sec.classList.contains('on'))return;
+  bind();
+  requestAnimationFrame(()=>{
+   sec.querySelectorAll('.sr-item').forEach(el=>{
+    const r=el.getBoundingClientRect();
+    if(r.top<innerHeight-20&&r.bottom>0)el.classList.add('sr-in');
+   });
+   updateBar();
+  });
+ };
+
+ /* Detectar cuando dash() redibuja las tarjetas */
+ ['kpis','tabs3','charts'].forEach(id=>{
+  const node=document.getElementById(id);
+  if(node)new MutationObserver(()=>{bind();if(!gateOpen())setTimeout(revealVisible,40)}).observe(node,{childList:true});
+ });
+
+ /* Al cambiar de pestaña hacia Estatus o salir del login */
+ new MutationObserver(()=>{updateBar();if(sec.classList.contains('on'))setTimeout(revealVisible,50)}).observe(sec,{attributes:true,attributeFilter:['class']});
+ if(gate)new MutationObserver(()=>{if(!gateOpen())setTimeout(revealVisible,180);updateBar()}).observe(gate,{attributes:true,attributeFilter:['class']});
+
+ bind();
+ if(!gateOpen())setTimeout(revealVisible,80);
+})();
+</script>
+<!-- ==================== FIN SCROLL REVEAL · SOLO ESTATUS ==================== -->
 </body>
 </html> 
