@@ -9906,30 +9906,12 @@ dialog#dlgTicket{width:min(860px,calc(100vw - 24px))}
 })();
 </script>
 <!-- ==================== FIN GLASS LUMEN + COSTOS + TICKETS ==================== -->
- <!-- ==================== MODO PRO TABLA REGISTRO (NO ROMPE NADA) ==================== -->
+<!-- ==================== MODO PRO TABLA REGISTRO (HOVER + GLASS) ==================== -->
 <style>
-#v2Tools{
-  display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:10px;
-  border:1px solid var(--ln);background:rgba(255,255,255,.75);
-}
-body.dark #v2Tools{background:rgba(255,255,255,.06);border-color:#343A46}
-#v2Tools .vt-b{
-  border:0;background:transparent;color:var(--ch);font:700 12px/1 Arial,sans-serif;
-  padding:6px 8px;border-radius:7px;cursor:pointer;white-space:nowrap;
-  transition:background .18s,color .18s,transform .15s;
-}
-body.dark #v2Tools .vt-b{color:#EAECEF}
-#v2Tools .vt-b:hover{background:rgba(232,89,12,.14);color:var(--or)}
-#v2Tools .vt-b:active{transform:scale(.94)}
-#v2Tools .vt-b.on{background:linear-gradient(135deg,var(--or2),var(--or));color:#fff}
-#v2Tools .vt-pct{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
-#v2Tools .vt-sep{width:1px;height:18px;background:var(--ln);margin:0 2px}
-body.dark #v2Tools .vt-sep{background:#343A46}
-
-/* Barra horizontal espejo arriba de la tabla (siempre a la vista) */
+/* Barra horizontal espejo arriba de la tabla */
 #v2TopScr{
   overflow-x:auto;overflow-y:hidden;height:14px;margin:0 0 6px;border-radius:99px;
-  background:rgba(15,23,42,.05);display:none;
+  background:rgba(15,23,42,.06);display:none;flex:0 0 auto;
 }
 body.dark #v2TopScr{background:rgba(255,255,255,.06)}
 #v2TopScr.show{display:block}
@@ -9941,27 +9923,74 @@ body.dark #v2TopScr{background:rgba(255,255,255,.06)}
 }
 #v2TopScr>div{height:1px}
 
-/* Aviso sutil de doble clic */
-#v2Hint{font-size:11.5px;color:var(--sl);margin-left:4px;white-space:nowrap}
+/* Fondo difuminado alrededor de la tabla expandida (queda por encima de header/nav/footer) */
+#v2Bg{
+  position:fixed;inset:0;z-index:75;
+  background:rgba(10,14,24,.38);
+  backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .32s cubic-bezier(.22,1,.36,1),visibility .32s;
+}
+#v2Bg.on{opacity:1;visibility:visible;pointer-events:auto}
 
-/* Modo Expandir / Pantalla completa */
-#v2.v2-full{
-  position:fixed!important;inset:10px!important;z-index:80;
-  display:flex!important;flex-direction:column!important;gap:6px;
-  padding:14px!important;border-radius:18px;margin:0!important;
-  background:var(--bg);border:1.5px solid var(--or);
-  box-shadow:0 28px 80px rgba(0,0,0,.55);
-  animation:none!important;
+/* Cabecera mínima con solo la X (visible únicamente al expandirse) */
+#v2TopBar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px 10px;margin-bottom:8px;position:relative;flex:0 0 auto}
+#v2TopBar::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:99px;
+  background:linear-gradient(90deg,transparent,#E8590C,#67e8f9,#a78bfa,transparent) 0/200% 100%;
+  animation:v2SheenLine 4s linear infinite;
 }
-body.dark #v2.v2-full{background:#111317}
-#v2.v2-full .fl{margin-bottom:4px!important;flex:0 0 auto}
-#v2.v2-full #v2TopScr{flex:0 0 auto}
-#v2.v2-full .tw{
-  flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+@keyframes v2SheenLine{to{background-position:-200% 0}}
+#v2TopBar b{font-size:14.5px;letter-spacing:.2px;color:var(--ch)}
+body.dark #v2TopBar b{color:#eef2ff}
+#v2CloseX{
+  width:34px;height:34px;border-radius:11px;border:1px solid var(--ln);
+  background:rgba(255,255,255,.78);color:var(--ch);font-size:15px;font-weight:700;
+  display:grid;place-items:center;cursor:pointer;flex:0 0 auto;
+  transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .2s,color .2s,border-color .2s;
 }
+#v2CloseX:hover{background:var(--or);border-color:var(--or);color:#fff;transform:scale(1.08) rotate(90deg)}
+#v2CloseX:active{transform:scale(.92)}
+body.dark #v2CloseX{background:rgba(255,255,255,.08);border-color:rgba(200,225,255,.22);color:#eef2ff}
+body.dark #v2CloseX:hover{background:var(--or);border-color:var(--or);color:#fff}
+
+/* Ventana flotante expandida (deja margen a los lados para sacar el cursor) */
 body.v2-lock{overflow:hidden!important}
 body.v2-lock .wrap{position:relative!important;z-index:80!important}
-body.v2-lock header,body.v2-lock .sub,body.v2-lock nav,body.v2-lock footer{visibility:hidden!important;pointer-events:none!important}
+#v2.v2-full{
+  position:fixed!important;inset:28px 46px!important;z-index:80!important;
+  display:flex!important;flex-direction:column!important;margin:0!important;padding:14px 16px 16px!important;
+  border-radius:22px;overflow:hidden;
+  background:linear-gradient(155deg,rgba(255,255,255,.95),rgba(241,247,255,.93));
+  border:1.5px solid rgba(232,89,12,.55);
+  box-shadow:0 32px 90px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.6) inset;
+  transform-origin:center center;
+  animation:v2ZoomIn .36s cubic-bezier(.22,1.18,.36,1) both!important;
+}
+body.dark #v2.v2-full{
+  background:linear-gradient(155deg,rgba(28,34,46,.95),rgba(14,17,24,.97));
+  border-color:rgba(255,122,47,.55);
+  box-shadow:0 32px 90px rgba(0,0,0,.72),0 0 28px -8px rgba(232,89,12,.35),0 0 0 1px rgba(255,255,255,.08) inset;
+}
+#v2.v2-full.v2-closing{
+  animation:v2ZoomOut .22s cubic-bezier(.4,0,.2,1) forwards!important;
+  pointer-events:none!important;
+}
+@keyframes v2ZoomIn{
+  from{opacity:0;transform:scale(.92) translateY(18px)}
+  to{opacity:1;transform:scale(1) translateY(0)}
+}
+@keyframes v2ZoomOut{
+  from{opacity:1;transform:scale(1) translateY(0)}
+  to{opacity:0;transform:scale(.94) translateY(12px)}
+}
+/* Mientras está expandida: solo se ve la tabla + la X (la barra de filtros queda intacta en la vista normal) */
+#v2.v2-full .fl{display:none!important}
+#v2.v2-full #v2TopBar{display:flex}
+#v2.v2-full .tw{
+  flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+  box-shadow:0 6px 20px rgba(0,0,0,.08);
+}
 
 /* Fijar Folio (izq) y Acciones (der) al deslizar en PC */
 @media screen and (min-width:769px){
@@ -9994,7 +10023,7 @@ body.v2-lock header,body.v2-lock .sub,body.v2-lock nav,body.v2-lock footer{visib
   #v2 .r th:has(.est-q):focus-within{z-index:12}
 }
 
-/* Ficha lateral Glass Lumen (doble clic en una fila) */
+/* Ficha lateral Glass Lumen (doble clic en cualquier fila, sin texto extra) */
 #v2DrBg{
   position:fixed;inset:0;z-index:86;background:rgba(8,12,22,.42);
   backdrop-filter:blur(4px);opacity:0;visibility:hidden;pointer-events:none;
@@ -10019,73 +10048,44 @@ body.dark #v2Drawer{
   border-color:rgba(200,225,255,.2);
   box-shadow:0 28px 70px rgba(0,0,0,.65);
 }
-#v2Drawer .dr-hd{
-  display:flex;align-items:center;gap:8px;padding:14px 18px;
-  border-bottom:2px solid var(--or);flex:0 0 auto;
-}
-#v2Drawer .dr-hd h3{
-  margin:0;border:0;padding:0;flex:1;font-size:17px;color:var(--ch);
-  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-}
+#v2Drawer .dr-hd{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:2px solid var(--or);flex:0 0 auto}
+#v2Drawer .dr-hd h3{margin:0;border:0;padding:0;flex:1;font-size:17px;color:var(--ch);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 body.dark #v2Drawer .dr-hd h3{color:#fff}
-#v2Drawer .dr-bd{
-  flex:1 1 auto;overflow-y:auto;padding:14px 18px;display:grid;gap:10px;align-content:start;
-}
+#v2Drawer .dr-bd{flex:1 1 auto;overflow-y:auto;padding:14px 18px;display:grid;gap:10px;align-content:start}
 #v2Drawer .dr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#v2Drawer .dr-box{
-  padding:9px 11px;border-radius:12px;border:1px solid var(--ln);
-  background:rgba(255,255,255,.65);font-size:13px;white-space:pre-line;word-break:break-word;
-}
+#v2Drawer .dr-box{padding:9px 11px;border-radius:12px;border:1px solid var(--ln);background:rgba(255,255,255,.65);font-size:13px;white-space:pre-line;word-break:break-word}
 body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(200,225,255,.14)}
-#v2Drawer .dr-box small{
-  display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;
-  letter-spacing:.45px;color:var(--sl);margin-bottom:3px;
-}
+#v2Drawer .dr-box small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.45px;color:var(--sl);margin-bottom:3px}
 #v2Drawer .dr-imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#v2Drawer .dr-imgs img{
-  width:100%;height:150px;object-fit:cover;border-radius:10px;cursor:zoom-in;
-  box-shadow:0 4px 14px rgba(0,0,0,.18);
-}
-#v2Drawer .dr-ft{
-  display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px;
-  border-top:1px solid var(--ln);flex:0 0 auto;
-}
-@media(max-width:768px){#v2Tools,#v2TopScr,#v2Hint{display:none!important}}
-@media print{#v2Tools,#v2TopScr,#v2Hint,#v2Drawer,#v2DrBg{display:none!important}}
+#v2Drawer .dr-imgs img{width:100%;height:150px;object-fit:cover;border-radius:10px;cursor:zoom-in;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#v2Drawer .dr-ft{display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--ln);flex:0 0 auto}
+
+@media(max-width:768px){#v2TopScr,#v2Bg,#v2TopBar{display:none!important}}
+@media(prefers-reduced-motion:reduce){#v2.v2-full,#v2.v2-full.v2-closing,#v2TopBar::after{animation:none!important}}
+@media print{#v2TopScr,#v2Bg,#v2TopBar,#v2Drawer,#v2DrBg{display:none!important}}
 </style>
 
 <script>
 (()=>{
  'use strict';
  const sec=document.getElementById('v2'),
-       fl=sec?.querySelector('.fl'),
        tw=sec?.querySelector('.tw'),
        tbl=tw?.querySelector('table.r'),
        rb=document.getElementById('rb');
- if(!sec||!fl||!tw||!tbl||!rb)return;
+ if(!sec||!tw||!tbl||!rb)return;
 
- /* 1. Controles compactos en la barra de filtros (Zoom + Ajustar + Expandir) */
- const KZ='registroCCTV.tblZoom';
- let zoom=parseFloat(localStorage.getItem(KZ))||1;
- if(!Number.isFinite(zoom)||zoom<0.6||zoom>1.3)zoom=1;
+ const canHover=()=>innerWidth>768&&matchMedia('(hover:hover) and (pointer:fine)').matches;
 
- const tools=document.createElement('div');
- tools.id='v2Tools';
- tools.innerHTML=
-  '<button type="button" class="vt-b" id="v2Zm" title="Alejar tabla">−</button>'+
-  '<button type="button" class="vt-b vt-pct" id="v2Zp" title="Restablecer zoom a 100%">100%</button>'+
-  '<button type="button" class="vt-b" id="v2Zx" title="Acercar tabla">+</button>'+
-  '<button type="button" class="vt-b" id="v2Fit" title="Ajustar las 16 columnas a la pantalla">◫ Ajustar</button>'+
-  '<span class="vt-sep" aria-hidden="true"></span>'+
-  '<button type="button" class="vt-b" id="v2Exp" title="Expandir tabla a pantalla completa">⤢ Expandir</button>';
- const close2=document.getElementById('v2Close2');
- fl.insertBefore(tools,close2||null);
+ /* 1. Fondo difuminado + barra mínima con solo la X */
+ const v2Bg=document.createElement('div');
+ v2Bg.id='v2Bg';
+ document.body.appendChild(v2Bg);
 
- const hint=document.createElement('span');
- hint.id='v2Hint';
- hint.textContent='💡 Doble clic en una fila = ficha completa';
- const cn2=document.getElementById('cn2');
- if(cn2&&cn2.parentNode)cn2.after(hint);
+ const topBar=document.createElement('div');
+ topBar.id='v2TopBar';
+ topBar.innerHTML='<b>Registro de actividades · CCTV</b><button type="button" id="v2CloseX" title="Cerrar (Esc)" aria-label="Cerrar tabla expandida">✕</button>';
+ tw.before(topBar);
+ const closeX=document.getElementById('v2CloseX');
 
  /* 2. Barra horizontal espejo arriba de la tabla */
  const topScr=document.createElement('div');
@@ -10102,53 +10102,83 @@ body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(2
   topScr.classList.toggle('show',need);
   if(need){topIn.style.width=tw.scrollWidth+'px';topScr.scrollLeft=tw.scrollLeft}
  };
- topScr.addEventListener('scroll',()=>{
-  if(syncing)return;syncing=true;tw.scrollLeft=topScr.scrollLeft;syncing=false;
- },{passive:true});
- tw.addEventListener('scroll',()=>{
-  if(syncing)return;syncing=true;topScr.scrollLeft=tw.scrollLeft;syncing=false;
- },{passive:true});
+ topScr.addEventListener('scroll',()=>{if(syncing)return;syncing=true;tw.scrollLeft=topScr.scrollLeft;syncing=false},{passive:true});
+ tw.addEventListener('scroll',()=>{if(syncing)return;syncing=true;topScr.scrollLeft=tw.scrollLeft;syncing=false},{passive:true});
 
- /* 3. Zoom real y botón Ajustar */
- const zp=document.getElementById('v2Zp'),
-       expBtn=document.getElementById('v2Exp');
- const applyZoom=(z,save=true)=>{
-  zoom=Math.max(0.6,Math.min(1.3,Math.round(z*100)/100));
-  tbl.style.zoom=innerWidth>768?String(zoom):'';
-  zp.textContent=Math.round(zoom*100)+'%';
-  if(save)try{localStorage.setItem(KZ,String(zoom))}catch(e){}
-  requestAnimationFrame(syncTopWidth);
- };
- const fitZoom=()=>{
-  const prev=tbl.style.zoom;
-  tbl.style.zoom='1';
-  const natW=Math.max(tbl.scrollWidth,1);
-  tbl.style.zoom=prev;
-  const target=(tw.clientWidth-6)/natW;
-  applyZoom(Math.min(1,Math.max(0.6,target)));
-  if(typeof snd==='function')snd('pop');
- };
- document.getElementById('v2Zm').onclick=()=>{applyZoom(zoom-0.1);if(typeof snd==='function')snd('pop')};
- document.getElementById('v2Zx').onclick=()=>{applyZoom(zoom+0.1);if(typeof snd==='function')snd('pop')};
- zp.onclick=()=>{applyZoom(1);if(typeof snd==='function')snd('pop')};
- document.getElementById('v2Fit').onclick=fitZoom;
-
- /* 4. Pantalla completa / Expandir */
- const setFull=on=>{
-  sec.classList.toggle('v2-full',on);
-  document.body.classList.toggle('v2-lock',on);
-  expBtn.classList.toggle('on',on);
-  expBtn.textContent=on?'✕ Salir':'⤢ Expandir';
-  requestAnimationFrame(()=>requestAnimationFrame(syncTopWidth));
-  if(typeof snd==='function')snd(on?'open':'pop');
- };
- expBtn.onclick=()=>setFull(!sec.classList.contains('v2-full'));
-
- /* 5. Ficha lateral Glass Lumen (doble clic en fila) */
+ /* 3. Expandir al pasar el cursor y minimizar al sacarlo (con animación suave) */
+ let isFull=false,closing=false,openT=0,closeT=0,closeEndT=0,blockOpen=false,cooldown=0,selectBusy=false,pointerDown=false;
+ const dr=document.createElement('aside');
+ dr.id='v2Drawer';dr.setAttribute('aria-label','Ficha de actividad');
  const bg=document.createElement('div');bg.id='v2DrBg';
- const dr=document.createElement('aside');dr.id='v2Drawer';dr.setAttribute('aria-label','Ficha de actividad');
  document.body.append(bg,dr);
 
+ const hasModal=()=>!!document.querySelector('dialog[open]')||dr.classList.contains('on');
+
+ const openFull=()=>{
+  if(isFull||closing||!canHover()||!sec.classList.contains('on')||hasModal())return;
+  clearTimeout(closeT);clearTimeout(closeEndT);
+  isFull=true;
+  sec.classList.remove('v2-closing');
+  sec.classList.add('v2-full');
+  document.body.classList.add('v2-lock');
+  v2Bg.classList.add('on');
+  if(typeof snd==='function')snd('open');
+  requestAnimationFrame(()=>requestAnimationFrame(syncTopWidth));
+ };
+
+ const closeFull=(manual=false)=>{
+  clearTimeout(openT);clearTimeout(closeT);
+  if(!isFull||closing)return;
+  closing=true;
+  if(manual)blockOpen=true;
+  cooldown=Date.now()+600;
+  v2Bg.classList.remove('on');
+  sec.classList.add('v2-closing');
+  if(typeof snd==='function')snd('pop');
+  closeEndT=setTimeout(()=>{
+   sec.classList.remove('v2-full','v2-closing');
+   document.body.classList.remove('v2-lock');
+   isFull=false;closing=false;
+   requestAnimationFrame(syncTopWidth);
+   if(manual)setTimeout(()=>{if(!tw.matches(':hover'))blockOpen=false},380);
+  },230);
+ };
+
+ /* Protege selectores (Estatus) y arrastre de barras de scroll para que no se cierre solo */
+ tw.addEventListener('pointerdown',()=>{pointerDown=true;clearTimeout(openT)},{passive:true});
+ addEventListener('pointerup',()=>{pointerDown=false},{passive:true});
+ rb.addEventListener('focusin',e=>{if(e.target.matches('select,input,textarea'))selectBusy=true});
+ rb.addEventListener('focusout',e=>{if(e.target.matches('select,input,textarea'))setTimeout(()=>{if(!rb.contains(document.activeElement)||!document.activeElement.matches('select,input,textarea'))selectBusy=false},200)});
+ rb.addEventListener('change',()=>{setTimeout(()=>{selectBusy=false},250)});
+
+ /* Al pasar el cursor sobre la tabla → se expande */
+ tw.addEventListener('pointerenter',()=>{
+  clearTimeout(closeT);
+  if(isFull||closing||blockOpen||Date.now()<cooldown||!canHover()||hasModal()||pointerDown)return;
+  clearTimeout(openT);
+  openT=setTimeout(openFull,220);
+ });
+ tw.addEventListener('pointerleave',()=>{
+  clearTimeout(openT);
+  if(!isFull)blockOpen=false;
+ });
+
+ /* Al sacar el cursor fuera de la ventana expandida → se minimiza */
+ sec.addEventListener('pointerenter',()=>{if(isFull)clearTimeout(closeT)});
+ sec.addEventListener('pointerleave',e=>{
+  if(!isFull||closing)return;
+  if(hasModal()||selectBusy||pointerDown||e.buttons!==0)return;
+  clearTimeout(closeT);
+  closeT=setTimeout(()=>{
+   if(!isFull||closing||hasModal()||selectBusy||pointerDown||sec.matches(':hover'))return;
+   closeFull(false);
+  },260);
+ });
+
+ closeX.onclick=e=>{e.stopPropagation();closeFull(true)};
+ v2Bg.onclick=()=>closeFull(true);
+
+ /* 4. Ficha lateral Glass Lumen (doble clic en una fila) */
  let curDrId=null;
  const visibleIds=()=>[...rb.querySelectorAll('tr')].map(tr=>tr.querySelector('[data-s]')?.dataset.s||tr.querySelector('[data-e]')?.dataset.e).filter(Boolean);
  const closeDr=()=>{curDrId=null;dr.classList.remove('on');bg.classList.remove('on')};
@@ -10226,7 +10256,7 @@ body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(2
   if(document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'){
    if(dr.classList.contains('on')){e.preventDefault();closeDr()}
-   else if(sec.classList.contains('v2-full')){e.preventDefault();setFull(false)}
+   else if(isFull){e.preventDefault();closeFull(true)}
   }else if(dr.classList.contains('on')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
    const ids=visibleIds(),ix=ids.indexOf(curDrId);
    if(e.key==='ArrowLeft'&&ix>0)openDr(ids[ix-1]);
@@ -10234,12 +10264,14 @@ body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(2
   }
  });
 
- /* Sincronización automática al cambiar filtros, pestaña o tamaño */
  new MutationObserver(()=>requestAnimationFrame(syncTopWidth)).observe(rb,{childList:true});
- new MutationObserver(()=>{if(sec.classList.contains('on'))requestAnimationFrame(()=>applyZoom(zoom,false));else if(sec.classList.contains('v2-full'))setFull(false)}).observe(sec,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{
+  if(sec.classList.contains('on'))requestAnimationFrame(syncTopWidth);
+  else if(isFull)closeFull(true);
+ }).observe(sec,{attributes:true,attributeFilter:['class']});
  if(window.ResizeObserver){const ro=new ResizeObserver(()=>requestAnimationFrame(syncTopWidth));ro.observe(tw);ro.observe(tbl)}
- addEventListener('resize',()=>{applyZoom(zoom,false)});
- applyZoom(zoom,false);
+ addEventListener('resize',()=>{if(!canHover()&&isFull)closeFull(true);requestAnimationFrame(syncTopWidth)});
+ requestAnimationFrame(syncTopWidth);
 })();
 </script>
 <!-- ==================== FIN MODO PRO TABLA REGISTRO ==================== -->
