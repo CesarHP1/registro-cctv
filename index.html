@@ -5,11 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Registro de actividades técnicas · CCTV</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --or:#E8590C;--or2:#FF7A2F;--or-glow:rgba(232,89,12,.35);
@@ -2769,9 +2766,14 @@ function renderPri3D(rows){
  vp.addEventListener("wheel",e=>{e.preventDefault();lastAct=performance.now();ZOOM=clamp(ZOOM*Math.exp(-e.deltaY*.001),.6,1.8)},{passive:false});
  vp.onkeydown=e=>{const k=e.key;let u=1;if(k==="ArrowLeft")YAW=clamp(YAW-3,-38,38);else if(k==="ArrowRight")YAW=clamp(YAW+3,-38,38);else if(k==="ArrowUp")PITCH=clamp(PITCH+2,4,40);else if(k==="ArrowDown")PITCH=clamp(PITCH-2,4,40);else if(k==="+"||k==="=")ZOOM=clamp(ZOOM+.05,.6,1.8);else if(k==="-")ZOOM=clamp(ZOOM-.05,.6,1.8);else if(k==="r"||k==="R"||k==="Enter"||k===" "){replay();rip(vp.clientWidth/2,vp.clientHeight*.55)}else u=0;if(u){e.preventDefault();lastAct=performance.now()}};
  priResizeFn=layout;addEventListener("resize",priResizeFn);
+ const _gateP=document.getElementById("gate");
+ let _priVis=true;
+ const _priIO="IntersectionObserver" in window?new IntersectionObserver(es=>{_priVis=!!es[0]?.isIntersecting},{rootMargin:"180px 0px"}):null;
+ if(_priIO)_priIO.observe(vp);
  let last=performance.now();
  const frame=now=>{
-  if(!vp.isConnected){priRaf=0;return}
+  if(!vp.isConnected){if(_priIO)_priIO.disconnect();priRaf=0;return}
+  if(document.hidden||(_gateP&&!_gateP.classList.contains("off"))||!_priVis){last=now;priRaf=requestAnimationFrame(frame);return}
   if(vp.clientHeight<=0){needReplay=true;last=now;priRaf=requestAnimationFrame(frame);return}
   if(!needReplay&&(needTrend||hoverI>=0)){updateTrend();needTrend=false}
   if(needReplay){needReplay=false;layout();replay();last=now}
@@ -2959,9 +2961,14 @@ function renderEst3D(rows){
  vp.onpointerup=endDrag;vp.onpointercancel=()=>{dragging=false;vp.classList.remove("grabbing")};
  vp.addEventListener("wheel",e=>{e.preventDefault();lastAct=performance.now();ZOOM=clamp(ZOOM*Math.exp(-e.deltaY*.001),.72,1.45)},{passive:false});
 
+ const _gateE=document.getElementById("gate");
+ let _estVis=true;
+ const _estIO="IntersectionObserver" in window?new IntersectionObserver(es=>{_estVis=!!es[0]?.isIntersecting},{rootMargin:"180px 0px"}):null;
+ if(_estIO)_estIO.observe(vp);
  let last=performance.now(),totalTime=0;
  const frame=now=>{
-  if(!root.isConnected){estRaf=0;return}
+  if(!root.isConnected){if(_estIO)_estIO.disconnect();estRaf=0;return}
+  if(document.hidden||(_gateE&&!_gateE.classList.contains("off"))||!_estVis){last=now;estRaf=requestAnimationFrame(frame);return}
   if(vp.clientHeight<=0){needReplay=true;last=now;estRaf=requestAnimationFrame(frame);return}
   if(needReplay){needReplay=false;replay();last=now}
   const dt=Math.min(.05,(now-last)/1000);last=now;totalTime+=dt;
@@ -3115,8 +3122,13 @@ function mountAvance3D(){
  vp.onpointerup=e=>{if(!drag)return;drag=false;vp.classList.remove("grabbing");lastAct=performance.now();if(mv<6&&performance.now()-dT<450){const r=vp.getBoundingClientRect(),rp=document.createElement("div");rp.className="av-rip";rp.style.left=(e.clientX-r.left)+"px";rp.style.top=(e.clientY-r.top)+"px";vp.appendChild(rp);setTimeout(()=>rp.remove(),680);AV_ASMR.swell();replayAll()}};
  vp.onpointercancel=()=>{drag=false;vp.classList.remove("grabbing")};
 
+ const _gateA=document.getElementById("gate");
+ let _avVis=true;
+ const _avIO="IntersectionObserver" in window?new IntersectionObserver(es=>{_avVis=!!es[0]?.isIntersecting},{rootMargin:"180px 0px"}):null;
+ if(_avIO)_avIO.observe(vp);
  const frame=now=>{
-  if(!vp.isConnected){av3Raf=0;return}
+  if(!vp.isConnected){if(_avIO)_avIO.disconnect();av3Raf=0;return}
+  if(document.hidden||(_gateA&&!_gateA.classList.contains("off"))||!_avVis){lastN=now;av3Raf=requestAnimationFrame(frame);return}
   if(vp.clientHeight<=0){needReplay=true;lastN=now;av3Raf=requestAnimationFrame(frame);return}
   if(needReplay){needReplay=false;replayAll();lastN=now}
   const dt=Math.min(.05,(now-lastN)/1000);lastN=now;tT+=dt;
@@ -3982,9 +3994,12 @@ renderInv();syncBar();cloudPullInv();
  const STEP=6,OFF=180,ptr={el:null,x:0,y:0};
  const box=$("#kpis");
  if(!box)return;
+ const v1El=$("#v1"),gateEl=$("#gate");
  const stateByEl=new WeakMap();
  const prevByKey=new Map();
  const sizes=new WeakMap();
+ const visSet=new WeakSet();
+ let boxVis=true;
  let els=[...box.querySelectorAll(".k")];
  const ro="ResizeObserver" in window?new ResizeObserver(es=>{
   for(const e of es){
@@ -3992,12 +4007,23 @@ renderInv();syncBar();cloudPullInv();
    if(cr.width&&cr.height)sizes.set(e.target,{w:cr.width,h:cr.height});
   }
  }):null;
+ const io="IntersectionObserver" in window?new IntersectionObserver(es=>{
+  for(const e of es){
+   if(e.target===box){boxVis=e.isIntersecting;continue}
+   if(e.isIntersecting)visSet.add(e.target);else visSet.delete(e.target);
+  }
+ },{rootMargin:OFF+"px 0px"}):null;
+ if(io)io.observe(box);
  const syncEls=()=>{
   els=[...box.querySelectorAll(".k")];
-  if(ro){
-   ro.disconnect();
-   els.forEach(el=>{const cv=el.querySelector("canvas.spkc");if(cv)ro.observe(cv)});
-  }
+  if(ro)ro.disconnect();
+  if(io){io.disconnect();io.observe(box)}
+  els.forEach(el=>{
+   const cv=el.querySelector("canvas.spkc");
+   if(cv&&ro)ro.observe(cv);
+   const cam=el.querySelector(".k-cam");
+   if(cam&&io){if(boxVis)visSet.add(cam);io.observe(cam)}
+  });
  };
  syncEls();
  new MutationObserver(syncEls).observe(box,{childList:true});
@@ -4082,18 +4108,16 @@ renderInv();syncBar();cloudPullInv();
  function loop(now){
   const dt=last?Math.min(.05,Math.max(.001,(now-last)/1000)):.016;
   last=now;
-  if(!document.hidden&&$("#v1").classList.contains("on")&&$("#gate").classList.contains("off")){
+  if(!document.hidden&&(!v1El||v1El.classList.contains("on"))&&(!gateEl||gateEl.classList.contains("off"))){
    const k=dt*60;
    const cards=els.map((el,i)=>getState(el,i));
    cards.forEach(c=>read(c,now));
    const total=(cards.find(c=>c.type==="registradas")||{}).val||0;
-   const vh=innerHeight;
    const dpr=Math.min(devicePixelRatio||1,2);
-   /* Fase 1: lecturas de geometría en lote (evita layout thrashing al hacer scroll) */
+   /* Fase 1: visibilidad vía IntersectionObserver y medidas vía ResizeObserver (sin layout thrashing) */
    const plan=cards.map(c=>{
     if(!c.kn||!c.cv||!c.cam||!c.ctx)return null;
-    const rc=c.cam.getBoundingClientRect();
-    const vis=rc.bottom>=-OFF&&rc.top<=vh+OFF;
+    const vis=io?visSet.has(c.cam):true;
     let sz=sizes.get(c.cv);
     if(vis&&(!sz||!sz.w||!sz.h)){
      const w=c.cv.clientWidth,h=c.cv.clientHeight;
@@ -4717,6 +4741,13 @@ renderInv();syncBar();cloudPullInv();
  if(!f)return;
  window._initPeso=()=>{
   if(f.dataset.ok)return;f.dataset.ok="1";
+  const pBox=document.getElementById("pesoBox")||f;
+  let pesoVis=true;
+  const sendVis=v=>{pesoVis=v;try{f.contentWindow&&f.contentWindow.postMessage({type:"peso-vis",vis:v},"*")}catch(_){}};
+  f.addEventListener("load",()=>sendVis(pesoVis),{once:true});
+  if("IntersectionObserver" in window){
+   new IntersectionObserver(es=>{sendVis(!!es[0]?.isIntersecting)},{rootMargin:"200px 0px"}).observe(pBox);
+  }
   f.srcdoc=`<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -9500,10 +9531,11 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     }
   }
 
-  function mostrar(v){
+ function mostrar(v){
     if(v&&gateAbierto()) return;
     wrap.classList.toggle('ver',v);
-    if(!v){pendChat=null;cap.classList.remove('escribe');resp.classList.remove('ver');clearTimeout(tr);inp.value='';inp.blur();}
+    if(v) kickLoop();
+    else{pendChat=null;cap.classList.remove('escribe');resp.classList.remove('ver');clearTimeout(tr);inp.value='';inp.blur();}
   }
   const ocupada=()=>!!pendChat||performance.now()<habla||inp.value||resp.classList.contains('ver')||document.activeElement===inp;
 
