@@ -2252,12 +2252,9 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
   <tbody id="ib"></tbody>
  </table></div>
 </section>
-  <section class="sec" id="v6">
-  <div class="card">
-   <h3>Cámaras · Monitoreo de equipos CCTV</h3>
-   <p class="hint">Aquí irá el estatus completo por IP: activa, caída, en proceso, escalada, desde cuándo se perdió, cuándo se recuperó e historial de fallas.</p>
-  </div>
- </section>
+ <section class="sec" id="v6">
+   <div id="almRoot"></div>
+  </section>
 </div>
 <footer><div class="ft"><div class="ft-l"><img class="lg" id="lg3" alt="Grupo Truper"><div><b>Registro de actividades técnicas · CCTV</b><span>Central de Alertas y Monitoreo</span></div></div><div class="ft-c">© <span id="yr">2026</span></div><div class="ft-r"><span class="dot off" id="ftd"></span><span id="fts">Conectando con la nube…</span><button type="button" class="ft-b" id="ftx">Respaldar (JSON)</button><button type="button" class="ft-b" id="fti">Restaurar</button></div></div></footer>
 <dialog id="dlg"><form id="f"></form></dialog>
@@ -10704,5 +10701,489 @@ body.dark #v2Drawer .dr-box{background:rgba(255,255,255,.05);border-color:rgba(2
 })();
 </script>
 <!-- ==================== FIN SCROLL REVEAL v2 ==================== -->
+  <!-- ==================== ALMACENES 3D + CHECKLIST CÁMARAS CCTV ==================== -->
+<style>
+#almRoot{display:grid;gap:14px}
+.alm-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.alm-top h3{margin:0;border:0;padding:0;font-size:15.5px;color:var(--or)}
+.alm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.alm-kpi{background:rgba(255,255,255,.86);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;text-align:center;box-shadow:0 4px 14px -8px rgba(0,0,0,.12)}
+body.dark .alm-kpi{background:rgba(27,30,36,.78);border-color:#2E3440}
+.alm-kpi small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--sl)}
+.alm-kpi b{display:block;font-size:26px;line-height:1.15;margin-top:2px;color:var(--ch);font-variant-numeric:tabular-nums}
+body.dark .alm-kpi b{color:#F2F6FF}
+.alm-kpi.ok b{color:#2E9D4F}.alm-kpi.bad b{color:#D64541}.alm-kpi.wip b{color:#F2B01E}.alm-kpi.esc b{color:#2F80ED}
+
+.alm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.alm-card{
+  --ac:#E8590C;
+  position:relative;overflow:hidden;border-radius:16px;padding:16px;
+  background:linear-gradient(155deg,rgba(255,255,255,.94),rgba(244,247,252,.84));
+  border:1px solid var(--ln);border-top:4px solid var(--ac);
+  box-shadow:0 10px 28px -14px rgba(43,47,54,.2);
+  display:grid;gap:12px;cursor:pointer;
+  transition:transform .28s var(--ease),box-shadow .28s var(--ease),border-color .28s;
+}
+body.dark .alm-card{
+  background:linear-gradient(155deg,rgba(32,37,48,.92),rgba(18,21,28,.96));
+  border-color:#2E3440;border-top-color:var(--ac);
+  box-shadow:0 14px 34px -14px rgba(0,0,0,.65);
+}
+.alm-card:hover{transform:translateY(-4px);border-color:var(--ac);box-shadow:0 18px 36px -14px color-mix(in srgb,var(--ac) 38%,transparent)}
+.alm-card-hd{display:flex;align-items:center;gap:12px}
+.alm-ic{width:46px;height:46px;flex:0 0 46px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--ac) 16%,transparent);border:1px solid color-mix(in srgb,var(--ac) 38%,transparent)}
+.alm-card-hd b{display:block;font-size:17px;color:var(--ch);letter-spacing:.2px}
+body.dark .alm-card-hd b{color:#F2F6FF}
+.alm-card-hd span{display:block;font-size:12px;color:var(--sl);margin-top:2px}
+.alm-bar{height:8px;border-radius:99px;background:#E5E7EB;overflow:hidden;display:flex}
+body.dark .alm-bar{background:#252A34}
+.alm-bar i{display:block;height:100%;transition:width .5s var(--ease)}
+.alm-chips{display:flex;flex-wrap:wrap;gap:6px}
+.alm-chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.06);color:var(--ch)}
+body.dark .alm-chip{background:rgba(255,255,255,.07);color:#E2E8F0}
+.alm-chip.ok{background:rgba(46,157,79,.14);color:#1E7E3E}body.dark .alm-chip.ok{color:#6BE79A}
+.alm-chip.bad{background:rgba(214,69,65,.14);color:#B02A2E}body.dark .alm-chip.bad{color:#FF8680}
+.alm-chip.wip{background:rgba(242,176,30,.18);color:#9A6700}body.dark .alm-chip.wip{color:#FFD966}
+.alm-chip.esc{background:rgba(47,128,237,.15);color:#1B5FC4}body.dark .alm-chip.esc{color:#7DB8FF}
+.alm-card-ft{display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--ln)}
+.alm-card-ft .bt{flex:1 1 auto;text-align:center}
+
+.alm-bar-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 14px}
+body.dark .alm-bar-top{background:#1B1E24;border-color:#2E3440}
+.alm-bar-top .alm-ttl{flex:1;min-width:180px}
+.alm-bar-top .alm-ttl b{display:block;font-size:16px;color:var(--or)}
+.alm-bar-top .alm-ttl small{color:var(--sl);font-size:12px}
+.alm-tw{max-height:max(260px,calc(100vh - 380px));overflow:auto;background:#fff;border:1px solid var(--ln);border-radius:12px}
+body.dark .alm-tw{background:#1B1E24;border-color:#2E3440}
+.alm-tbl{width:100%;min-width:1050px;font-size:12.5px;border-collapse:collapse}
+.alm-tbl th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,var(--ch),var(--ch2));color:#fff;padding:10px 8px;text-align:left;border-bottom:3px solid var(--or);white-space:nowrap}
+.alm-tbl td{padding:8px;border-bottom:1px solid var(--ln);vertical-align:middle}
+.alm-tbl tbody tr:nth-child(even) td{background:var(--ze)}
+.alm-tbl tbody tr:hover td{background:#FFE7D1}
+body.dark .alm-tbl tbody tr:hover td{background:#2F231B}
+.alm-tbl select{font:700 12px Arial;padding:4px 7px;border-radius:7px;border:1px solid var(--ln);background:#fff;cursor:pointer}
+body.dark .alm-tbl select{background:#13161B;border-color:#323846}
+.alm-add-card{border-style:dashed;place-items:center;text-align:center;color:var(--sl);min-height:190px;padding:24px}
+.alm-add-card b{color:var(--ch);font-size:14px}body.dark .alm-add-card b{color:#E2E8F0}
+
+#almViewer{
+  position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;
+  background:#0a0e15;color:#f1f5f9;
+}
+#almViewer[hidden]{display:none!important}
+.alm-vh{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 16px;background:rgba(12,17,28,.96);border-bottom:2px solid var(--or);flex:0 0 auto;
+}
+.alm-vh b{font-size:15px;color:#fff;margin-right:auto}
+.alm-vh .bt{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.22);color:#fff}
+.alm-vh .bt:hover{background:var(--or);border-color:var(--or);color:#fff}
+.alm-vbody{flex:1 1 auto;position:relative;display:flex;min-height:0;overflow:hidden}
+#almFrame{flex:1 1 auto;width:100%;height:100%;border:0;background:#0a0e15}
+#almDrawer{
+  width:min(360px,92vw);height:100%;flex:0 0 auto;
+  background:rgba(15,20,30,.96);border-left:1px solid rgba(255,255,255,.16);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+#almDrawer[hidden]{display:none!important}
+.alm-dr-hd{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.alm-dr-hd b{font-size:13.5px;color:#fff}
+.alm-dr-bd{flex:1;overflow-y:auto;padding:10px;display:grid;gap:8px;align-content:start}
+.alm-dr-it{padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:12px;display:grid;gap:3px}
+.alm-dr-it b{color:#fff;font-family:var(--lm-mono,monospace)}
+.alm-dr-it span{color:#cbd5e1}
+
+#almDlg form{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#almDlg h2,#almHistDlg h2{grid-column:1/-1;margin:0;color:var(--or);font-size:18px;border-bottom:2px solid #FFE4D1;padding-bottom:8px}
+body.dark #almDlg h2,body.dark #almHistDlg h2{border-bottom-color:rgba(223,241,255,.18)}
+#almDlg label{font-size:12.5px;font-weight:700;color:var(--sl);display:grid;gap:4px}
+#almDlg input,#almDlg select,#almDlg textarea{padding:9px;border:1px solid var(--ln);border-radius:8px;font:13px Arial;width:100%;color:var(--ch);background:#fff}
+body.dark #almDlg input,body.dark #almDlg select,body.dark #almDlg textarea{background:#13161B;color:#EAECEF;border-color:#323846;color-scheme:dark}
+#almDlg .w{grid-column:1/-1}
+#almHistBody{padding:20px;display:grid;gap:10px;overflow-y:auto;max-height:70vh}
+.alm-hrow{padding:9px 12px;border-radius:10px;border:1px solid var(--ln);background:rgba(15,23,42,.03);font-size:12.5px}
+body.dark .alm-hrow{background:rgba(255,255,255,.05);border-color:rgba(223,241,255,.14)}
+.alm-hrow small{display:block;color:var(--sl);margin-bottom:2px}
+@media(max-width:760px){#almDlg form{grid-template-columns:1fr}#almDrawer{position:absolute;right:0;top:0;bottom:0;z-index:5}}
+@media print{#almViewer{display:none!important}}
+</style>
+
+<div id="almViewer" hidden role="dialog" aria-modal="true" aria-label="Vista 3D del almacén">
+  <div class="alm-vh">
+    <b id="almVTitle">Almacén 3D</b>
+    <span id="almVStats" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+    <button type="button" class="bt" id="almVList">📋 Checklist</button>
+    <button type="button" class="bt" id="almVFull">⛶ Pantalla completa</button>
+    <button type="button" class="bt" id="almVClose">✕ Cerrar</button>
+  </div>
+  <div class="alm-vbody">
+    <iframe id="almFrame" title="Almacén 3D" allow="fullscreen"></iframe>
+    <aside id="almDrawer" hidden>
+      <div class="alm-dr-hd">
+        <b>Checklist de cámaras</b>
+        <button type="button" class="bt" id="almDrAdd" style="padding:4px 9px;font-size:11.5px">+ Cámara</button>
+      </div>
+      <div class="alm-dr-bd" id="almDrBody"></div>
+    </aside>
+  </div>
+</div>
+
+<dialog id="almDlg">
+  <form id="almForm">
+    <h2 id="almDlgTtl">Nueva cámara</h2>
+    <label>IP del equipo <input name="ip" type="text" required placeholder="Ej. 192.168.16.3"></label>
+    <label>Estatus <select name="estatus"><option>Activa</option><option>Caída</option><option>En proceso</option><option>Escalada</option></select></label>
+    <label>Nombre / Ubicación <input name="nombre" type="text" required placeholder="Ej. Andén 05 exterior"></label>
+    <label>Zona / Sector <input name="zona" type="text" placeholder="Ej. Andenes / Interior / Acceso"></label>
+    <label>Tipo de cámara <select name="tipo"><option>Bala</option><option>Domo</option><option>PTZ</option><option>LPR</option><option>NVR / DVR</option><option>Otro</option></select></label>
+    <label>Caída desde <input name="perdidaDesde" type="datetime-local"></label>
+    <label>Recuperada el <input name="recuperadaEn" type="datetime-local"></label>
+    <label class="w">Notas / Observaciones <textarea name="notas" rows="3" placeholder="Ej. Sin video por cable dañado, pendiente de revisión en altura..."></textarea></label>
+    <div class="w ac2">
+      <button type="button" class="bt" id="almDlgCan">Cancelar</button>
+      <button type="submit" class="bt pr">Guardar cámara</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="almHistDlg">
+  <div id="almHistBody"></div>
+</dialog>
+
+<script>
+(()=>{
+'use strict';
+
+/* LISTA DE ALMACENES — Para agregar otro almacén, copia un bloque {} */
+const ALMACENES = [
+  {
+    id: 'cdr-sfor',
+    nombre: 'CDR SFOR',
+    subtitulo: 'Centro de Distribución Regional · 31 andenes',
+    archivo: 'almacen-sfor.html',
+    color: '#E8590C',
+    icono: '🏭'
+  }
+];
+
+const K_ALM = 'registroCCTV.almacenesCamaras.v1';
+const A_EST = ['Activa','Caída','En proceso','Escalada'];
+const A_COL = {'Activa':'#2E9D4F','Caída':'#D64541','En proceso':'#F2B01E','Escalada':'#2F80ED'};
+
+const aEsc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const aUid = () => 'cam_' + Math.random().toString(36).slice(2,10);
+const aNowInput = () => {const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const aFmtDT = s => {if(!s)return'—';const [d,t]=String(s).replace('T',' ').split(' ');return d.split('-').reverse().join('/')+(t?' '+t.slice(0,5):'')};
+
+let DB = {};
+try{const raw=JSON.parse(localStorage.getItem(K_ALM));if(raw&&typeof raw==='object')DB=raw}catch(_){}
+const saveDB = () => {try{localStorage.setItem(K_ALM,JSON.stringify(DB))}catch(_){}};
+const getCams = id => (Array.isArray(DB[id])?DB[id]:[]);
+const setCams = (id,list) => {DB[id]=list;saveDB()};
+
+let curAlmId = null;
+let editCamId = null;
+let qTxt = '', fEst = '';
+
+const root = document.getElementById('almRoot');
+if(!root) return;
+
+function statsOf(list){
+  const s = {total:list.length,'Activa':0,'Caída':0,'En proceso':0,'Escalada':0};
+  list.forEach(c=>{if(s[c.estatus]!==undefined)s[c.estatus]++});
+  return s;
+}
+
+function renderStatsChips(s){
+  return `<span class="alm-chip ok">● ${s.Activa} Activas</span>`
+    + `<span class="alm-chip bad">● ${s['Caída']} Caídas</span>`
+    + `<span class="alm-chip wip">● ${s['En proceso']} En proceso</span>`
+    + `<span class="alm-chip esc">● ${s.Escalada} Escaladas</span>`;
+}
+
+function render(){
+  if(!curAlmId){
+    const allList = ALMACENES.flatMap(a=>getCams(a.id));
+    const gs = statsOf(allList);
+    root.innerHTML = `
+      <div class="card" style="display:grid;gap:14px">
+        <div class="alm-top">
+          <div>
+            <h3>Cámaras · Almacenes y Checklists CCTV</h3>
+            <p class="hint" style="margin:4px 0 0">Selecciona un almacén para administrar su checklist de cámaras por IP o abrir su vista 3D.</p>
+          </div>
+          <span class="vinfo">${ALMACENES.length} almacén(es) configurado(s)</span>
+        </div>
+        <div class="alm-kpis">
+          <div class="alm-kpi"><small>Total cámaras</small><b>${gs.total}</b></div>
+          <div class="alm-kpi ok"><small>Activas</small><b>${gs.Activa}</b></div>
+          <div class="alm-kpi bad"><small>Caídas</small><b>${gs['Caída']}</b></div>
+          <div class="alm-kpi wip"><small>En proceso</small><b>${gs['En proceso']}</b></div>
+          <div class="alm-kpi esc"><small>Escaladas</small><b>${gs.Escalada}</b></div>
+        </div>
+        <div class="alm-grid">
+          ${ALMACENES.map(a=>{
+            const s = statsOf(getCams(a.id));
+            const pct = k => s.total ? (s[k]*100/s.total).toFixed(1)+'%' : '0%';
+            return `<div class="alm-card" style="--ac:${aEsc(a.color)}" data-open="${aEsc(a.id)}">
+              <div class="alm-card-hd">
+                <div class="alm-ic">${a.icono||'🏭'}</div>
+                <div><b>${aEsc(a.nombre)}</b><span>${aEsc(a.subtitulo)}</span></div>
+              </div>
+              <div class="alm-bar" title="Distribución de estatus">
+                <i style="width:${pct('Activa')};background:#2E9D4F"></i>
+                <i style="width:${pct('En proceso')};background:#F2B01E"></i>
+                <i style="width:${pct('Escalada')};background:#2F80ED"></i>
+                <i style="width:${pct('Caída')};background:#D64541"></i>
+              </div>
+              <div class="alm-chips">
+                <span class="alm-chip">${s.total} cámara(s)</span>
+                ${renderStatsChips(s)}
+              </div>
+              <div class="alm-card-ft">
+                <button type="button" class="bt" data-open="${aEsc(a.id)}">📋 Checklist</button>
+                <button type="button" class="bt pr" data-3d="${aEsc(a.id)}">🏭 Abrir 3D</button>
+              </div>
+            </div>`;
+          }).join('')}
+          <div class="alm-card alm-add-card" style="cursor:default">
+            <div>
+              <div style="font-size:28px;margin-bottom:6px">＋</div>
+              <b>¿Agregar otro almacén?</b>
+              <p class="hint" style="margin:6px 0 0">Sube su <code>.html</code> a GitHub y añade un bloque en la lista <code>ALMACENES</code> del código.</p>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const alm = ALMACENES.find(a=>a.id===curAlmId);
+  if(!alm){curAlmId=null;render();return}
+  const all = getCams(alm.id);
+  const s = statsOf(all);
+  const L = all.filter(c=>{
+    const mE = !fEst || c.estatus===fEst;
+    const ql = qTxt.toLowerCase();
+    const mQ = !ql || [c.ip,c.nombre,c.zona,c.tipo,c.notas].some(v=>String(v||'').toLowerCase().includes(ql));
+    return mE && mQ;
+  }).sort((a,b)=>String(a.ip||'').localeCompare(String(b.ip||''),undefined,{numeric:true}));
+
+  root.innerHTML = `
+    <div class="alm-bar-top">
+      <button type="button" class="bt" id="almBack">← Almacenes</button>
+      <div class="alm-ttl">
+        <b>${alm.icono||'🏭'} ${aEsc(alm.nombre)}</b>
+        <small>${aEsc(alm.subtitulo)} · ${s.total} cámara(s) registradas</small>
+      </div>
+      <button type="button" class="bt" id="almOpen3D">🏭 Abrir Almacén 3D</button>
+      <button type="button" class="bt pr" id="almNewCam">+ Agregar cámara</button>
+    </div>
+    <div class="alm-kpis">
+      <div class="alm-kpi"><small>Total</small><b>${s.total}</b></div>
+      <div class="alm-kpi ok"><small>Activas</small><b>${s.Activa}</b></div>
+      <div class="alm-kpi bad"><small>Caídas</small><b>${s['Caída']}</b></div>
+      <div class="alm-kpi wip"><small>En proceso</small><b>${s['En proceso']}</b></div>
+      <div class="alm-kpi esc"><small>Escaladas</small><b>${s.Escalada}</b></div>
+    </div>
+    <div class="fl">
+      <input type="search" id="almQ" value="${aEsc(qTxt)}" placeholder="Buscar por IP, ubicación, zona...">
+      <select id="almFE">
+        <option value="">Todos los estatus</option>
+        ${A_EST.map(e=>`<option${e===fEst?' selected':''}>${e}</option>`).join('')}
+      </select>
+      <small>${L.length} de ${s.total} cámara(s)</small>
+      <span class="sp"></span>
+      <button type="button" class="bt" id="almExp">Exportar CSV</button>
+    </div>
+    <div class="alm-tw">
+      <table class="alm-tbl">
+        <thead>
+          <tr>
+            <th>IP</th><th>Ubicación / Cámara</th><th>Zona</th><th>Tipo</th>
+            <th>Estatus</th><th>Caída desde</th><th>Recuperada el</th><th>Notas</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${L.map(c=>`<tr>
+            <td><b style="font-family:var(--lm-mono,monospace)">${aEsc(c.ip)}</b></td>
+            <td>${aEsc(c.nombre)}</td>
+            <td>${aEsc(c.zona||'—')}</td>
+            <td>${aEsc(c.tipo||'—')}</td>
+            <td>
+              <select data-cest="${aEsc(c.id)}" style="color:${A_COL[c.estatus]||'#2B2F36'}">
+                ${A_EST.map(e=>`<option${e===c.estatus?' selected':''}>${e}</option>`).join('')}
+              </select>
+            </td>
+            <td style="white-space:nowrap">${aFmtDT(c.perdidaDesde)}</td>
+            <td style="white-space:nowrap">${aFmtDT(c.recuperadaEn)}</td>
+            <td>${aEsc(c.notas||'—')}</td>
+            <td style="white-space:nowrap;text-align:right">
+              <button type="button" class="bt" data-chist="${aEsc(c.id)}" title="Historial de fallas">🕒 ${(c.historial||[]).length}</button>
+              <button type="button" class="bt" data-cedit="${aEsc(c.id)}">Editar</button>
+              <button type="button" class="bt" data-cdel="${aEsc(c.id)}" title="Eliminar">✕</button>
+            </td>
+          </tr>`).join('') || `<tr><td colspan="9" style="text-align:center;padding:28px;color:var(--sl)">Aún no hay cámaras en ${aEsc(alm.nombre)}. Pulsa «+ Agregar cámara».</td></tr>`}
+        </tbody>
+      </table>
+    </div>`;
+
+  const qEl = document.getElementById('almQ');
+  if(qEl) qEl.oninput = e => {qTxt=e.target.value;const pos=e.target.selectionStart;render();const n=document.getElementById('almQ');if(n){n.focus();n.setSelectionRange(pos,pos)}};
+  const feEl = document.getElementById('almFE');
+  if(feEl) feEl.onchange = e => {fEst=e.target.value;render()};
+  document.getElementById('almBack').onclick = () => {curAlmId=null;qTxt='';fEst='';render()};
+  document.getElementById('almOpen3D').onclick = () => openViewer(alm.id);
+  document.getElementById('almNewCam').onclick = () => openCamModal(alm.id,null);
+  document.getElementById('almExp').onclick = () => exportCSV(alm);
+}
+
+function exportCSV(alm){
+  const list = getCams(alm.id);
+  const rows = [['Almacén','IP','Ubicación','Zona','Tipo','Estatus','Caída desde','Recuperada el','Notas']];
+  list.forEach(c=>rows.push([alm.nombre,c.ip,c.nombre,c.zona||'',c.tipo||'',c.estatus,aFmtDT(c.perdidaDesde),aFmtDT(c.recuperadaEn),c.notas||'']));
+  const csv = '\ufeff' + rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download = `checklist-${alm.id}-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+
+root.addEventListener('click',e=>{
+  const b3d = e.target.closest('[data-3d]');
+  if(b3d){e.stopPropagation();openViewer(b3d.dataset['3d']);return}
+  const bo = e.target.closest('[data-open]');
+  if(bo){curAlmId=bo.dataset.open;qTxt='';fEst='';render();if(typeof snd==='function')snd('pop');return}
+  const be = e.target.closest('[data-cedit]');
+  if(be){openCamModal(curAlmId,be.dataset.cedit);return}
+  const bh = e.target.closest('[data-chist]');
+  if(bh){openHist(curAlmId,bh.dataset.chist);return}
+  const bd = e.target.closest('[data-cdel]');
+  if(bd&&confirm('¿Eliminar esta cámara del checklist?')){
+    setCams(curAlmId,getCams(curAlmId).filter(x=>x.id!==bd.dataset.cdel));
+    render();renderDrawer();if(typeof snd==='function')snd('del');
+  }
+});
+
+root.addEventListener('change',e=>{
+  const id = e.target.dataset.cest;
+  if(!id||!curAlmId) return;
+  const list = getCams(curAlmId), c = list.find(x=>x.id===id);
+  if(!c) return;
+  const prev = c.estatus, next = e.target.value;
+  if(prev===next) return;
+  const now = aNowInput();
+  c.estatus = next;
+  if(prev==='Activa' && next!=='Activa'){c.perdidaDesde=now;c.recuperadaEn=''}
+  else if(prev!=='Activa' && next==='Activa'){c.recuperadaEn=now}
+  c.historial = Array.isArray(c.historial)?c.historial:[];
+  c.historial.unshift({fecha:aFmtDT(now),evento:`${prev} → ${next}`,detalle:c.notas||''});
+  setCams(curAlmId,list);render();renderDrawer();
+  if(typeof snd==='function')snd(next==='Activa'?'done':'pop');
+});
+
+const dlg = document.getElementById('almDlg'), form = document.getElementById('almForm');
+let modalAlmId = null;
+function openCamModal(almId,camId){
+  modalAlmId = almId; editCamId = camId;
+  const c = camId ? getCams(almId).find(x=>x.id===camId) : null;
+  document.getElementById('almDlgTtl').textContent = c ? `Editar cámara · ${c.ip}` : 'Nueva cámara';
+  const d = c || {ip:'',estatus:'Activa',nombre:'',zona:'',tipo:'Bala',perdidaDesde:'',recuperadaEn:'',notas:''};
+  ['ip','estatus','nombre','zona','tipo','perdidaDesde','recuperadaEn','notas'].forEach(k=>{form.elements[k].value=d[k]||''});
+  dlg.showModal();
+  if(typeof snd==='function')snd('open');
+}
+document.getElementById('almDlgCan').onclick = () => dlg.close();
+dlg.onclick = e => {if(e.target===dlg)dlg.close()};
+form.onsubmit = e => {
+  e.preventDefault();
+  const list = getCams(modalAlmId).slice();
+  const data = {};
+  ['ip','estatus','nombre','zona','tipo','perdidaDesde','recuperadaEn','notas'].forEach(k=>data[k]=form.elements[k].value.trim());
+  const now = aNowInput();
+  if(editCamId){
+    const c = list.find(x=>x.id===editCamId);
+    if(c){
+      if(c.estatus!==data.estatus){
+        c.historial = Array.isArray(c.historial)?c.historial:[];
+        c.historial.unshift({fecha:aFmtDT(now),evento:`${c.estatus} → ${data.estatus}`,detalle:data.notas||''});
+        if(c.estatus==='Activa'&&data.estatus!=='Activa'&&!data.perdidaDesde)data.perdidaDesde=now;
+        if(c.estatus!=='Activa'&&data.estatus==='Activa'&&!data.recuperadaEn)data.recuperadaEn=now;
+      }
+      Object.assign(c,data);
+    }
+  }else{
+    const hist = [{fecha:aFmtDT(now),evento:`Registro inicial (${data.estatus})`,detalle:data.notas||''}];
+    if(data.estatus!=='Activa'&&!data.perdidaDesde)data.perdidaDesde=now;
+    list.push(Object.assign({id:aUid(),historial:hist},data));
+  }
+  setCams(modalAlmId,list);dlg.close();render();renderDrawer();
+  if(typeof snd==='function')snd('ok');
+};
+
+const hDlg = document.getElementById('almHistDlg'), hBody = document.getElementById('almHistBody');
+function openHist(almId,camId){
+  const c = getCams(almId).find(x=>x.id===camId);if(!c)return;
+  const h = Array.isArray(c.historial)?c.historial:[];
+  hBody.innerHTML = `<h2>🕒 Historial · ${aEsc(c.ip)} (${aEsc(c.nombre)})</h2>`
+    + (h.map(x=>`<div class="alm-hrow"><small>${aEsc(x.fecha)}</small><b>${aEsc(x.evento)}</b>${x.detalle?`<div>${aEsc(x.detalle)}</div>`:''}</div>`).join('') || '<p class="hint">Sin eventos registrados.</p>')
+    + `<div class="ac2"><button type="button" class="bt pr" id="almHCls">Cerrar</button></div>`;
+  hBody.querySelector('#almHCls').onclick = () => hDlg.close();
+  hDlg.showModal();
+}
+hDlg.onclick = e => {if(e.target===hDlg)hDlg.close()};
+
+const viewer = document.getElementById('almViewer'),
+      frame  = document.getElementById('almFrame'),
+      drawer = document.getElementById('almDrawer');
+let viewerAlmId = null;
+
+function renderDrawer(){
+  if(!viewerAlmId) return;
+  const list = getCams(viewerAlmId), s = statsOf(list);
+  document.getElementById('almVStats').innerHTML = renderStatsChips(s);
+  document.getElementById('almDrBody').innerHTML = list.map(c=>`
+    <div class="alm-dr-it" style="border-left:3px solid ${A_COL[c.estatus]||'#64748b'}">
+      <b>${aEsc(c.ip)} · ${aEsc(c.estatus)}</b>
+      <span>${aEsc(c.nombre)}${c.zona?' ('+aEsc(c.zona)+')':''}</span>
+    </div>`).join('') || '<div class="alm-dr-it"><span>Sin cámaras registradas todavía.</span></div>';
+}
+
+function openViewer(almId){
+  const alm = ALMACENES.find(a=>a.id===almId);if(!alm)return;
+  viewerAlmId = almId;
+  document.getElementById('almVTitle').textContent = `${alm.icono||'🏭'} ${alm.nombre} · Vista 3D`;
+  frame.src = alm.archivo;
+  viewer.hidden = false;
+  renderDrawer();
+  if(typeof snd==='function')snd('open');
+}
+
+function closeViewer(){
+  if(document.fullscreenElement===viewer) document.exitFullscreen?.();
+  viewer.hidden = true;
+  drawer.hidden = true;
+  frame.src = 'about:blank';
+  viewerAlmId = null;
+}
+
+document.getElementById('almVClose').onclick = closeViewer;
+document.getElementById('almVList').onclick = () => {drawer.hidden=!drawer.hidden;renderDrawer()};
+document.getElementById('almDrAdd').onclick = () => {if(viewerAlmId)openCamModal(viewerAlmId,null)};
+document.getElementById('almVFull').onclick = () => {
+  if(document.fullscreenElement===viewer) document.exitFullscreen?.();
+  else viewer.requestFullscreen?.();
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!viewer.hidden&&!dlg.open&&!hDlg.open){
+    e.stopPropagation();closeViewer();
+  }
+},true);
+
+render();
+})();
+</script>
+<!-- ==================== FIN ALMACENES 3D + CHECKLIST CÁMARAS CCTV ==================== -->
 </body>
 </html> 
