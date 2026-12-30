@@ -11264,5 +11264,168 @@ render();
 })();
 </script>
 <!-- ==================== FIN ALMACENES 3D + CHECKLIST CÁMARAS CCTV ==================== -->
+  <!-- ==================== ESTILO LUMEN · FICHA CDR SFOR ==================== -->
+<style id="lumen">
+.alm-card[data-open="cdr-sfor"]{
+  --ac:#22D3EE!important; --mx:50%; --my:0%;
+  border-top-width:1px!important;
+  background:radial-gradient(220px circle at var(--mx) var(--my),rgba(34,211,238,.22),transparent 70%),
+             linear-gradient(160deg,#171C40,#0A0F22)!important;
+  color:#EAF2FF!important; border-color:rgba(167,139,250,.45)!important;
+  box-shadow:inset 0 3px 0 #22D3EE,inset 0 0 0 1px rgba(167,139,250,.35),0 12px 32px -14px rgba(34,211,238,.55)!important;
+  transition:transform .28s var(--ease),box-shadow .35s,border-color .28s!important;
+}
+.alm-card[data-open="cdr-sfor"]:hover{
+  box-shadow:inset 0 3px 0 #F472B6,inset 0 0 0 1px rgba(34,211,238,.55),0 16px 40px -12px rgba(167,139,250,.7)!important;
+}
+.alm-card[data-open="cdr-sfor"] b{color:#fff!important}
+.alm-card[data-open="cdr-sfor"] .alm-card-hd span{color:#A5B8E0!important}
+.alm-card[data-open="cdr-sfor"] .alm-ic{background:linear-gradient(135deg,#22D3EE,#8B5CF6)!important;box-shadow:0 0 18px rgba(34,211,238,.55);color:#fff!important;border:0!important}
+.alm-card[data-open="cdr-sfor"] .alm-bar{background:rgba(255,255,255,.1)!important}
+.alm-card[data-open="cdr-sfor"] .alm-bar i:nth-child(1){background:#34F5A0!important}
+.alm-card[data-open="cdr-sfor"] .alm-bar i:nth-child(2){background:#FFD166!important}
+.alm-card[data-open="cdr-sfor"] .alm-bar i:nth-child(3){background:#4CC9FF!important}
+.alm-card[data-open="cdr-sfor"] .alm-bar i:nth-child(4){background:#FF5C8A!important}
+.alm-card[data-open="cdr-sfor"] .alm-chip{background:rgba(255,255,255,.07)!important;color:#D7E3FF!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);transition:transform .2s,background .2s}
+.alm-card[data-open="cdr-sfor"] .alm-chip:hover{transform:translateY(-2px);background:rgba(255,255,255,.16)!important}
+.alm-card[data-open="cdr-sfor"] .alm-chip.ok{color:#5CFFB5!important}
+.alm-card[data-open="cdr-sfor"] .alm-chip.bad{color:#FF85A8!important}
+.alm-card[data-open="cdr-sfor"] .alm-chip.wip{color:#FFD97A!important}
+.alm-card[data-open="cdr-sfor"] .alm-chip.esc{color:#7FD4FF!important}
+.alm-card[data-open="cdr-sfor"] .alm-card-ft{border-top-color:rgba(255,255,255,.12)!important}
+.alm-card[data-open="cdr-sfor"] .bt{
+  position:relative; overflow:hidden; cursor:pointer; border:0!important;
+  background:rgba(255,255,255,.08)!important; color:#EAF2FF!important;
+  box-shadow:inset 0 0 0 1px rgba(34,211,238,.5)!important;
+  transition:transform .15s,box-shadow .25s,background-position .5s!important;
+}
+.alm-card[data-open="cdr-sfor"] .bt.pr{
+  background:linear-gradient(100deg,#22D3EE,#A78BFA,#F472B6) 0 0/200% 100%!important;
+  color:#070A1A!important; box-shadow:0 0 16px rgba(167,139,250,.55)!important;
+}
+.alm-card[data-open="cdr-sfor"] .bt:hover{transform:translateY(-2px)!important;box-shadow:inset 0 0 0 1px #22D3EE,0 6px 20px rgba(34,211,238,.45)!important;color:#EAF2FF!important}
+.alm-card[data-open="cdr-sfor"] .bt.pr:hover{background-position:100% 0!important;box-shadow:0 6px 24px rgba(244,114,182,.6)!important;color:#070A1A!important}
+.alm-card[data-open="cdr-sfor"] .bt:active{transform:scale(.95)!important}
+.alm-card[data-open="cdr-sfor"] .bt:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.alm-card[data-open="cdr-sfor"] .bt::after{
+  content:"";position:absolute;left:var(--x,50%);top:var(--y,50%);width:10px;height:10px;margin:-5px;
+  border-radius:50%;background:rgba(255,255,255,.75);opacity:0;pointer-events:none;transition:none!important;
+}
+.alm-card[data-open="cdr-sfor"] .bt.go::after{animation:lumenOnda .6s ease-out}
+@keyframes lumenOnda{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(22)}}
+.alm-card[data-open="cdr-sfor"] .bt>*{pointer-events:none}
+.alm-card[data-open="cdr-sfor"] svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;transition:transform .6s}
+.alm-card[data-open="cdr-sfor"] .bt svg{margin-right:.45em}
+.alm-card[data-open="cdr-sfor"] .alm-ic:hover .puerta{animation:lumenPuerta .8s ease}
+.alm-card[data-open="cdr-sfor"] .palomita{stroke-dasharray:10}
+.alm-card[data-open="cdr-sfor"] .bt:hover .palomita{animation:lumenTrazo .5s ease}
+.alm-card[data-open="cdr-sfor"] .bt.pr:hover svg{transform:rotateY(360deg)}
+@keyframes lumenTrazo{from{stroke-dashoffset:10}to{stroke-dashoffset:0}}
+@keyframes lumenPuerta{50%{transform:translateY(-4px);opacity:.3}}
+</style>
+
+<script id="lumen-asmr">
+(() => {
+  const CARD = '.alm-card[data-open="cdr-sfor"]';
+  let ctx;
+
+  function audio(){
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tono(f1, f2, dur, vol, espera = 0){
+    const c = audio(), t = c.currentTime + espera;
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(f1, t);
+    o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .015);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t); o.stop(t + dur);
+  }
+  function brisa(dur, vol, f1, f2){
+    const c = audio(), t = c.currentTime;
+    const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = buf;
+    f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(f1, t);
+    f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * .3);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f).connect(g).connect(c.destination);
+    s.start(t);
+  }
+  const gota = () => { tono(520,1250,.12,.12); tono(780,1600,.1,.06,.08); brisa(.18,.05,3500,1800); };
+  const ola  = () => { brisa(.75,.16,300,2600); tono(220,440,.55,.07); tono(660,990,.4,.03,.12); };
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest(CARD + ' .bt');
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    b.style.setProperty('--x', (e.clientX ? e.clientX - r.left : r.width / 2) + 'px');
+    b.style.setProperty('--y', (e.clientY ? e.clientY - r.top : r.height / 2) + 'px');
+    b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+    b.classList.contains('pr') ? ola() : gota();
+  }, true);
+
+  document.addEventListener('pointerdown', audio, true);
+  document.addEventListener('keydown', audio, true);
+
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch' || !ctx || ctx.state !== 'running') return;
+    const card = e.target.closest(CARD);
+    if (!card) return;
+    const el = e.target.closest('.bt, .alm-chip, .alm-ic');
+    if (!el || el.contains(e.relatedTarget)) return;
+
+    if (el.classList.contains('alm-chip')) {
+      const notas = [523, 587, 659, 784, 880];
+      const n = notas[[...el.parentNode.children].indexOf(el) % notas.length];
+      tono(n, n * 1.01, .18, .07);
+    } else if (el.classList.contains('alm-ic')) {
+      tono(392, 784, .3, .08); brisa(.3, .05, 900, 3000);
+    } else if (el.classList.contains('pr')) {
+      tono(300, 620, .2, .1); brisa(.25, .08, 700, 2800);
+    } else {
+      tono(600, 920, .1, .1); brisa(.14, .06, 4500, 2500);
+    }
+  });
+
+  const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+  const ALMACEN = svg('<path d="M3 21V9l9-5 9 5v12M2 21h20M7 21v-9h10v9"/><path class="puerta" d="M7 15h10M7 18h10"/>');
+  const LISTA = svg('<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.5h6V4M9 17h6"/><path class="palomita" d="M8.5 11l2.5 2.5 4.5-4.5"/>');
+  const CUBO = svg('<path d="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5zM3.5 7.25L12 12l8.5-4.75M12 12v9.5"/>');
+
+  function ponerIconos(){
+    document.querySelectorAll(CARD).forEach(card => {
+      const ic = card.querySelector('.alm-ic');
+      if (ic && !ic.querySelector('svg')) ic.innerHTML = ALMACEN;
+      card.querySelectorAll('.bt').forEach(b => {
+        if (b.querySelector('svg')) return;
+        const es3d = b.classList.contains('pr');
+        b.innerHTML = (es3d ? CUBO : LISTA) + '<span>' + (es3d ? 'Abrir 3D' : 'Checklist') + '</span>';
+      });
+    });
+  }
+  ponerIconos();
+  const root = document.getElementById('almRoot') || document.body;
+  new MutationObserver(ponerIconos).observe(root, { childList:true, subtree:true });
+
+  document.addEventListener('pointermove', e => {
+    const card = e.target.closest(CARD);
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+})();
+</script>
+<!-- ==================== FIN ESTILO LUMEN · FICHA CDR SFOR ==================== -->
 </body>
 </html> 
