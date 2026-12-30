@@ -704,7 +704,7 @@ body.dark .nav-pill .bt+.bt{border-color:#2E3440}
  #arcBar{height:auto;min-height:110px;touch-action:manipulation}
  .pill-inner{flex-direction:column;padding:4px 8px 6px;gap:0}
  .tablist{width:100%;height:54px}
- .acts{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;height:50px;gap:2px}
+ .acts{width:100%;display:grid;grid-template-columns:1fr 1fr 1.5fr;height:50px;gap:2px}
  #arcBar .tb-act{min-width:0;padding:4px 4px}
  #arcBar .tb-act.act-nw{padding:0 10px;gap:5px}
  #arcBar .tb-act.act-nw::before{inset:6px 2px}
@@ -832,7 +832,7 @@ body.dark .ah-det b{color:#EAECEF}
 #ahorroBox.ah-chime::before{animation:ahBloomFlash .8s ease-out}
 @keyframes ahChimeBox{0%,100%{filter:brightness(1) saturate(1)}22%{filter:brightness(1.09) saturate(1.14)}}
 @keyframes ahBloomFlash{0%,100%{opacity:.7;transform:scale(1)}22%{opacity:1;transform:scale(1.3)}}
-
+#pesoBox{flex:0 0 210px;height:210px;margin-left:auto;position:relative;z-index:2}
 #pesoFrame{width:100%;height:100%;border:0;background:transparent;display:block}
 @media(max-width:900px){#pesoBox{margin:0 auto}#ahorroBox{flex:1 1 100%;max-width:360px;margin:0 auto}}
 @media print{#pesoBox,#ahorroBox::before,#ahorroBox::after{display:none!important}#ahorroBox{break-inside:avoid;background:#FFF7F0!important}.ah-val{-webkit-text-fill-color:#B45309!important;color:#B45309!important;filter:none!important}}
@@ -1754,8 +1754,20 @@ body.dark .bt.xl:hover{background:linear-gradient(155deg,#10b981,#059669);color:
 }
 body.dark #ultronOverlay{background:rgba(5,7,12,.74)}
 #ultronOverlay.on{opacity:1;visibility:visible;pointer-events:auto}
-#ultronBtn .ul-mini{width:28px;height:28px;display:block;flex:0 0 auto;transition:opacity .22s ease,transform .25s ease}
-#ultronBtn.ul-away .ul-mini{opacity:0;transform:scale(.4)}
+#ultronFloat{
+  position:fixed;left:0;top:0;z-index:99940;width:58px;height:58px;
+  border-radius:50%;display:grid;place-items:center;
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  will-change:transform,opacity;
+  filter:drop-shadow(0 6px 18px rgba(239,68,68,.38));
+  transition:opacity .25s ease,filter .25s ease;
+}
+#ultronFloat:hover{filter:drop-shadow(0 8px 26px rgba(239,68,68,.72))}
+#ultronFloat.ul-drag{cursor:grabbing}
+#ultronFloat .ul-mini{width:58px;height:58px;display:block;pointer-events:none;transition:opacity .22s ease,transform .25s ease}
+#ultronFloat.ul-away{pointer-events:none}
+#ultronFloat.ul-away .ul-mini{opacity:0;transform:scale(.35)}
+body:has(#gate:not(.off)) #ultronFloat{display:none!important}
 #ultronCv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none}
 #ultronChat{position:absolute;left:50%;bottom:clamp(22px,5vh,48px);transform:translate(-50%,16px);width:min(440px,90vw);max-height:34vh;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:20px;background:rgba(255,255,255,.78);border:1px solid rgba(220,38,38,.22);box-shadow:0 18px 46px rgba(15,23,42,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);opacity:0;pointer-events:none;transition:opacity .3s ease,transform .32s ease;overflow:hidden;font-family:inherit}
 body.dark #ultronChat{background:rgba(12,15,24,.78);border-color:rgba(239,68,68,.3);box-shadow:0 20px 52px rgba(0,0,0,.45)}
@@ -1769,8 +1781,7 @@ body.dark .ul-m.u{background:rgba(255,255,255,.11);color:#f8fafc}
 .ul-m.a{align-self:flex-start;background:rgba(220,38,38,.12);color:#7f1d1d;border:1px solid rgba(220,38,38,.2);border-bottom-left-radius:4px}
 body.dark .ul-m.a{background:rgba(220,38,38,.22);color:#fee2e2;border-color:rgba(248,113,113,.28)}
 .ul-m.live{opacity:.65;font-style:italic}
-@media print{#ultronBtn,#ultronOverlay,#ultronChat{display:none!important}}
-@media print{#ultronBtn,#ultronOverlay{display:none!important}}
+@media print{#ultronFloat,#ultronOverlay,#ultronChat{display:none!important}}
 @media print{#arc3dCanvas{display:none!important}}
 </style>
 <script>
@@ -2010,11 +2021,6 @@ document.write('<script src="'+(l?'/supabase-local.js':'https://cdn.jsdelivr.net
         <path class="xl-x" d="M8.8 11.8l5.6 5.6M14.4 11.8l-5.6 5.6"/>
       </svg>
       <span>Excel</span>
-    </button>
-
-    <button type="button" class="tb-act act-ul" id="ultronBtn" title="Ultron (solo voz · clic: pausar/activar micrófono)" aria-label="Activar Ultron" style="--acc:#ef4444">
-      <canvas class="ul-mini" id="ultronMiniCv" aria-hidden="true"></canvas>
-      <span>Ultron</span>
     </button>
 
     <!-- 9. Nueva actividad: + geométrico bold -->
@@ -7602,12 +7608,21 @@ function frame(nowMs) {
   const TAU=Math.PI*2;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const rnd=(a,b)=>a+Math.random()*(b-a);
-  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches?.2:1;
+ const ULTRON_SILENCIADO=true; // cambia a false cuando quieras reactivar voz y micrófono
+  const calm=1;
   const movil=/Android|iPhone|iPad/i.test(navigator.userAgent);
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
-  const btn=document.getElementById('ultronBtn');
-  if(!btn) return;
+  let btn=document.getElementById('ultronFloat');
+  if(!btn){
+    btn=document.createElement('div');
+    btn.id='ultronFloat';
+    btn.setAttribute('role','button');
+    btn.setAttribute('tabindex','0');
+    btn.setAttribute('aria-label','Ultron flotante');
+    btn.title=ULTRON_SILENCIADO?'Ultron (silenciado) · Clic: abrir · Arrastra: mover':'Ultron · Clic: voz · Arrastra: mover';
+    document.body.appendChild(btn);
+  }
 
   // Hook listo para conectar un agente en el futuro
   window.onUltronCommand=window.onUltronCommand||function(texto){
@@ -7627,7 +7642,7 @@ function frame(nowMs) {
   }
   const mctx=miniCv.getContext('2d');
   const mDpr=Math.min(2,devicePixelRatio||1);
-  const mSize=28;
+  const mSize=58;
   miniCv.width=Math.round(mSize*mDpr);
   miniCv.height=Math.round(mSize*mDpr);
   mctx.setTransform(mDpr,0,0,mDpr,0,0);
@@ -7856,7 +7871,7 @@ function frame(nowMs) {
   }
 
   function safeStartRec(){
-    if(!listening||pausedByApp||speaking||recActive||!SR) return;
+    if(ULTRON_SILENCIADO||!listening||pausedByApp||speaking||recActive||!SR) return;
     if(rec){const old=rec;rec=null;try{old.onend=null;old.onerror=null;old.onresult=null;old.abort();}catch(_){}}
     const gen=++recGen;
     const r=rec=new SR();
@@ -7950,6 +7965,7 @@ function frame(nowMs) {
     if(isOpen) addMsg('a',text);
     lastSpokenNorm=norm(text);
     lastSpokenAt=performance.now();
+    if(ULTRON_SILENCIADO){if(onDone)onDone();return;}
     if(typeof MU!=='undefined'&&MU){
       sayToast('Sonido silenciado (el mensaje aparece en el panel)');
       if(onDone) onDone();
@@ -8522,6 +8538,7 @@ const safeNumA=a=>{const v=parseFloat(String(a&&a.ahorro||'').replace(/[^0-9.-]/
   }
 
   function startListening(showFeedback=false){
+    if(ULTRON_SILENCIADO) return;
     if(!SR){sayToast('Usa Chrome o Edge para activar Ultron por voz');return;}
     if(ac&&ac.state!=='running') ac.resume().catch(()=>{});
     if(listening) return;
@@ -8553,20 +8570,64 @@ const safeNumA=a=>{const v=parseFloat(String(a&&a.ahorro||'').replace(/[^0-9.-]/
     syncBtn();
   };
 
-  // Clic en el botón junto a Excel: NUNCA abre el núcleo, solo activa/pausa el micrófono
-  btn.addEventListener('click',e=>{
+// Navegación flotante libre + arrastre
+  let fx=Math.max(24,innerWidth-96),fy=Math.max(120,innerHeight-118);
+  let fvx=26,fvy=18,fDrag=false,fMoved=0,fPx=0,fPy=0,fOffX=0,fOffY=0,fPauseUntil=0;
+  const fPad=16,fSize=58;
+  const fApply=()=>{btn.style.transform=`translate3d(${fx.toFixed(1)}px,${fy.toFixed(1)}px,0)`;};
+  fApply();
+  addEventListener('resize',()=>{
+    fx=clamp(fx,fPad,Math.max(fPad,innerWidth-fSize-fPad));
+    fy=clamp(fy,fPad,Math.max(fPad,innerHeight-fSize-fPad));
+    fApply();
+  },{passive:true});
+
+  btn.addEventListener('pointerdown',e=>{
     e.stopPropagation();
-    autoStarted=true;
-    if(typeof UN!=='undefined') UN=1;
-    unlockSynth();
-    if(listening) stopListening(true);
-    else startListening(true);
+    fDrag=true;fMoved=0;fPx=e.clientX;fPy=e.clientY;
+    fOffX=e.clientX-fx;fOffY=e.clientY-fy;
+    btn.classList.add('ul-drag');
+    try{btn.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  btn.addEventListener('pointermove',e=>{
+    if(!fDrag) return;
+    fMoved+=Math.hypot(e.clientX-fPx,e.clientY-fPy);
+    fPx=e.clientX;fPy=e.clientY;
+    fx=clamp(e.clientX-fOffX,fPad,Math.max(fPad,innerWidth-fSize-fPad));
+    fy=clamp(e.clientY-fOffY,fPad,Math.max(fPad,innerHeight-fSize-fPad));
+    fApply();
+  });
+  const fEnd=()=>{
+    if(!fDrag) return;
+    fDrag=false;btn.classList.remove('ul-drag');
+    fPauseUntil=performance.now()+2200;
+    if(fMoved<7){
+      if(ULTRON_SILENCIADO){
+        openCore(false);
+        setStatus('Ultron en silencio · Clic afuera para minimizar');
+      }else{
+        autoStarted=true;
+        if(typeof UN!=='undefined') UN=1;
+        unlockSynth();
+        if(listening) stopListening(true);
+        else startListening(true);
+      }
+    }
+  };
+  btn.addEventListener('pointerup',fEnd);
+  btn.addEventListener('pointercancel',()=>{fDrag=false;btn.classList.remove('ul-drag');});
+  btn.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){
+      e.preventDefault();
+      if(ULTRON_SILENCIADO){openCore(false);setStatus('Ultron en silencio · Clic afuera para minimizar');}
+      else if(listening) stopListening(true); else startListening(true);
+    }
   });
 
-  // Arranque silencioso al primer toque en cualquier otra parte de la página
+  // Arranque silencioso al primer toque (solo si NO está silenciado)
   document.addEventListener('pointerdown',e=>{
-    if(autoStarted) return;
-    if(e.target&&e.target.closest&&e.target.closest('#ultronBtn')) return;
+    if(ULTRON_SILENCIADO||autoStarted) return;
+    if(e.target&&e.target.closest&&e.target.closest('#ultronFloat')) return;
     autoStarted=true;
     if(typeof UN!=='undefined') UN=1;
     unlockSynth();
@@ -8652,16 +8713,28 @@ const safeNumA=a=>{const v=parseFloat(String(a&&a.ahorro||'').replace(/[^0-9.-]/
  const gateMini=document.getElementById('gate');
   let miniVis=true;
   if('IntersectionObserver' in window) new IntersectionObserver(es=>{miniVis=!!es[0]?.isIntersecting;},{rootMargin:'80px 0px'}).observe(btn);
+ let fLastT=performance.now();
   function miniLoop(now){
-    if(!document.hidden&&(!gateMini||gateMini.classList.contains('off'))&&miniVis&&now-miniLast>32){
+    const fDt=clamp((now-fLastT)/1000,0,.05);fLastT=now;
+    const gateOff=!gateMini||gateMini.classList.contains('off');
+    if(!document.hidden&&gateOff&&!isOpen&&!fDrag&&now>fPauseUntil){
+      const maxX=Math.max(fPad,innerWidth-fSize-fPad),maxY=Math.max(fPad,innerHeight-fSize-fPad);
+      const wt=now*.00035;
+      fx+=(fvx+Math.sin(wt*1.7)*14)*fDt;
+      fy+=(fvy+Math.cos(wt*1.3)*12)*fDt;
+      if(fx<=fPad){fx=fPad;fvx=Math.abs(fvx);}else if(fx>=maxX){fx=maxX;fvx=-Math.abs(fvx);}
+      if(fy<=fPad+70){fy=fPad+70;fvy=Math.abs(fvy);}else if(fy>=maxY){fy=maxY;fvy=-Math.abs(fvy);}
+      fApply();
+    }
+    if(!document.hidden&&gateOff&&!isOpen&&now-miniLast>32){
       miniLast=now;
-      const live=listening&&!pausedByApp;
+      const live=!ULTRON_SILENCIADO&&listening&&!pausedByApp;
       const sp=now*.001*(live?1.25:.45);
       const mr=mSize*.25*(1+(live?.06*Math.sin(now*.005):.02*Math.sin(now*.002)));
       const mx=mSize/2,my=mSize/2;
       mctx.clearRect(0,0,mSize,mSize);
       mctx.save();
-      mctx.globalAlpha=live?1:.55;
+      mctx.globalAlpha=ULTRON_SILENCIADO?.92:(live?1:.55);?1:.55;
       // halo
       const hg=mctx.createRadialGradient(mx,my,mr*.2,mx,my,mSize*.49);
       hg.addColorStop(0,'rgba(255,32,62,.55)');
