@@ -832,8 +832,7 @@ body.dark .ah-det b{color:#EAECEF}
 #ahorroBox.ah-chime::before{animation:ahBloomFlash .8s ease-out}
 @keyframes ahChimeBox{0%,100%{filter:brightness(1) saturate(1)}22%{filter:brightness(1.09) saturate(1.14)}}
 @keyframes ahBloomFlash{0%,100%{opacity:.7;transform:scale(1)}22%{opacity:1;transform:scale(1.3)}}
-@media(prefers-reduced-motion:reduce){#ahorroBox::before,#ahorroBox::after,.ah-lbl::before{animation:none}#ahorroBox{transition:none}#ahorroBox.ah-chime,#ahorroBox.ah-chime::before{animation:none}}
-#pesoBox{flex:0 0 210px;height:210px;margin-left:auto;position:relative;z-index:2}
+
 #pesoFrame{width:100%;height:100%;border:0;background:transparent;display:block}
 @media(max-width:900px){#pesoBox{margin:0 auto}#ahorroBox{flex:1 1 100%;max-width:360px;margin:0 auto}}
 @media print{#pesoBox,#ahorroBox::before,#ahorroBox::after{display:none!important}#ahorroBox{break-inside:avoid;background:#FFF7F0!important}.ah-val{-webkit-text-fill-color:#B45309!important;color:#B45309!important;filter:none!important}}
@@ -5035,7 +5034,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const CFG={glifo:'$',color:'#f2b83e',rugosidad:0.19,giroBase:-0.50,flotacion:0.11,altura:3.60,piso:-2.65,fuente:'https://unpkg.com/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json'};
 const canvas=document.getElementById('peso');
-const reducido=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducido=false;
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b);
 
 const Monedas=(()=>{
@@ -9134,7 +9133,14 @@ body:has(#gate:not(.off)) #ucAsa,body:has(#gate:not(.off)) #ucWrap,body:has(#gat
     }
     x.clearRect(0,0,600,600);
     glow(300,300,250+e*45,[[0,`rgba(120,215,255,${.34+e*.2})`],[.55,`rgba(40,150,255,${.13+e*.1})`],[1,'rgba(40,150,255,0)']]);
-    x.drawImage(glc,0,0);
+    if(gl){x.drawImage(glc,0,0);}
+else{
+  const gr=135+e*28;
+  glow(300,300,gr,[[0,'rgba(220,248,255,.9)'],[.38,'rgba(47,184,255,.72)'],[.75,'rgba(0,95,255,.32)'],[1,'rgba(0,60,180,0)']]);
+  x.save();x.translate(300,300);x.strokeStyle=`rgba(165,235,255,${.55+e*.35})`;x.lineWidth=3.5;
+  for(let k=0;k<3;k++){x.save();x.rotate(t*(.6+k*.35)*(k%2?-1:1));x.beginPath();x.ellipse(0,0,gr*(.82+k*.1),gr*(.32+k*.08),0,0,TAU);x.stroke();x.restore();}
+  x.restore();
+}
     if(e>.02){
       for(let i=0;i<14;i++){
         const an=i*2.4+t*(i%2?1.7:-1.3),r=e*(14+(i%5)*18);
