@@ -7603,1435 +7603,586 @@ function frame(nowMs) {
 </script>
 <script>
 (()=>{
-  "use strict";
-  const TAU=Math.PI*2;
-  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const rnd=(a,b)=>a+Math.random()*(b-a);
- const ULTRON_SILENCIADO=true; // cambia a false cuando quieras reactivar voz y micrófono
-  const calm=1;
-  const movil=/Android|iPhone|iPad/i.test(navigator.userAgent);
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+"use strict";
+const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
+const root=document.documentElement;
 
-  let btn=document.getElementById('ultronFloat');
-  if(!btn){
-    btn=document.createElement('div');
-    btn.id='ultronFloat';
-    btn.setAttribute('role','button');
-    btn.setAttribute('tabindex','0');
-    btn.setAttribute('aria-label','Ultron flotante');
-    btn.title=ULTRON_SILENCIADO?'Ultron (silenciado) · Clic: abrir · Arrastra: mover':'Ultron · Clic: voz · Arrastra: mover';
-    document.body.appendChild(btn);
-  }
+/* ===== Ajustes rápidos ===== */
+const USAR_LENTE=false;                         // true si quieres activar la distorsión de gravedad
+const LENTE_FUERZA=0.32;                        // fuerza sutil si activas USAR_LENTE
+const SOLO_VISIBLE_MIN=18,SOLO_VISIBLE_MAX=28;  // seg. visible cuando solo estás tú
+const SOLO_FUERA_MIN=10,SOLO_FUERA_MAX=18;      // seg. ausente cuando solo estás tú
+const MULTI_TURNO_MIN=12,MULTI_TURNO_MAX=20;    // seg. en cada usuario cuando hay 2+
+const CANAL_REALTIME='ultron-portal-v1';
 
-  // Hook listo para conectar un agente en el futuro
-  window.onUltronCommand=window.onUltronCommand||function(texto){
-    console.log('[ULTRON comando]',texto);
-  };
+if(window.__ultronPortalMounted)return;
+window.__ultronPortalMounted=true;
+window.ultronPause=window.ultronPause||(()=>{});
+window.onUltronCommand=window.onUltronCommand||function(texto){console.log('[ULTRON comando]',texto);};
 
-  // Mini núcleo dentro del botón junto a Excel
-  let miniCv=document.getElementById('ultronMiniCv');
-  if(!miniCv){
-    const oldOrb=btn.querySelector('.ul-orb');
-    miniCv=document.createElement('canvas');
-    miniCv.className='ul-mini';
-    miniCv.id='ultronMiniCv';
-    miniCv.setAttribute('aria-hidden','true');
-    if(oldOrb) oldOrb.replaceWith(miniCv);
-    else btn.prepend(miniCv);
-  }
-  const mctx=miniCv.getContext('2d');
-  const mDpr=Math.min(2,devicePixelRatio||1);
-  const mSize=180;
-  miniCv.width=Math.round(mSize*mDpr);
-  miniCv.height=Math.round(mSize*mDpr);
-  mctx.setTransform(mDpr,0,0,mDpr,0,0);
-  mctx.lineCap=mctx.lineJoin='round';
-
-  // Overlay + canvas grande + panel de conversación (sin textos abajo del canvas)
-  let ov=document.getElementById('ultronOverlay');
-  if(!ov){
-    ov=document.createElement('div');
-    ov.id='ultronOverlay';
-    document.body.appendChild(ov);
-  }
-  if(!document.getElementById('ultronCv')){
-    const c=document.createElement('canvas');
-    c.id='ultronCv';
-    c.setAttribute('role','img');
-    c.setAttribute('aria-label','Núcleo Ultron');
-    ov.appendChild(c);
-  }
-  if(!document.getElementById('ultronChat')){
-    const ch=document.createElement('div');
-    ch.id='ultronChat';
-    ch.innerHTML='<div id="ultronStatus">Escuchando</div><div id="ultronMsgs"></div>';
-    ch.addEventListener('click',e=>e.stopPropagation());
-    ov.appendChild(ch);
-  }
-  const cv=document.getElementById('ultronCv');
-  let ctx=cv.getContext('2d');
-  const $status=document.getElementById('ultronStatus');
-  const $msgs=document.getElementById('ultronMsgs');
-
-  let W=0,H=0,cx=0,cy=0,R=140;
-  function resize(){
-    const d=Math.min(2.5,devicePixelRatio||1);
-    W=innerWidth;H=innerHeight;
-    cv.width=Math.round(W*d);cv.height=Math.round(H*d);
-    ctx.setTransform(d,0,0,d,0,0);
-    ctx.lineCap=ctx.lineJoin='round';
-    cx=W/2;cy=H*.4;
-    R=Math.max(78,Math.min(W*.26,H*.22,190));
-  }
-  addEventListener('resize',resize);
-  resize();
-
-  const sayToast=m=>{if(typeof toast==='function')toast(m);};
-
-  // Conversación dentro del núcleo
-  let liveEl=null;
-  function setStatus(txt){if($status)$status.textContent=txt;}
-  function addMsg(role,text){
-    if(!$msgs||!text) return;
-    clearLive();
-    const el=document.createElement('div');
-    el.className='ul-m '+(role==='u'?'u':'a');
-    el.textContent=text;
-    $msgs.appendChild(el);
-    while($msgs.children.length>8) $msgs.removeChild($msgs.firstChild);
-    $msgs.scrollTop=$msgs.scrollHeight;
-  }
-  function setLive(text){
-    if(!$msgs) return;
-    if(!text){clearLive();return;}
-    if(!liveEl){
-      liveEl=document.createElement('div');
-      liveEl.className='ul-m u live';
-      $msgs.appendChild(liveEl);
-    }
-    liveEl.textContent=text;
-    $msgs.scrollTop=$msgs.scrollHeight;
-  }
-  function clearLive(){
-    if(liveEl){liveEl.remove();liveEl=null;}
-  }
-
- // Normalización y detección de frases (incluye variantes fonéticas de Chrome)
-  const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
-  const hasName=t=>/\b(ul+tr[ao]{1,2}[nm]?|oltr[ao]n?|utr[ao]n?|altr[ao]n?|urtr[ao]n?|wultron|voltron|ultra)\b|\b(el|un|al|o|ul)\s+tron\b/.test(t);
-  const esWake=t=>hasName(t)||/\b(hola|que onda|oye|ey|hey|despierta|activa|abre|llama a)\s+(ul+tr|oltr|utr|altr|urtr|el tron|un tron|ul tron|o tron)/.test(t);
-
-  // Cierres claros (funcionan incluso en resultados parciales)
-  const esCierre=t=>
-    /\b(cierrate|cerrate|cierralo|cierra eso|apagate|duermete|duerme|descansa|retirate|callate|guarda silencio|en pausa|modo reposo|terminamos)\b/.test(t)
-    || /\b(luego|despues|mas tarde|al rato|ahorita)\s+(te\s+(necesito|hablo|llamo|busco|aviso)|nos vemos|hablamos)\b/.test(t)
-    || /\b(ya\s+no|no)\s+te\s+necesito\b/.test(t)
-    || /\b(ya es todo|eso es todo|seria todo|eso seria todo|por hoy es todo|por ahora es todo|nada mas|ya nada mas|no necesito nada mas|es todo gracias|ya estuvo)\b/.test(t)
-    || /\b(muchas gracias|muchisimas gracias|mil gracias|listo gracias|ya gracias|ok gracias|okey gracias|vale gracias|perfecto gracias|excelente gracias|genial gracias|todo bien gracias|gracias por ahora|gracias por todo|gracias por tu ayuda)\b/.test(t)
-    || /\b(hasta luego|hasta pronto|hasta manana|nos vemos|adios|chao|bye|see you)\b/.test(t)
-    || (/\b(gracias|cerrar|cierra|apaga|silencio|pausa|listo|ya|vete|descansa)\b/.test(t)&&hasName(t));
-
-  // Cierres cortos (solo cuando el reconocimiento ya terminó la frase)
-  const esCierreFinal=t=>esCierre(t)||/^(gracias|ok|okey|listo|ya|cerrar|cierra|silencio|pausa|nada|nada gracias|no gracias|estoy bien gracias|todo bien|perfecto gracias)(\s+(gracias|por favor|ya))?$/.test(t);
-
-  const esExcel=t=>/\b(excel|exel|excell|xlsx)\b/.test(t)||(/\b(descarg|baj|export|gener|sac|dam|pas|mand)\w*/.test(t)&&/\b(hoja|archivo|tabla)\b/.test(t));
-  const esFecha=t=>/\b(que dia|que fecha|en que dia|a que estamos|dime el dia|dime la fecha|fecha de hoy|dia es hoy|dia de hoy|que dia estamos)\b/.test(t);
-  const esHora=t=>/\b(que hora|dime la hora|tienes la hora|hora es|que horas son)\b/.test(t);
-  const esClima=t=>/\b(temperatura|cuantos grados|que grados|grados hay|grados hace|clima|el tiempo|hace frio|hace calor|pronostico|llover|lluvia)\b/.test(t);
-  const esListaRep=t=>/\b(que reportes|cuales reportes|lista de reportes|reportes cerrados|reportes guardados|cuantos reportes|historial de reportes|mis reportes)\b/.test(t);
-  const esSemAnt=t=>/\b(semana anterior|semana pasada|reporte anterior|reporte pasado|ultimo reporte|ultimo cierre|periodo anterior|periodo pasado|cierre anterior|cierre pasado|hace dos semanas|penultima semana|penultimo reporte|antepasada)\b/.test(t);
-  const esActQuery=t=>/\b(actividades|actividad|resumen|estatus|como vamos|cuantas quedan|que queda|que tengo|cuantas tengo|pendientes|pendiente|concluidas|concluida|escaladas|escalada|en proceso|extraordinarias|extraordinaria|planeadas|prioridad alta|avance)\b/.test(t);
-  const esRepActual=t=>/\b(reporte actual|este reporte|esta semana|semana actual|periodo actual|del periodo)\b/.test(t);
-  const esModoNoche=t=>/\b(modo noche|modo nocturno|modo oscuro|tema oscuro|tema noche|activa la noche|activa el oscuro|ponlo oscuro|ponlo negro|ponlo en oscuro|ponlo en noche|ponlo nocturno|ponte oscuro|oscurece|apaga la luz|apaga las luces|esta muy brillante|cambia a noche|cambia a oscuro|cambiar a noche|cambiar a oscuro)\b/.test(t);
-  const esModoDia=t=>/\b(modo dia|modo claro|modo luz|tema claro|tema dia|activa el dia|activa el claro|ponlo claro|ponlo blanco|ponlo en claro|ponlo en dia|ponte claro|ilumina|prende la luz|enciende la luz|esta muy oscuro|cambia a dia|cambia a claro|cambiar a dia|cambiar a claro)\b/.test(t);
-  const esModoToggle=t=>/\b(cambia el tema|cambia de tema|cambia el modo|cambia de modo|alterna el tema|alterna el modo)\b/.test(t);
-  const esAhorro=t=>/\b(ahorro|ahorrado|ahorramos|costo|costos|dinero|pesos|mxn|cuanto se ahorro|cuanto ahorramos|cuanto llevamos ahorrado|total de ahorro|monto)\b/.test(t);
-  const esInvQuery=t=>/\b(inventario|inventarios|herramienta|herramientas|taladro|esmeril|escalera|rotomartillo|multimetro|ponchadora|arnes|casco|chaleco|danada|danadas|en mantenimiento|dada de baja|dadas de baja)\b/.test(t);
-  const NUM_W={cero:0,uno:1,una:1,un:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30};
-  const NUM_TOK='(?:[0-9]+|cero|uno|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte|veintiuno|veintidos|veintitres|veinticuatro|veinticinco|veintiseis|veintisiete|veintiocho|veintinueve|treinta)';
-  const MES_N=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-  const MES_MAP={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
-  const parseSpNum=s=>{
-    const toks=String(s||'').trim().split(/\s+/).filter(Boolean);
-    if(!toks.length) return null;
-    if(/^\d+$/.test(toks[0])) return parseInt(toks[0],10);
-    if(toks.every(w=>/^\d+$/.test(w)||(NUM_W[w]!==undefined&&NUM_W[w]<10))){
-      const d=toks.map(w=>/^\d+$/.test(w)?w:String(NUM_W[w])).join('');
-      return d?parseInt(d,10):null;
-    }
-    if(toks[0]==='cero'){
-      const rest=toks.slice(toks.findIndex(w=>w!=='cero'));
-      return rest.length?parseSpNum(rest.join(' ')):0;
-    }
-    if(toks[1]==='y'&&NUM_W[toks[0]]>=20&&NUM_W[toks[2]]<10) return NUM_W[toks[0]]+NUM_W[toks[2]];
-    return NUM_W[toks[0]]!==undefined?NUM_W[toks[0]]:null;
-  };
-  const RX_REP=new RegExp('\\b(?:folio\\s+)?(?:rep|reporte)\\s+(?:numero\\s+|num\\s+)?('+NUM_TOK+'(?:\\s+(?:'+NUM_TOK+'|y)){0,3})\\b');
-  const RX_ACT=new RegExp('\\b(?:folio\\s+)?(act|actividad|ext|extra|extraordinaria)\\s+(?:numero\\s+|num\\s+)?('+NUM_TOK+'(?:\\s+(?:'+NUM_TOK+'|y)){0,3})\\b');
-  const RX_GEN=new RegExp('\\bfolio\\s+(?:numero\\s+|num\\s+)?('+NUM_TOK+'(?:\\s+(?:'+NUM_TOK+'|y)){0,3})\\b');
-  const parseFolioReq=t=>{
-    const mRep=t.match(RX_REP);
-    if(mRep){const n=parseSpNum(mRep[1]);if(n!==null&&n>0)return{kind:'REP',num:n};}
-    const mAct=t.match(RX_ACT);
-    if(mAct){const n=parseSpNum(mAct[2]);if(n!==null&&n>0)return{kind:/^ext/i.test(mAct[1])?'EXT':'ACT',num:n};}
-    const mGen=t.match(RX_GEN);
-    if(mGen){const n=parseSpNum(mGen[1]);if(n!==null&&n>0)return{kind:'ANY',num:n};}
-    return null;
-  };
-  const parseDateRange=t=>{
-    const m=t.match(/\bdel?\s+(\d{1,2})(?:\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre))?\s+(?:al?|hasta)\s+(?:el\s+)?(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)?\s*(\d{4}))?\b/);
-    if(!m) return null;
-    const yr=m[5]?+m[5]:new Date().getFullYear();
-    const m2=MES_MAP[m[4]],m1=m[2]?MES_MAP[m[2]]:m2;
-    const d1=yr+'-'+String(m1).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0');
-    const d2=yr+'-'+String(m2).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0');
-    return d1<=d2?{d1,d2}:{d1:d2,d2:d1};
-  };
-  function getUserName(){
-    try{
-      const raw=(typeof getCurUser==='function'?getCurUser():'')||'';
-      const clean=String(raw).split('@')[0].replace(/[._-]+/g,' ').trim();
-      return clean||'usuario';
-    }catch(_){return 'usuario';}
-  }
-
-  function byePhrase(t){
-    const u=getUserName();
-    if(/\b(necesito|hablo|llamo|busco|aviso|al rato|mas tarde|luego|despues)\b/.test(t)) return 'Aquí estoy cuando me necesites, '+u+'.';
-    if(/\b(adios|nos vemos|hasta luego|hasta pronto|hasta manana|chao|bye|descansa|duerme)\b/.test(t)) return 'Nos vemos, '+u+'.';
-    if(/\b(gracias)\b/.test(t)) return 'De nada, '+u+'.';
-    return 'Listo, '+u+'.';
-  }
-
-  function stimPulse(ms=3800,withBurst=true){
-    wakeUntil=Math.max(wakeUntil,performance.now()+ms);
-    if(withBurst){
-      ripple(1.15);
-      spawnArc();
-      if(calm===1) for(let i=0;i<10;i++) sparks.push({a:rnd(0,TAU),r:R*.5,v:R*rnd(.6,1.5),life:rnd(.4,.85)});
-    }
-  }
-
-  // Estado general
-  let listening=false,pausedByApp=false,isOpen=false,closing=false,closePending=false;
-  let closeFallback=null;
-  let speaking=false,speakLockUntil=0,speakSafety=null,speakTimer=null;
-  let rec=null,recActive=false,retry=null,autoStarted=false,synthUnlocked=false;
-  let hitWake=-1,hitClose=-1,hitFinal=-1,lastCmdNorm='',lastCmdAt=0;
-  let ac=null,an=null,stream=null,td=null,fd=null,meterPending=false;
-  let noise=.01,peak=.08;
-  let raf=null,miniRaf=null,last=performance.now(),miniLast=0;
-  let t=0,S=0,slow=0,rot=0,phase=0,auto=0,lastPeak=0,openT=0,wakeUntil=0;
-  let originX=W/2,originY=H-44,originR=12;
-  let cur=null;
-
-  // Voz masculina propia (sin pisar onvoiceschanged de la app)
-  let ulVoice=null;
-  function pickVoice(){
-    if(!('speechSynthesis' in window)) return null;
-    const vs=speechSynthesis.getVoices()||[];
-    const es=vs.filter(v=>/^es\b/i.test(v.lang));
-    if(!es.length) return null;
-    const maleRx=/jorge|diego|juan|carlos|miguel|pablo|alvaro|andres|raul|alonso|tomas|mateo|david|male|hombre|\bm\b/i;
-    const femRx=/paulina|monica|helena|sabina|laura|marisol|conchita|lucia|female|mujer/i;
-    return es.find(v=>/es[-_](mx|us)/i.test(v.lang)&&maleRx.test(v.name))
-      || es.find(v=>maleRx.test(v.name))
-      || es.find(v=>/es[-_](mx|us)/i.test(v.lang)&&!femRx.test(v.name))
-      || es.find(v=>!femRx.test(v.name))
-      || es[0];
-  }
-  if('speechSynthesis' in window){
-    speechSynthesis.addEventListener('voiceschanged',()=>{ulVoice=pickVoice();});
-    ulVoice=pickVoice();
-  }
-
-  function unlockSynth(){
-    if(synthUnlocked||!('speechSynthesis' in window)) return;
-    synthUnlocked=true;
-    try{
-      speechSynthesis.resume();
-      const s=new SpeechSynthesisUtterance('');
-      s.volume=0;
-      speechSynthesis.speak(s);
-    }catch(_){}
-  }
-
- const USE_MIC_METER=false; // pon true si quieres barras por micrófono crudo
-  let lastSpokenNorm='',lastSpokenAt=0,interimTimer=null,recStartedAt=0,watchTimer=null,recGen=0,firstToastShown=false;
-
-  function isEcho(tNorm){
-    if(!lastSpokenNorm||performance.now()-lastSpokenAt>2200) return false;
-    const w=tNorm.split(' ').filter(x=>x.length>2);
-    if(!w.length) return false;
-    const sw=new Set(lastSpokenNorm.split(' '));
-    let hit=0;
-    for(const x of w) if(sw.has(x)) hit++;
-    return hit/w.length>=0.75;
-  }
-
-  function safeStartRec(){
-    if(ULTRON_SILENCIADO||!listening||pausedByApp||speaking||recActive||!SR) return;
-    if(rec){const old=rec;rec=null;try{old.onend=null;old.onerror=null;old.onresult=null;old.abort();}catch(_){}}
-    const gen=++recGen;
-    const r=rec=new SR();
-    r.lang='es-MX';
-    r.continuous=true;
-    r.interimResults=true;
-    r.maxAlternatives=4;
-    r.onstart=()=>{
-      if(gen!==recGen) return;
-      recActive=true;
-      recStartedAt=Date.now();
-      hitWake=-1;hitClose=-1;hitFinal=-1;
-      syncBtn();
-      if(firstToastShown){firstToastShown=false;sayToast('Ultron escuchando — di «Hola Ultron»');}
-    };
-    r.onresult=e=>{
-      if(gen!==recGen||speaking||closePending||closing||performance.now()<speakLockUntil) return;
-      for(let i=e.resultIndex;i<e.results.length;i++){
-        const res=e.results[i];
-        const alts=Array.from(res).map(a=>a.transcript||'');
-        const norms=alts.map(norm);
-        const primary=(alts[0]||'').trim();
-        if(!primary) continue;
-        if(isEcho(norms[0])&&!norms.some(esCierre)) continue;
-        if(!isOpen){
-          if(i!==hitWake&&norms.some(esWake)){
-            hitWake=i;
-            openCore(true,res.isFinal?primary:'');
-            return;
-          }
-        }else{
-          stimPulse(1100,false);
-          if(!res.isFinal) setLive(primary);
-          if(i!==hitClose&&norms.some(esCierre)){
-            clearTimeout(interimTimer);
-            hitClose=i;
-            addMsg('u',primary);
-            closeCore(true,byePhrase(norms.find(esCierre)||norms[0]));
-            return;
-          }
-          if(res.isFinal&&i!==hitFinal){
-            clearTimeout(interimTimer);
-            hitFinal=i;
-            clearLive();
-            handleCommand(primary);
-            return;
-          }
-          if(!res.isFinal&&isActionNorm(norms[0])){
-            clearTimeout(interimTimer);
-            const snap=primary;
-            interimTimer=setTimeout(()=>{
-              if(isOpen&&!closing&&!closePending&&!speaking){
-                hitFinal=i;
-                clearLive();
-                handleCommand(snap);
-              }
-            },650);
-          }
-        }
-      }
-    };
-    r.onerror=e=>{
-      if(gen!==recGen) return;
-      if(e.error==='not-allowed'||e.error==='service-not-allowed'){
-        stopListening();
-        const extra=location.protocol==='file:'?' (abre la app con localhost o https)':'';
-        sayToast('Permite el micrófono para usar Ultron por voz'+extra);
-      }else if(e.error==='audio-capture'){
-        stopListening();
-        sayToast('No se encontró un micrófono disponible');
-      }
-    };
-    r.onend=()=>{
-      if(gen!==recGen) return;
-      recActive=false;
-      if(listening&&!pausedByApp&&!speaking){
-        clearTimeout(retry);
-        retry=setTimeout(safeStartRec,90);
-      }
-    };
-    try{r.start();}catch(_){
-      recActive=false;
-      if(listening&&!pausedByApp&&!speaking){
-        clearTimeout(retry);
-        retry=setTimeout(safeStartRec,300);
+/* ===== Escucha: solo pulsa al oír su nombre (tamaño fijo, sin agrandarse) ===== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const movil=/Android|iPhone|iPad/i.test(navigator.userAgent);
+let rec=null,on=false,wakeUntil=0,hit=-1,retry=null,msg='';
+let ac=null,an=null,stream=null,td=null,fd=null,pending=false,noise=.01,peak=.08;
+const mic=v=>root.dataset.mic=v;
+const esNombre=x=>/ul+tr[ao]{1,2}[nm]/.test(x.toLowerCase().normalize('NFD').replace(/[^a-z]/g,''));
+function micOn(){
+  if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
+  if(on)return;
+  if(!SR){mic('unsupported');msg='Usa Chrome o Edge para que reconozca su nombre';return;}
+  const r=rec=new SR();r.lang='es-MX';r.continuous=true;r.interimResults=true;r.maxAlternatives=4;
+  r.onstart=()=>{hit=-1;mic('listening');};
+  r.onresult=e=>{
+    msg='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(i!==hit&&Array.from(e.results[i]).some(a=>esNombre(a.transcript))){
+        hit=i;wakeUntil=performance.now()+5000;
+        const txt=e.results[i][0]?.transcript?.trim();
+        if(txt)window.onUltronCommand(txt);
       }
     }
-  }
-
-  function speak(text,onDone){
-    if(isOpen) addMsg('a',text);
-    lastSpokenNorm=norm(text);
-    lastSpokenAt=performance.now();
-    if(ULTRON_SILENCIADO){if(onDone)onDone();return;}
-    if(typeof MU!=='undefined'&&MU){
-      sayToast('Sonido silenciado (el mensaje aparece en el panel)');
-      if(onDone) onDone();
-      return;
-    }
-    if(!('speechSynthesis' in window)){
-      if(onDone) onDone();
-      return;
-    }
-    clearTimeout(speakSafety);
-    clearTimeout(speakTimer);
-    clearTimeout(interimTimer);
-    speaking=true;
-    wakeUntil=Math.max(wakeUntil,performance.now()+3500);
-    if(!closePending) setStatus('Hablando…');
-    if(rec){const old=rec;rec=null;recActive=false;try{old.onend=null;old.onerror=null;old.onresult=null;old.abort();}catch(_){}}
-
-    let called=false;
-    const finish=()=>{
-      if(called) return;
-      called=true;
-      speaking=false;
-      lastSpokenAt=performance.now();
-      clearTimeout(speakSafety);
-      clearTimeout(speakTimer);
-      speakLockUntil=performance.now()+140;
-      if(isOpen&&!closing&&!closePending) setStatus('Escuchando…');
-      clearTimeout(retry);
-      retry=setTimeout(safeStartRec,60);
-      if(onDone) onDone();
-    };
-
-    try{if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();}catch(_){}
-
-    speakTimer=setTimeout(()=>{
-      try{
-        speechSynthesis.resume();
-        const u=new SpeechSynthesisUtterance(text);
-        u.lang='es-MX';
-        u.pitch=.78;
-        u.rate=.98;
-        u.volume=1;
-        ulVoice=ulVoice||pickVoice();
-        if(ulVoice) u.voice=ulVoice;
-        u.onend=finish;
-        u.onerror=finish;
-        speakSafety=setTimeout(finish,Math.max(3800,text.length*88));
-        speechSynthesis.speak(u);
-      }catch(_){finish();}
-    },55);
-  }
-
-  // Acción: descargar Excel
-  function runExcelCommand(prefix){
-    const xlBtn=document.getElementById('xlBtn');
-    stimPulse(4500,true);
-    if(!xlBtn){
-      speak((prefix||'')+'No encontré el botón de Excel en esta pantalla.');
-      return;
-    }
-    try{xlBtn.click();}catch(_){}
-    speak((prefix||'')+'Listo, '+getUserName()+'. Ya estoy descargando el Excel.');
-  }
-
-  // Acción: fecha y/o hora actual
-  function runDateTimeCommand(wantDate,wantTime,prefix){
-    const now=new Date();
-    const u=getUserName();
-    stimPulse(4200,true);
-    const fecha=now.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    const hora=now.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',hour12:true});
-    if(wantDate&&wantTime) speak((prefix||'')+'Hoy es '+fecha+' y son las '+hora+', '+u+'.');
-    else if(wantTime) speak((prefix||'')+'Son las '+hora+', '+u+'.');
-    else speak((prefix||'')+'Hoy es '+fecha+', '+u+'.');
-  }
-
-  // Acción: temperatura y clima en la ubicación actual (Open-Meteo, gratis sin API key)
-  const wmoDesc=c=>{
-    if(c===0) return 'cielo despejado';
-    if(c<=2) return 'parcialmente nublado';
-    if(c===3) return 'nublado';
-    if(c===45||c===48) return 'con niebla';
-    if(c>=51&&c<=57) return 'con llovizna';
-    if(c>=61&&c<=67) return 'con lluvia';
-    if(c>=71&&c<=77) return 'con nieve';
-    if(c>=80&&c<=82) return 'con chubascos';
-    if(c>=95) return 'con tormenta eléctrica';
-    return '';
   };
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){micOff();mic('denied');msg='Permite el micrófono y vuelve a tocar';}
+    else if(e.error==='network')msg='Sin conexión: no puedo reconocer el nombre';
+    else if(e.error==='audio-capture')msg='No encuentro un micrófono';
+  };
+  r.onend=()=>{if(on&&rec===r)retry=setTimeout(()=>{try{r.start();}catch(_){}},400);};
+  on=true;msg='';
+  try{r.start();}catch(_){}
+  if(!movil)meter();
+}
+async function meter(){
+  if(an||pending||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  pending=true;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    await ac.resume().catch(()=>{});
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(on){
+      an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.6;
+      ac.createMediaStreamSource(stream).connect(an);
+      td=new Float32Array(an.fftSize);fd=new Uint8Array(an.frequencyBinCount);
+    }else stream.getTracks().forEach(k=>k.stop());
+  }catch(_){}
+  pending=false;
+}
+function micOff(){
+  on=false;clearTimeout(retry);
+  if(rec){try{rec.abort();}catch(_){}rec=null;}
+  wakeUntil=0;
+  if(stream){stream.getTracks().forEach(k=>k.stop());stream=null;}
+  an=null;mic('idle');msg='En pausa. Toca para volver a escuchar';
+}
+function listen(dt){
+  if(!an||!ac||ac.state!=='running')return 0;
+  an.getFloatTimeDomainData(td);an.getByteFrequencyData(fd);
+  let q=0;for(const v of td)q+=v*v;
+  const rms=Math.sqrt(q/td.length);
+  noise+=(rms-noise)*Math.min(1,dt*(rms<noise?6:.08));
+  peak=Math.max(rms,peak*Math.exp(-dt*.2),noise*5,.04);
+  const gate=noise*1.8+.006;
+  return Math.pow(clamp((rms-gate)/(peak-gate),0,1),.65);
+}
+if(navigator.permissions)navigator.permissions.query({name:'microphone'}).then(q=>{if(q.state==='granted')micOn();}).catch(()=>{});
 
-  function runWeatherCommand(prefix){
-    const u=getUserName();
-    stimPulse(7000,true);
-    if(!navigator.geolocation){
-      speak((prefix||'')+'Este navegador no permite obtener tu ubicación.');
-      return;
+/* ===== Capas fijas (nítidas, sin agrandarse, ocultas en login e impresión) ===== */
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=clamp(Math.min(innerWidth,innerHeight)*.065,34,50),L=Math.round(R*3.4),fijo='position:fixed;left:0;top:0;margin:0;';
+const wrapStyle=document.createElement('style');
+wrapStyle.textContent='body:has(#gate:not(.off)) #ultronPortalWrap{display:none!important}@media print{#ultronPortalWrap{display:none!important}}';
+document.head.appendChild(wrapStyle);
+const wrap=document.createElement('div');
+wrap.id='ultronPortalWrap';
+wrap.innerHTML=`${USAR_LENTE?`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ulente" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage x="0" y="0" width="${L}" height="${L}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg><div id="ulenteDiv" style="${fijo}width:${L}px;height:${L}px;border-radius:50%;pointer-events:none;z-index:2147483000;backdrop-filter:url(#ulente)"></div>`:''}<canvas id="ultronPortalCv" style="${fijo}width:100vw;height:100vh;pointer-events:none;z-index:2147483001"></canvas><button id="ultronPortalBtn" type="button" aria-label="Ultron" style="${fijo}width:${R*2}px;height:${R*2}px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;z-index:2147483002;display:none"></button>`;
+document.body.appendChild(wrap);
+const lente=wrap.querySelector('#ulenteDiv');
+const disp=wrap.querySelector('feDisplacementMap');
+const cv=wrap.querySelector('#ultronPortalCv');
+const boton=wrap.querySelector('#ultronPortalBtn');
+const ctx=cv.getContext('2d');
+
+function mapa(n){
+  const c=document.createElement('canvas');c.width=c.height=n;
+  const g=c.getContext('2d'),img=g.createImageData(n,n),d=img.data;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const dx=i/(n-1)*2-1,dy=j/(n-1)*2-1,r=Math.hypot(dx,dy)||1e-6,p=(j*n+i)*4;
+    const f=r<1?6.75*r*(1-r)*(1-r):0;
+    d[p]=128+127*f*(dx*.85-dy*.45)/r;
+    d[p+1]=128+127*f*(dy*.85+dx*.45)/r;
+    d[p+2]=128;d[p+3]=255;
+  }
+  g.putImageData(img,0,0);return c.toDataURL();
+}
+if(USAR_LENTE)wrap.querySelector('feImage').setAttribute('href',mapa(128));
+
+let dpr=1;
+function talla(){
+  dpr=Math.min(3,devicePixelRatio||1);
+  cv.width=Math.round(innerWidth*dpr);
+  cv.height=Math.round(innerHeight*dpr);
+}
+addEventListener('resize',talla);talla();
+
+/* ===== Dibujo de alta nitidez ===== */
+const azul=(a,c='55,175,255')=>`rgba(${c},${a})`,ondas=[];
+const cx=0,cy=0,cur=null,vel=calm?.2:1,R0=R/.47;
+let t=0,rot=0,phase=0,auto=0,slow=0,lastPeak=0;
+const red=(a,c='25,140,245')=>`rgba(${c},${a})`;
+const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,TAU);};
+const fill=(x,y,r,s)=>{circle(x,y,r);ctx.fillStyle=s;ctx.fill();};
+const stroke=(s,w,p)=>{ctx.strokeStyle=s;ctx.lineWidth=w;p?ctx.stroke(p):ctx.stroke();};
+const line=(pts,s,w)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));stroke(s,w);};
+function rad(x,y,r0,r1,...st){
+  const g=ctx.createRadialGradient(x,y,r0,x,y,r1);
+  for(let i=0;i<st.length;i+=2)g.addColorStop(st[i],st[i+1]);
+  return g;
+}
+const gyros=[[.95,.35,.28,.62,2,'0,180,255',2.6],[1.1,.49,-.52,-.48,3,'140,60,255',2.2],[1.24,.27,1.04,.36,2,'255,145,0',2.0]]
+  .map(([r,tilt,rz,sp,n,col,lw])=>({r,tilt,rz,sp,n,col,lw,a:rnd(0,TAU)}));
+const dots=Array.from({length:90},()=>({a:rnd(0,TAU),r:rnd(.56,1.26),sp:rnd(.08,.34)*(Math.random()<.5?-1:1),s:rnd(1.3,2.9),w:rnd(0,TAU),al:rnd(.34,.82),gx:0,gy:0,x:0,y:0}));
+const bars=new Array(64).fill(0),arcs=[],ripples=[],sparks=[];
+const ripple=(life,soft)=>ripples.push({life,max:life,soft});
+function spawnArc(){
+  if(arcs.length>10)return;
+  const a=rnd(0,TAU),r0=R0*.44,r1=R0*rnd(.76,1.18);
+  arcs.push({life:.24,p:Array.from({length:7},(_,i)=>[a+(i%6?rnd(-.16,.16):0),r0+(r1-r0)*i/6])});
+}
+function gyro(g,RR,front,S){
+  const rx=RR*g.r,ry=rx*clamp(g.tilt+S*.1*Math.sin(t*2.4+g.r*3),.16,.72),d=Math.sign(g.sp),k=front?1:.48;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(g.rz+Math.sin(t*.22+g.r)*(.05+S*.09));
+  ctx.save();ctx.beginPath();ctx.rect(-rx*1.45,front?-.5:-ry*1.45,rx*2.9,ry*1.45+1);ctx.clip();
+  const arc=(a0,a1,c,w)=>{ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,a0,a1,a1<a0);stroke(c,w);};
+  arc(0,TAU,red(.26*k+S*.15,g.col),1);
+  ctx.lineCap='butt';
+  const lenA=TAU/g.n*.78,N=18,w=g.lw*(front?1:.65)*(1+S*.35);
+  for(let c=0;c<g.n;c++){
+    const head=g.a+c/g.n*TAU;
+    for(let j=0;j<N;j++){
+      const a0=head-d*lenA*(1-j/N),a1=head-d*lenA*(1-(j+1)/N),q=(j+1)/N;
+      arc(a0,a1,red(q*q*.12*k,g.col),w*q*3.2);
+      arc(a0,a1,red(q*k,g.col),w*(.25+q*.75));
+      if(front&&q>.62)arc(a0,a1,red((q-.62)*2.3,'255,255,255'),w*q*.32);
     }
-    setStatus('Consultando clima…');
-    navigator.geolocation.getCurrentPosition(async pos=>{
-      try{
-        const lat=pos.coords.latitude.toFixed(4);
-        const lon=pos.coords.longitude.toFixed(4);
-        const wUrl='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,apparent_temperature,weather_code&timezone=auto';
-        const gUrl='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=es';
-        const [wRes,gRes]=await Promise.all([
-          fetch(wUrl),
-          fetch(gUrl).catch(()=>null)
-        ]);
-        if(!wRes||!wRes.ok) throw new Error('weather');
-        const w=await wRes.json();
-        const curW=w.current||{};
-        const temp=Math.round(curW.temperature_2m);
-        const feels=Math.round(curW.apparent_temperature);
-        const desc=wmoDesc(curW.weather_code);
-        let place='tu ubicación';
-        if(gRes&&gRes.ok){
-          try{
-            const g=await gRes.json();
-            place=g.city||g.locality||g.principalSubdivision||place;
-          }catch(_){}
-        }
-        let msg=(prefix||'')+'En '+place+' hay '+temp+' grados';
-        if(!Number.isNaN(feels)&&Math.abs(feels-temp)>=2) msg+=', con sensación de '+feels;
-        if(desc) msg+=', '+desc;
-        msg+='.';
-        if(isOpen&&!closing&&!closePending){
-          stimPulse(4500,true);
-          speak(msg);
-        }
-      }catch(_){
-        if(isOpen&&!closing&&!closePending) speak((prefix||'')+'No pude consultar la temperatura ahorita. Revisa tu conexión.');
-      }
-    },err=>{
-      if(!isOpen||closing||closePending) return;
-      if(err&&err.code===1) speak((prefix||'')+'No tengo permiso para ver tu ubicación, '+u+'. Actívalo en el ícono de la barra del navegador y vuelve a preguntarme.');
-      else speak((prefix||'')+'No pude obtener tu ubicación en este momento, '+u+'.');
-    },{enableHighAccuracy:false,timeout:9000,maximumAge:600000});
+  }
+  ctx.restore();
+  for(let c=0;c<g.n;c++){
+    const a=g.a+c/g.n*TAU;
+    if((Math.sin(a)>=0)!==front)continue;
+    const px=Math.cos(a)*rx,py=Math.sin(a)*ry,z=(front?4.6:3)*RR/210+1.1+S*1.8;
+    fill(px,py,z*2.9,rad(px,py,0,z*2.9,0,'#fff',.2,red(k,g.col),.5,red(.28*k,g.col),1,red(0,g.col)));
+    fill(px,py,z*.52,'#fff');
+    if(front){
+      const f=z*(3.4+Math.sin(t*5+c)*.7);
+      line([[px-f,py],[px+f,py]],red(.78,g.col),1);line([[px,py-f*.7],[px,py+f*.7]],red(.78,g.col),1);
+    }
+  }
+  ctx.restore();
+}
+const aro=(r,color,w)=>{ctx.beginPath();ctx.arc(0,0,r,0,TAU);stroke(color,w);};
+const bola=(r,p)=>{const g=ctx.createRadialGradient(0,0,0,0,0,r);p.forEach(v=>g.addColorStop(...v));fill(0,0,r,g);};
+const LUZ=['0,200,255','145,75,255','255,160,30','0,235,190'];
+function agujero(tt){
+  let cg='#2fd0ff';
+  if(ctx.createConicGradient){
+    cg=ctx.createConicGradient(tt*2.5,0,0);
+    [...LUZ,LUZ[0]].forEach((c,i)=>cg.addColorStop(i/4,`rgb(${c})`));
+  }
+  bola(R*1.5,[[0,'rgba(2,4,18,.98)'],[.6,'rgba(14,10,52,.93)'],[1,'rgba(30,20,90,0)']]);
+  const anillo=(r,w,a)=>{ctx.globalAlpha=a;aro(r,cg,w);};
+  anillo(R*1.35,R*.65,.12);anillo(R*1.35,R*.28,.3);anillo(R*1.35,R*.08,1);
+  ctx.setLineDash([R*.5,R*.35]);ctx.lineDashOffset=-tt*90;anillo(R*1.75,2,.85);
+  ctx.lineDashOffset=tt*60;anillo(R*1.03,1.5,.92);
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+  for(let i=0;i<12;i++){
+    line(Array.from({length:17},(_,s)=>{const r=R*(1.3-s*.077),a=i*TAU/12+tt*4+s*.2;return [Math.cos(a)*r,Math.sin(a)*r];}),`rgba(${LUZ[i%4]},.7)`,1.4);
+  }
+  for(let i=0;i<48;i++){
+    const q=(tt*.6+i*.137)%1,r=R*2.3*(1-q),a=i*2.4+tt*1.5+q*q*7;
+    fill(Math.cos(a)*r,Math.sin(a)*r,(1-q)*2.3+.6,`rgba(${LUZ[i%4]},${Math.min(1,q*3)})`);
+  }
+  bola(R*(.34+.05*Math.sin(tt*9)),[[0,'rgba(255,255,255,.96)'],[.36,'rgba(130,220,255,.72)'],[1,'rgba(145,75,255,0)']]);
+}
+function orbe(tt,dt,S,goal,voice,now){
+  t=tt;ctx.lineCap=ctx.lineJoin='round';
+  rot+=dt*(.28+S*1.65)*vel;phase+=dt*(.42+S*1.85)*TAU;
+  const br=.5+.5*Math.sin(phase),RR=R0*(1+br*(.012+S*.03)+S*.07);
+  const pol=(r,a,x=cx,y=cy)=>[x+Math.cos(a)*r,y+Math.sin(a)*r];
+  if(goal>slow+.22&&now-lastPeak>220){
+    lastPeak=now;ripple(1.15);spawnArc();
+    if(vel===1)for(let i=0;i<12;i++)sparks.push({a:rnd(0,TAU),r:RR*.5,v:RR*rnd(.6,1.6),life:rnd(.4,.9)});
+  }
+  slow+=(goal-slow)*Math.min(1,dt*6);
+  auto+=dt;
+  if(auto>(S>.18?1.15:5.4)){auto=0;ripple(S>.18?1:1.9,S<=.18);}
+
+  ctx.save();ctx.translate(cx,cy+RR*.86);ctx.scale(1,.18);
+  fill(0,0,RR*.92,rad(0,0,0,RR*.92,0,red(.07+S*.04,'8,50,110'),.5,red(.025+S*.02),1,red(0)));
+  ctx.restore();
+  const hr=RR*(1.28+br*.08+S*.38);
+  fill(cx,cy,hr,rad(cx,cy,RR*.22,hr,0,red(.15+S*.22,'40,160,255'),.38,red(.07+S*.12),.74,red(.02+S*.04,'120,205,255'),1,red(0)));
+
+  circle(cx,cy,RR*1.12);stroke(red(.2+S*.24),1);
+  for(let i=0;i<72;i++){
+    const a=-rot*.32+i/72*TAU,long=i%6===0,len=long?7+S*5:3.5+S*2.5;
+    line([pol(RR*.79,a),pol(RR*.79+len,a)],red((long?.52:.24)+S*.26),long?1.15:.75);
+  }
+  for(const g of gyros)g.a+=dt*g.sp*(1+S*3.4)*vel;
+  for(const g of gyros)gyro(g,RR,false,S);
+
+  for(const p of dots){
+    p.a+=p.sp*dt*(.55+S*3.1)*vel;p.w+=dt*(1+S*1.6);
+    const [px,py]=pol(RR*(p.r+Math.sin(p.w)*(.035+S*.055)+S*.1),p.a);
+    let gx=0,gy=0;
+    if(cur){const dx=cur[0]-px,dy=cur[1]-py,kk=clamp(1-Math.hypot(dx,dy)/(RR*1.9),0,1)*.1;gx=dx*kk;gy=dy*kk;}
+    p.gx+=(gx-p.gx)*dt*4;p.gy+=(gy-p.gy)*dt*4;p.x=px+p.gx;p.y=py+p.gy;
+  }
+  const th=RR*(.24+S*.06);
+  for(let i=0,n=0;i<dots.length&&n<90;i++)for(let j=i+1;j<dots.length&&n<90;j++){
+    const a=dots[i],b=dots[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<th){line([[a.x,a.y],[b.x,b.y]],red((1-d/th)*(.15+S*.26)),.75+S*.3);n++;}
+  }
+  for(const p of dots)fill(p.x,p.y,p.s*(.9+S*.5),red(p.al*(.62+S*.38)));
+
+  for(let i=ripples.length-1;i>=0;i--){
+    const r=ripples[i];r.life-=dt;
+    if(r.life<=0){ripples.splice(i,1);continue;}
+    const kk=1-r.life/r.max;
+    circle(cx,cy,RR*(.46+kk*(r.soft?1.05:1.55)));stroke(red((1-kk)*(r.soft?.2:.46)),(r.soft?1.2:2.6)*(1-kk)+.6);
   }
 
-// Lectura de actividades y reportes reales de la app
-  const ulIsExt=a=>/^EXT-/i.test(String(a&&a.folio||''));
-  const fmtDia=iso=>{if(!iso||!/^\d{4}-\d{2}-\d{2}/.test(iso))return'';const p=iso.slice(0,10).split('-');return(+p[2])+' de '+MES_N[+p[1]-1];};
-  const fmtRng=(d1,d2)=>{
-    if(!d1&&!d2) return 'sin fechas definidas';
-    if(!d1) return 'hasta el '+fmtDia(d2);
-    if(!d2||d1===d2) return 'del '+fmtDia(d1);
-    const p1=d1.slice(0,10).split('-'),p2=d2.slice(0,10).split('-');
-    if(p1[0]===p2[0]&&p1[1]===p2[1]) return 'del '+(+p1[2])+' al '+(+p2[2])+' de '+MES_N[+p2[1]-1];
-    return 'del '+fmtDia(d1)+' al '+fmtDia(d2);
-  };
-  const plur=(n,s,p)=>n===1?s:p;
-  const fNum=f=>{const m=String(f||'').match(/\d+/);return m?parseInt(m[0],10):0;};
-  const safeScope=()=>{try{return typeof scope==='function'?scope():(Array.isArray(A)?A:[]);}catch(_){return [];}};
-  const getRepsSorted=()=>{
-    if(typeof C==='undefined'||!Array.isArray(C)) return [];
-    return C.slice().sort((a,b)=>String(b.d2||b.creado||'').localeCompare(String(a.d2||a.creado||''))||fNum(b.folio)-fNum(a.folio));
-  };
-  const repActs=c=>{
-    if(!c) return [];
-    try{const sn=typeof cSnap==='function'?cSnap(c):null;if(sn&&sn.length) return sn;}catch(_){}
-    try{
-      const s=typeof cSets==='function'?cSets(c):{closed:[],open:[]};
-      const ids=new Set((s.closed||[]).concat(s.open||[]));
-      const lim=c.d2||'9999-12-31';
-      return (typeof A!=='undefined'&&Array.isArray(A)?A:[]).filter(a=>ids.has(a.folio)&&(a.fecha||'')<=lim);
-    }catch(_){return [];}
-  };
-  const allKnownActs=()=>{
-    const map=new Map();
-    const put=(a,src)=>{
-      if(!a||!a.folio) return;
-      const key=String(a.folio).toUpperCase()+'|'+String(a.fecha||'');
-      if(!map.has(key)) map.set(key,{a,src});
-    };
-    (typeof A!=='undefined'&&Array.isArray(A)?A:[]).forEach(a=>put(a,'Actual'));
-    getRepsSorted().forEach(c=>repActs(c).forEach(a=>put(a,c.folio||'reporte')));
-    return Array.from(map.values());
-  };
-  const shortItem=a=>{
-    const loc=[a.ubicacion,a.equipo].filter(Boolean).join(', ');
-    const just=(a.justificacion||'').trim();
-    return a.folio+(loc?' en '+loc:'')+(just?', '+just:'');
-  };
-
-const safeNumA=a=>{const v=parseFloat(String(a&&a.ahorro||'').replace(/[^0-9.-]/g,''));return Number.isFinite(v)?v:0;};
-  const fmtMxn=v=>Math.round(Number(v)||0).toLocaleString('es-MX')+' pesos';
-  const curTab=()=>document.querySelector('.tb.on')?.dataset?.v||'v1';
-  const isInvScreen=()=>curTab()==='v5'||(typeof VIEW!=='undefined'&&VIEW==='__INV__');
-
-  function savingsLine(list,label,onlyMoney){
-    const tot=list.reduce((s,a)=>s+safeNumA(a),0);
-    const conc=list.filter(a=>a.estatus==='Concluido').reduce((s,a)=>s+safeNumA(a),0);
-    const pend=tot-conc,conM=list.filter(a=>safeNumA(a)>0);
-    if(!tot) return onlyMoney?label+' aún no hay costos ni ahorros registrados.':' Sin ahorros registrados aún.';
-    if(onlyMoney){
-      const top=conM.slice().sort((a,b)=>safeNumA(b)-safeNumA(a)).slice(0,3).map(a=>a.folio+' con '+fmtMxn(safeNumA(a)));
-      return label+' llevas '+fmtMxn(tot)+' de ahorro a la empresa en '+conM.length+' de '+list.length+' actividades: '+fmtMxn(conc)+' en concluidas y '+fmtMxn(pend)+' en abiertas'+(top.length?'. Los mayores son '+top.join(', ')+'.':'.');
+  const x=cx+Math.sin(t*.36)*RR*.018,y=cy+Math.cos(t*.29)*RR*.018,Ro=RR*.47*(1+S*.05),clear='rgba(40,160,255,0)';
+  for(let k=0;k<2;k++){
+    const n=k?18:12,turn=(k?-1:1)*(t*.07+rot*.12),w=k?.025:.065;
+    ctx.beginPath();
+    for(let i=0;i<n;i++){
+      const a=turn+i/n*TAU,len=Ro*(1.46+S*.65+Math.sin(t*1.7+i*2.3+k)*.18);
+      ctx.moveTo(x,y);ctx.lineTo(...pol(len,a-w,x,y));ctx.lineTo(...pol(len,a+w,x,y));ctx.closePath();
     }
-    return ' En ahorro a la empresa: '+fmtMxn(tot)+' en '+conM.length+' '+plur(conM.length,'actividad','actividades')+' ('+fmtMxn(conc)+' en concluidas y '+fmtMxn(pend)+' en abiertas).';
+    ctx.fillStyle=rad(x,y,Ro*.82,Ro*(1.8+S*.5),0,red(.18+S*.22,'40,160,255'),1,clear);ctx.fill();
   }
+  fill(x,y,Ro*1.45,rad(x,y,Ro*.82,Ro*1.45,0,red(.36+S*.3+br*.06,'30,150,255'),.42,red(.11+S*.14,'100,195,255'),1,clear));
 
-  function runThemeCommand(mode,prefix){
-    const dm=document.getElementById('dm');
-    const isDark=document.body.classList.contains('dark');
-    stimPulse(3000,true);
-    if(!dm){speak((prefix||'')+'No encontré el botón de modo noche y día.');return;}
-    const target=mode==='toggle'?!isDark:(mode==='night');
-    if(target===isDark){
-      speak((prefix||'')+'Ya está en modo '+(isDark?'noche':'día')+', '+getUserName()+'.');
-      return;
-    }
-    try{dm.click();}catch(_){}
-    speak((prefix||'')+'Listo, '+getUserName()+'. Modo '+(target?'noche':'día')+' activado.');
+  const skin=new Path2D();
+  for(let i=0;i<=90;i++){
+    const a=i/90*TAU,d=1+(S*.045+.005)*Math.sin(a*4+t*9)+S*.03*Math.sin(a*7-t*13);
+    const q=pol(Ro*d,a,x,y);
+    i?skin.lineTo(...q):skin.moveTo(...q);
   }
+  skin.closePath();
+  const body=ctx.createRadialGradient(x-Ro*.25,y-Ro*.3,0,x,y,Ro*1.08);
+  [[0,'rgba(214,244,255,.94)'],[.35,'rgba(79,195,255,.92)'],[.72,'rgba(20,120,224,.94)'],[1,'rgba(6,58,133,.97)']].forEach(c=>body.addColorStop(...c));
+  ctx.fillStyle=body;ctx.fill(skin);
 
-  function invBreakdown(tNorm){
-    const L=(typeof INV!=='undefined'&&Array.isArray(INV))?INV:[];
-    if(!L.length) return 'Aún no tienes herramientas registradas en inventarios.';
-    const pzs=L.reduce((s,x)=>s+(parseInt(x.cantidad)||1),0);
-    const by=e=>L.filter(x=>x.estado===e);
-    const sh=x=>(x.codigo?x.codigo+' ':'')+(x.herramienta||'herramienta')+(x.ubicacion?' en '+x.ubicacion:'')+(x.responsable?', con '+x.responsable:'');
-    if(/\b(en uso|usando|ocupada|ocupadas|prestada|prestadas)\b/.test(tNorm)){
-      const a=by('En uso');
-      return a.length?'Tienes '+a.length+' '+plur(a.length,'herramienta','herramientas')+' en uso: '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No hay herramientas en uso ahorita.';
-    }
-    if(/\b(danada|danadas|descompuesta|descompuestas|rota|rotas)\b/.test(tNorm)){
-      const a=by('Dañada');
-      return a.length?'Tienes '+a.length+' '+plur(a.length,'herramienta dañada','herramientas dañadas')+': '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas dañadas.';
-    }
-    if(/\b(mantenimiento|reparacion|revision)\b/.test(tNorm)){
-      const a=by('Mantenimiento');
-      return a.length?'Tienes '+a.length+' en mantenimiento: '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas en mantenimiento.';
-    }
-    if(/\b(baja|bajas|fuera de servicio)\b/.test(tNorm)){
-      const a=by('Baja');
-      return a.length?'Tienes '+a.length+' dadas de baja: '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas dadas de baja.';
-    }
-    if(/\b(disponible|disponibles|libre|libres)\b/.test(tNorm)){
-      const a=by('Disponible');
-      return a.length?'Tienes '+a.length+' '+plur(a.length,'herramienta disponible','herramientas disponibles')+': '+a.slice(0,4).map(sh).join('; ')+(a.length>4?', y '+(a.length-4)+' más.':'.'):'No tienes herramientas disponibles en este momento.';
-    }
-    const q=tNorm.replace(/\b(busca|buscar|dime|donde|esta|estan|el|la|los|las|de|del|en|mi|mis|ver|dame|muestra|que|cual|herramienta|herramientas|inventario|inventarios|registro|registros|estatus|codigo|tengo|hay|sobre)\b/g,' ').trim();
-    if(q.length>=3){
-      const hit=L.filter(x=>norm((x.codigo||'')+' '+(x.herramienta||'')+' '+(x.modelo||'')+' '+(x.categoria||'')+' '+(x.ubicacion||'')+' '+(x.responsable||'')).includes(q));
-      if(hit.length){
-        const it=hit[0];
-        return 'Encontré '+hit.length+' '+plur(hit.length,'coincidencia','coincidencias')+'. '+(it.codigo||'')+': '+it.herramienta+(it.modelo?' '+it.modelo:'')+', cantidad '+(parseInt(it.cantidad)||1)+', estado '+(it.estado||'sin definir')+(it.ubicacion?', en '+it.ubicacion:'')+(it.responsable?', responsable '+it.responsable:'')+'.';
-      }
-    }
-    const parts=[];
-    [['Disponible','disponible','disponibles'],['En uso','en uso','en uso'],['Mantenimiento','en mantenimiento','en mantenimiento'],['Dañada','dañada','dañadas'],['Baja','de baja','de baja']].forEach(([k,s,p])=>{
-      const n=by(k).length;if(n) parts.push(n+' '+plur(n,s,p));
+  ctx.save();ctx.clip(skin);ctx.globalCompositeOperation='lighter';
+  for(let k=0;k<5;k++){
+    const turn=k*TAU/5+t*(.25+k*.07)*(k%2?-1:1)+rot*.3,flat=.28+.5*Math.abs(Math.sin(t*.5+k*1.4));
+    const c=Math.cos(turn),sn=Math.sin(turn);
+    const pts=Array.from({length:73},(_,i)=>{
+      const a=i/72*TAU,r=Ro*(.7+.07*Math.sin(a*3+t*2+k)+S*.2*Math.sin(a*5-t*8+k*2));
+      const u=Math.cos(a)*r,v=Math.sin(a)*r*flat;
+      return [x+u*c-v*sn,y+u*sn+v*c];
     });
-    return 'En inventarios tienes '+L.length+' '+plur(L.length,'registro','registros')+' ('+pzs+' '+plur(pzs,'pieza','piezas')+' en total): '+parts.join(', ')+'.';
+    line(pts,red(.1+S*.1,'110,200,255'),Ro*.065);
+    line(pts,red(.68+S*.3,k%2?'175,255,245':'215,210,255'),1.2+S*1.1);
   }
-
-  function runInvQuery(tNorm,prefix){
-    stimPulse(4500,true);
-    speak((prefix||'')+invBreakdown(tNorm));
+  const cr=Ro*(.38+br*.04+S*.26);
+  fill(x,y,cr,rad(x,y,0,cr,0,'#fff',.22,'rgba(235,250,255,.96)',.48,'rgba(110,200,255,.45)',1,clear));
+  for(let i=0;i<16;i++){
+    const a=i*2.4+t*(.2+(i%3)*.15+S*.4),r=Ro*(.25+(i*.618%1)*.65);
+    fill(...pol(r,a,x,y),1+S*1.2,red(.6+.35*Math.sin(t*3+i),'235,250,255'));
   }
+  ctx.restore();
 
-  function buildBreakdown(list,label,d1,d2,fb,tNorm){
-    const hasDetail=list&&list.length>0;
-    const t=hasDetail?list.length:(fb?+fb.t||0:0);
-    const rng=fmtRng(d1,d2);
-    if(!t) return label+', '+rng+', no hay actividades registradas.';
+  const shine=ctx.createLinearGradient(x,y-Ro*.85,x,y-Ro*.25);
+  shine.addColorStop(0,'rgba(255,255,255,.82)');shine.addColorStop(1,red(0));
+  ctx.beginPath();ctx.ellipse(x-Ro*.12,y-Ro*.56,Ro*.5,Ro*.25,-.25,0,TAU);ctx.fillStyle=shine;ctx.fill();
+  ctx.beginPath();ctx.arc(x,y,Ro*.86,.3,1.9);stroke('rgba(205,238,255,.5)',Ro*.032);
+  ctx.save();ctx.shadowColor='#2fb0ff';ctx.shadowBlur=(9+S*16)*(R/44);
+  stroke('#4cc2ff',2,skin);stroke('rgba(240,250,255,.92)',.9,skin);ctx.restore();
+  const fl=RR*(.48+S*.5),fg=ctx.createLinearGradient(x-fl,y,x+fl,y);
+  fg.addColorStop(0,clear);fg.addColorStop(.5,red(.68+S*.32,'245,252,255'));fg.addColorStop(1,clear);
+  line([[x-fl,y],[x+fl,y]],fg,1.25+S*.8);
 
-    if(hasDetail&&esAhorro(tNorm)&&!/\b(actividades|resumen|como vamos|estatus|pendientes|escaladas|extraordinarias)\b/.test(tNorm)){
-      return savingsLine(list,label,true);
-    }
-    if(hasDetail){
-      if(/\b(solo\s+)?escalad[ao]s?\b/.test(tNorm)&&!/\b(pendient|concluid|resumen|como vamos|actividades tengo|cuantas tengo)\b/.test(tNorm)){
-        const es=list.filter(a=>a.estatus==='Escalado');
-        return es.length?label+' tienes '+es.length+' '+plur(es.length,'escalada','escaladas')+': '+es.slice(0,3).map(shortItem).join('; ')+(es.length>3?', y '+(es.length-3)+' más.':'.'):label+' no tienes actividades escaladas.';
-      }
-      if(/\b(en proceso|trabajando)\b/.test(tNorm)&&!/\b(resumen|como vamos|pendient|concluid|escalad)\b/.test(tNorm)){
-        const ep=list.filter(a=>a.estatus==='En proceso');
-        return ep.length?label+' tienes '+ep.length+' en proceso: '+ep.slice(0,3).map(shortItem).join('; ')+(ep.length>3?', y '+(ep.length-3)+' más.':'.'):label+' no tienes actividades en proceso.';
-      }
-      if(/\b(extraordinari[ao]s?|extras?|fuera de plan)\b/.test(tNorm)&&!/\b(resumen|como vamos|planead|pendient|concluid|escalad|mas)\b/.test(tNorm)){
-        const ex=list.filter(ulIsExt);
-        if(!ex.length) return label+' no tienes actividades extraordinarias.';
-        const exC=ex.filter(a=>a.estatus==='Concluido').length;
-        return label+' tienes '+ex.length+' '+plur(ex.length,'extraordinaria','extraordinarias')+' ('+exC+' '+plur(exC,'concluida','concluidas')+'): '+ex.slice(0,3).map(shortItem).join('; ')+(ex.length>3?', y '+(ex.length-3)+' más.':'.');
-      }
-      if(/\b(prioridad alta|urgentes?|alta prioridad)\b/.test(tNorm)){
-        const al=list.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido');
-        return al.length?label+' tienes '+al.length+' de prioridad alta abiertas: '+al.slice(0,3).map(shortItem).join('; ')+(al.length>3?', y '+(al.length-3)+' más.':'.'):label+' no tienes actividades abiertas de prioridad alta.';
-      }
-      if(/\b(cuales|que)\s+(estan\s+|quedan\s+|son\s+las\s+)?pendientes?\b/.test(tNorm)){
-        const ab=list.filter(a=>a.estatus!=='Concluido');
-        return ab.length?label+' quedan '+ab.length+' abiertas: '+ab.slice(0,3).map(shortItem).join('; ')+(ab.length>3?', y '+(ab.length-3)+' más.':'.'):label+' no queda ninguna pendiente, todo está concluido.';
-      }
-    }
+  for(const g of gyros)gyro(g,RR,true,S);
 
-    const pl=hasDetail?list.filter(a=>!ulIsExt(a)).length:0;
-    const ex=hasDetail?list.filter(ulIsExt).length:0;
-    const conc=hasDetail?list.filter(a=>a.estatus==='Concluido').length:(fb?+fb.conc||0:0);
-    const soloP=hasDetail?list.filter(a=>a.estatus==='Pendiente').length:(fb?+fb.pend||0:0);
-    const enPr=hasDetail?list.filter(a=>a.estatus==='En proceso').length:0;
-    const esca=hasDetail?list.filter(a=>a.estatus==='Escalado').length:0;
-    const abiertas=hasDetail?(soloP+enPr+esca):(fb?+fb.pend||Math.max(0,t-conc):0);
-    const alta=hasDetail?list.filter(a=>a.prioridad==='Alta'&&a.estatus!=='Concluido').length:0;
-    const pct=t?Math.round(conc*100/t):0;
-
-    let msg=label+', '+rng+', tienes '+t+' '+plur(t,'actividad','actividades');
-    if(hasDetail) msg+=ex>0?': '+pl+' '+plur(pl,'planeada','planeadas')+' y '+ex+' '+plur(ex,'extraordinaria','extraordinarias'):' planeadas';
-    msg+='. '+conc+' '+plur(conc,'concluida','concluidas')+' ('+pct+' por ciento). ';
-    if(!abiertas) msg+='Todo está cerrado, sin pendientes.';
-    else if(hasDetail){
-      const parts=[];
-      if(soloP) parts.push(soloP+' '+plur(soloP,'pendiente','pendientes'));
-      if(enPr) parts.push(enPr+' en proceso');
-      if(esca) parts.push(esca+' '+plur(esca,'escalada','escaladas'));
-      msg+='Quedan '+abiertas+' abiertas: '+parts.join(', ')+(alta?', con '+alta+' de prioridad alta':'')+'.';
-    }else msg+='Quedan '+abiertas+' pendientes.';
-    if(hasDetail) msg+=savingsLine(list,label,false);
-    return msg;
+  for(let i=0;i<64;i++){
+    const k=i<=32?i:64-i;
+    let amp=(Math.sin(t*2.2+i*TAU/8)*.5+.5)*.09+.03;
+    if(an&&voice>.02){
+      const bin=Math.round(90*Math.pow(55,k/32)/(ac.sampleRate/an.fftSize));
+      amp+=fd[bin]/255*S*1.1;
+    }else amp+=S*(Math.sin(t*11+k*.6)*.3+.5);
+    amp=clamp(amp,.04,1.1);
+    bars[i]+=(amp-bars[i])*(amp>bars[i]?.55:.16);
+    const a=i/64*TAU-Math.PI/2,w=RR*.515;
+    line([pol(w,a),pol(w+RR*(.014+bars[i]*(.085+S*.22)),a)],red(Math.min(1,.32+bars[i]*.66)),1.7+bars[i]*1.1);
   }
-
-  function runCurrentSummary(tNorm,prefix){
-    stimPulse(4500,true);
-    if(isInvScreen()&&!/\b(actividad|actividades|planeada|extraordinaria|ahorro|costo)\b/.test(tNorm)){
-      speak((prefix||'')+invBreakdown(tNorm));
-      return;
-    }
-    const L=safeScope();
-    const activeRep=(typeof VIEW!=='undefined'&&VIEW&&VIEW!=='__INV__')?getRepsSorted().find(x=>x.id===VIEW):null;
-    const ds=L.map(a=>a.fecha).filter(Boolean).sort();
-    const d1=activeRep?activeRep.d1:((typeof P!=='undefined'&&P.d1)||ds[0]||'');
-    const d2=activeRep?activeRep.d2:((typeof P!=='undefined'&&P.d2)||ds[ds.length-1]||'');
-    const label=activeRep?'En el reporte '+activeRep.folio:'En el periodo actual';
-    speak((prefix||'')+buildBreakdown(L,label,d1,d2,activeRep,tNorm));
-  }
-
-  function runPrevWeek(tNorm,prefix){
-    stimPulse(4500,true);
-    const reps=getRepsSorted();
-    const back=/\b(hace dos semanas|penultim[ao]|antepasada)\b/.test(tNorm)?1:0;
-    const rep=reps[back];
-    if(rep){
-      speak((prefix||'')+buildBreakdown(repActs(rep),'En el reporte '+rep.folio,rep.d1,rep.d2,rep,tNorm));
-      return;
-    }
-    const now=new Date(),dow=(now.getDay()+6)%7;
-    const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow-7*(back+1));
-    const sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
-    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const d1=iso(mon),d2=iso(sun);
-    const L=allKnownActs().filter(x=>x.a.fecha>=d1&&x.a.fecha<=d2).map(x=>x.a);
-    if(!L.length){speak((prefix||'')+'No encontré reportes cerrados ni actividades registradas para la semana '+fmtRng(d1,d2)+'.');return;}
-    speak((prefix||'')+buildBreakdown(L,'La semana anterior',d1,d2,null,tNorm));
-  }
-
-  function runReportsList(prefix){
-    stimPulse(4200,true);
-    const reps=getRepsSorted();
-    if(!reps.length){speak((prefix||'')+'Aún no tienes reportes cerrados guardados.');return;}
-    const items=reps.slice(0,5).map(r=>{
-      const ah=repActs(r).reduce((s,a)=>s+safeNumA(a),0);
-      return r.folio+', '+fmtRng(r.d1,r.d2)+' ('+r.t+' act.'+(ah?', '+fmtMxn(ah)+' ahorrados':'')+')';
-    }).join('; ');
-    speak((prefix||'')+'Tienes '+reps.length+' '+plur(reps.length,'reporte cerrado','reportes cerrados')+': '+items+(reps.length>5?', y '+(reps.length-5)+' más.':'.'));
-  }
-
-  function runFolioLookup(req,tNorm,prefix){
-    stimPulse(4600,true);
-    if(req.kind==='REP'){
-      const rep=getRepsSorted().find(c=>fNum(c.folio)===req.num);
-      if(!rep){speak((prefix||'')+'No encontré el reporte '+req.num+' en tu historial.');return;}
-      speak((prefix||'')+buildBreakdown(repActs(rep),'En el reporte '+rep.folio,rep.d1,rep.d2,rep,tNorm));
-      return;
-    }
-    const hit=allKnownActs().find(({a})=>{
-      if(fNum(a.folio)!==req.num) return false;
-      if(req.kind==='EXT') return ulIsExt(a);
-      if(req.kind==='ACT') return !ulIsExt(a);
-      return true;
+  if(S>.04){
+    const wave=Array.from({length:129},(_,i)=>{
+      const k=i<=64?i:128-i;
+      const v=an&&voice>.02?clamp(td[k*7]/peak,-1.5,1.5):Math.sin(k*.45+t*14)*.6;
+      return pol(RR*(.9+v*S*.09),i/128*TAU-Math.PI/2);
     });
-    if(!hit){
-      const lbl=req.kind==='EXT'?'EXT-'+req.num:req.kind==='ACT'?'ACT-'+req.num:'folio '+req.num;
-      speak((prefix||'')+'No encontré '+lbl+' en el periodo actual ni en reportes anteriores.');
-      return;
-    }
-    const {a,src}=hit,ah=safeNumA(a);
-    const parts=[
-      a.folio+' ('+(ulIsExt(a)?'extraordinaria':'planeada')+')',
-      src!=='Actual'?'del reporte '+src:'en el periodo actual',
-      a.fecha?'fecha '+fmtDia(a.fecha):'',
-      'estatus '+(a.estatus||'sin definir'),
-      a.tipo?'tipo '+a.tipo:'',
-      [a.ubicacion,a.equipo].filter(Boolean).length?'en '+[a.ubicacion,a.equipo].filter(Boolean).join(', '):'',
-      (a.accion||a.falla)?(a.accion||a.falla):'',
-      ah?'ahorro '+fmtMxn(ah):'',
-      (a.estatus!=='Concluido'&&(a.justificacion||'').trim())?'motivo: '+a.justificacion.trim():''
-    ].filter(Boolean);
-    speak((prefix||'')+parts.join(', ')+'.');
+    line(wave,red(S*.16),5.5);line(wave,red(Math.min(.92,S*1.3)),1.5);
   }
-
-  function runDateRangeQuery(dr,tNorm,prefix){
-    stimPulse(4500,true);
-    const repExact=getRepsSorted().find(c=>c.d1===dr.d1&&c.d2===dr.d2);
-    if(repExact){speak((prefix||'')+buildBreakdown(repActs(repExact),'En el reporte '+repExact.folio,repExact.d1,repExact.d2,repExact,tNorm));return;}
-    const L=allKnownActs().filter(x=>x.a.fecha>=dr.d1&&x.a.fecha<=dr.d2).map(x=>x.a);
-    speak((prefix||'')+buildBreakdown(L,'En ese rango',dr.d1,dr.d2,null,tNorm));
+  for(let i=sparks.length-1;i>=0;i--){
+    const p=sparks[i];p.life-=dt;
+    if(p.life<=0){sparks.splice(i,1);continue;}
+    p.r+=p.v*dt;p.v*=.96;
+    line([pol(p.r,p.a),pol(p.r+p.v*.05,p.a)],red(Math.min(1,p.life*1.6),'60,180,255'),2);
   }
-
-  const esNuevaAct=t=>/^(nueva actividad|crear actividad|abrir actividad)$/.test(t)||(/\b(nueva|crear|crea|agregar|agrega|anadir|anade|registrar|registra|abre|abrir|generar|genera)\b.*\bactividad\b/.test(t)&&!/\b(reporte|pendientes|concluidas|resumen|cuantas|cuales|folio|act\s+\d)\b/.test(t));
-  function isActionNorm(t){
-    return esNuevaAct(t)||esModoNoche(t)||esModoDia(t)||esModoToggle(t)||esExcel(t)||!!parseFolioReq(t)||!!parseDateRange(t)||esListaRep(t)||esInvQuery(t)||esSemAnt(t)||esAhorro(t)||esActQuery(t)||esRepActual(t)||esClima(t)||esFecha(t)||esHora(t);
+  if(S>.26&&Math.random()<S*.28*vel)spawnArc();
+  for(let i=arcs.length-1;i>=0;i--){
+    const a=arcs[i];a.life-=dt;
+    if(a.life<=0){arcs.splice(i,1);continue;}
+    const al=a.life/.24,pts=a.p.map(p=>pol(p[1],p[0]));
+    line(pts,red(al*.34),3.6);line(pts,red(al*.95,'110,210,255'),1.3);
   }
+}
 
-  function routeAction(t,prefix){
-    if(esNuevaAct(t)){stimPulse(2600,true);if(typeof openF==='function')openF();else document.getElementById('nw')?.click();closeCore(true,prefix?(prefix+'Abriendo nueva actividad.'):('Abriendo nueva actividad, '+getUserName()+'.'));return true;}
-    if(esModoNoche(t)){runThemeCommand('night',prefix);return true;}
-    if(esModoDia(t)){runThemeCommand('day',prefix);return true;}
-    if(esModoToggle(t)){runThemeCommand('toggle',prefix);return true;}
-    if(esExcel(t)){runExcelCommand(prefix);return true;}
-    const fReq=parseFolioReq(t);
-    if(fReq){runFolioLookup(fReq,t,prefix);return true;}
-    const dReq=parseDateRange(t);
-    if(dReq){runDateRangeQuery(dReq,t,prefix);return true;}
-    if(esListaRep(t)){runReportsList(prefix);return true;}
-    if(esInvQuery(t)){runInvQuery(t,prefix);return true;}
-    if(esSemAnt(t)){runPrevWeek(t,prefix);return true;}
-    if(esActQuery(t)||esRepActual(t)||esAhorro(t)){runCurrentSummary(t,prefix);return true;}
-    if(esClima(t)){runWeatherCommand(prefix);return true;}
-    const wantD=esFecha(t),wantT=esHora(t);
-    if(wantD||wantT){runDateTimeCommand(wantD,wantT,prefix);return true;}
-    return false;
-  }
-  // Procesador de instrucciones
-  function handleCommand(raw){
-    if(closePending||closing) return;
-    const tNorm=norm(raw);
-    if(!tNorm) return;
-    const now=performance.now();
-    if(tNorm===lastCmdNorm&&now-lastCmdAt<1500) return;
-    lastCmdNorm=tNorm;lastCmdAt=now;
+/* ===== Coordinación multi-usuario (Supabase Realtime + BroadcastChannel) ===== */
+const myId='u-'+Math.random().toString(36).slice(2,9)+'-'+Date.now().toString(36);
+const myAt=Date.now();
+let ownerId=myId,ownerAt=myAt,sbRT=null,bc=null,bcPeers=new Map(),lastHandoffTo='',pendingHandoffTo='';
+let x=innerWidth*.72,y=innerHeight*.4,vx=0,vy=0,tx=0,ty=0,hx=0,hy=0,k=0,h=0,S=0;
+let st='sale',tm=0,prox=rnd(SOLO_VISIBLE_MIN,SOLO_VISIBLE_MAX),fueraWait=rnd(SOLO_FUERA_MIN,SOLO_FUERA_MAX);
+let r0=0,a0=0,seen=0,last=performance.now(),ownerMissingSince=0,hiddenSince=0;
+const punto=()=>[rnd(R*2.4,Math.max(R*2.5,innerWidth-R*2.4)),rnd(R*2.4,Math.max(R*2.5,innerHeight-R*2.4))];
+const pasa=v=>{st=v;tm=0;};
+[hx,hy]=punto();x=hx;y=hy;[tx,ty]=punto();
 
-    addMsg('u',raw);
-    stimPulse(4500,true);
-
-    if(esCierre(tNorm)){closeCore(true,byePhrase(tNorm));return;}
-    if(routeAction(tNorm,'')) return;
-    if(esCierreFinal(tNorm)){closeCore(true,byePhrase(tNorm));return;}
-    if(/\b(como estas|que tal|que haces|todo bien)\b/.test(tNorm)){
-      speak('Todo listo, '+getUserName()+'. Puedes pedirme tus actividades, la semana anterior, un folio o el Excel.');
-      return;
-    }
-    if(/\b(me escuchas|estas ahi|sigues ahi|me oyes|funciona)\b/.test(tNorm)){
-      speak('Te escucho fuerte y claro, '+getUserName()+'.');
-      return;
-    }
-    if(/\b(quien eres|como te llamas)\b/.test(tNorm)){
-      speak('Soy Ultron, tu asistente por voz.');
-      return;
-    }
-    if(/^(hola|buenos dias|buenas tardes|buenas noches|que onda|hey|ey)\b/.test(tNorm)){
-      speak('Hola, '+getUserName()+'. ¿En qué te ayudo?');
-      return;
-    }
-
-    window.onUltronCommand(raw);
-    speak('Te escuché, '+getUserName()+'. Pregúntame por tus actividades, la semana anterior, un folio o pídeme el Excel.');
-  }
-
-  function updateOrigin(){
-    const br=btn.getBoundingClientRect();
-    originX=br.left+br.width/2;
-    originY=br.top+br.height/2;
-    originR=Math.max(10,Math.min(br.width,br.height)*.3);
-  }
-
-  function openCore(greet=true,initialRaw=''){
-    if(isOpen&&!closing&&!closePending){
-      if(initialRaw&&isActionNorm(norm(initialRaw))) handleCommand(initialRaw);
-      return;
-    }
-    clearTimeout(closeFallback);clearTimeout(interimTimer);
-    updateOrigin();
-    isOpen=true;closing=false;closePending=false;
-    ov.classList.add('on');
-    btn.classList.add('ul-open','ul-away');
-    hitClose=-1;hitFinal=-1;
-    clearLive();setStatus('Escuchando…');
-    wakeUntil=0;
-    startLoop();
-    const u=getUserName();
-    const initNorm=initialRaw?norm(initialRaw):'';
-    if(initNorm&&isActionNorm(initNorm)){
-      addMsg('u',initialRaw);
-      routeAction(initNorm,'Hola, '+u+'. ');
-    }else if(greet){
-      stimPulse(2600,true);
-      speak('Hola, '+u+'. ¿En qué te ayudo?');
+const gateVisible=()=>{const g=document.getElementById('gate');return !!(g&&!g.classList.contains('off'));};
+const peerList=()=>{
+  const now=Date.now(),set=new Set([myId]);
+  if(sbRT&&typeof sbRT.presenceState==='function'){
+    const ps=sbRT.presenceState();
+    for(const key of Object.keys(ps)){
+      if(key&&!ps[key]?.every(p=>p.hidden))set.add(key);
+      else if(key===myId)set.add(key);
     }
   }
-
-  function closeCore(sayBye=false,customBye=''){
-    if(!isOpen||closing) return;
-    clearLive();clearTimeout(closeFallback);clearTimeout(interimTimer);
-    wakeUntil=0;
-    const doClose=()=>{
-      clearTimeout(closeFallback);
-      if(!isOpen||closing) return;
-      closePending=false;closing=true;
-      updateOrigin();
-      btn.classList.remove('ul-open');
-      clearTimeout(retry);
-      retry=setTimeout(safeStartRec,90);
-    };
-    if(!sayBye){
-      try{if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();}catch(_){}
-      speaking=false;doClose();return;
+  for(const [id,info] of bcPeers){
+    if(now-info.ts<7000&&!info.hidden)set.add(id);
+    else if(now-info.ts>=7000)bcPeers.delete(id);
+  }
+  return [...set].sort();
+};
+const sendMsg=(payload)=>{
+  const msg={...payload,from:myId,ts:Date.now()};
+  try{if(bc)bc.postMessage(msg);}catch(_){}
+  try{if(sbRT)sbRT.send({type:'broadcast',event:'ultron',payload:msg});}catch(_){}
+};
+function pickNextPeer(){
+  const others=peerList().filter(id=>id!==myId);
+  if(!others.length)return '';
+  const pool=others.length>1?others.filter(id=>id!==lastHandoffTo):others;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function nextStayTime(){
+  return peerList().length>1?rnd(MULTI_TURNO_MIN,MULTI_TURNO_MAX):rnd(SOLO_VISIBLE_MIN,SOLO_VISIBLE_MAX);
+}
+function startExit(targetPeer){
+  pendingHandoffTo=targetPeer||'';
+  [hx,hy]=punto();
+  pasa('abre');
+}
+function enterHere(){
+  ownerId=myId;ownerAt=Date.now();
+  pendingHandoffTo='';
+  [hx,hy]=punto();
+  x=hx;y=hy;k=0;h=0;
+  prox=nextStayTime();
+  pasa('sale');
+  sendMsg({type:'claim',owner:myId,ownerAt});
+}
+const winsOver=(aAt,aId,bAt,bId)=>(aAt<bAt)||(aAt===bAt&&aId<bId);
+function handleMsg(payload){
+  if(!payload||payload.from===myId)return;
+  bcPeers.set(payload.from,{ts:Date.now(),hidden:!!payload.hidden});
+  if(payload.type==='hello'){
+    if(ownerId===myId)sendMsg({type:'claim',owner:myId,ownerAt});
+    return;
+  }
+  if(payload.type==='ping'){
+    if(payload.owner){
+      const pAt=payload.ownerAt||0;
+      if(ownerId===myId&&payload.owner!==myId&&winsOver(pAt,payload.owner,ownerAt,myId)){ownerId=payload.owner;ownerAt=pAt;pasa('remoto');k=0;h=0;}
+      else if(ownerId!==myId){ownerId=payload.owner;ownerAt=pAt;}
     }
-    if(closePending){doClose();return;}
-    closePending=true;setStatus('Cerrando…');
-    const msg=customBye||('De nada, '+getUserName()+'.');
-    closeFallback=setTimeout(doClose,Math.min(2800,Math.max(1500,msg.length*72+450)));
-    speak(msg,doClose);
+    return;
   }
-
-  async function startMeter(){
-    if(!USE_MIC_METER||an||meterPending||movil||!navigator.mediaDevices?.getUserMedia) return;
-    meterPending=true;
-    try{
-      ac=ac||new (window.AudioContext||window.webkitAudioContext)();
-      if(ac.state!=='running') ac.resume().catch(()=>{});
-      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-      if(listening){
-        an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.6;
-        ac.createMediaStreamSource(stream).connect(an);
-        td=new Float32Array(an.fftSize);fd=new Uint8Array(an.frequencyBinCount);
-      }else{stream.getTracks().forEach(k=>k.stop());stream=null;}
-    }catch(_){}
-    meterPending=false;
+  if(payload.type==='handoff'&&payload.to===myId){
+    enterHere();
+    return;
   }
-
-  function stopMeter(){
-    if(stream){stream.getTracks().forEach(k=>k.stop());stream=null;}
-    an=null;
+  if(payload.type==='claim'&&payload.owner){
+    const pAt=payload.ownerAt||0;
+    if(ownerId===myId&&payload.owner!==myId){
+      if(winsOver(pAt,payload.owner,ownerAt,myId)){ownerId=payload.owner;ownerAt=pAt;pasa('remoto');k=0;h=0;}
+      else sendMsg({type:'claim',owner:myId,ownerAt});
+    }else{ownerId=payload.owner;ownerAt=pAt;}
   }
-
-  function listenLevel(dt){
-    if(!an||!ac||ac.state!=='running'||!td||!fd) return 0;
-    an.getFloatTimeDomainData(td);an.getByteFrequencyData(fd);
-    let q=0;for(let i=0;i<td.length;i++) q+=td[i]*td[i];
-    const rms=Math.sqrt(q/td.length);
-    noise+=(rms-noise)*Math.min(1,dt*(rms<noise?6:.08));
-    peak=Math.max(rms,peak*Math.exp(-dt*.2),noise*5,.04);
-    const gate=noise*1.8+.006;
-    return Math.pow(clamp((rms-gate)/(peak-gate),0,1),.65);
+}
+function reconcilePeers(){
+  const peers=peerList();
+  if(peers.length<=1){
+    if(ownerId!==myId||st==='remoto')enterHere();
+    ownerMissingSince=0;
+    return;
   }
-
-  function syncBtn(){
-    btn.classList.toggle('ul-listen',listening&&!pausedByApp);
-  }
-
-  function startWatchdog(){
-    clearInterval(watchTimer);
-    watchTimer=setInterval(()=>{
-      if(!listening||pausedByApp||speaking) return;
-      if(!recActive){safeStartRec();return;}
-      if(!isOpen&&Date.now()-recStartedAt>50000){
-        recActive=false;
-        safeStartRec();
-      }
-    },4000);
-  }
-
-  function startListening(showFeedback=false){
-    if(ULTRON_SILENCIADO) return;
-    if(!SR){sayToast('Usa Chrome o Edge para activar Ultron por voz');return;}
-    if(ac&&ac.state!=='running') ac.resume().catch(()=>{});
-    if(listening) return;
-    listening=true;pausedByApp=false;firstToastShown=showFeedback;
-    syncBtn();
-    safeStartRec();
-    startWatchdog();
-    startMeter();
-  }
-
-  function stopListening(showFeedback=false){
-    listening=false;recActive=false;firstToastShown=false;
-    clearTimeout(retry);clearTimeout(interimTimer);clearInterval(watchTimer);
-    if(rec){const old=rec;rec=null;try{old.onend=null;old.onerror=null;old.onresult=null;old.abort();}catch(_){}}
-    stopMeter();syncBtn();
-    if(showFeedback) sayToast('Ultron en pausa');
-  }
-
-  // Pausa limpia para no chocar con el micrófono del chat
-  window.ultronPause=function(flag){
-    pausedByApp=!!flag;
-    if(pausedByApp){
-      clearTimeout(retry);
-      try{if(rec&&recActive)rec.stop();}catch(_){}
-    }else if(listening&&!speaking){
-      clearTimeout(retry);
-      retry=setTimeout(safeStartRec,300);
+  if(!peers.includes(ownerId)){
+    if(!ownerMissingSince)ownerMissingSince=Date.now();
+    if(peers[0]===myId&&Date.now()-ownerMissingSince>1800){
+      ownerMissingSince=0;
+      enterHere();
     }
-    syncBtn();
-  };
+  }else ownerMissingSince=0;
+}
 
-// Navegación flotante libre + arrastre
-  let fx=Math.max(42,innerWidth-150),fy=Math.max(120,innerHeight-160);
-  let fvx=26,fvy=18,fDrag=false,fMoved=0,fPx=0,fPy=0,fOffX=0,fOffY=0,fPauseUntil=0;
-  const fPad=42,fSize=96;
-  const fApply=()=>{btn.style.transform=`translate3d(${fx.toFixed(1)}px,${fy.toFixed(1)}px,0)`;};
-  fApply();
-  addEventListener('resize',()=>{
-    fx=clamp(fx,fPad,Math.max(fPad,innerWidth-fSize-fPad));
-    fy=clamp(fy,fPad,Math.max(fPad,innerHeight-fSize-fPad));
-    fApply();
-  },{passive:true});
+if('BroadcastChannel' in window){
+  try{
+    bc=new BroadcastChannel(CANAL_REALTIME);
+    bc.onmessage=e=>handleMsg(e.data);
+    bc.postMessage({type:'hello',from:myId,hidden:document.hidden||gateVisible(),ts:Date.now()});
+  }catch(_){}
+}
+let sbAttachTimer=null;
+function attachSupabase(){
+  if(sbRT)return;
+  const client=(typeof sb!=='undefined'&&sb)?sb:null;
+  if(!client||typeof client.channel!=='function')return;
+  try{
+    sbRT=client.channel(CANAL_REALTIME,{config:{presence:{key:myId},broadcast:{self:false}}});
+    sbRT
+      .on('broadcast',{event:'ultron'},({payload})=>handleMsg(payload))
+      .on('presence',{event:'sync'},()=>reconcilePeers())
+      .on('presence',{event:'leave'},()=>reconcilePeers())
+      .subscribe(status=>{
+        if(status==='SUBSCRIBED'){
+          sbRT.track({id:myId,hidden:document.hidden||gateVisible(),ts:Date.now()}).catch(()=>{});
+          sendMsg({type:'hello',hidden:document.hidden||gateVisible()});
+          reconcilePeers();
+        }
+      });
+    clearInterval(sbAttachTimer);
+  }catch(_){}
+}
+attachSupabase();
+sbAttachTimer=setInterval(attachSupabase,1500);
+setInterval(()=>{
+  const isHidden=document.hidden||gateVisible();
+  if(bc)try{bc.postMessage({type:'ping',from:myId,hidden:isHidden,owner:ownerId===myId?myId:'',ownerAt:ownerId===myId?ownerAt:0,ts:Date.now()});}catch(_){}
+  if(sbRT)sbRT.track({id:myId,hidden:isHidden,ts:Date.now()}).catch(()=>{});
+  reconcilePeers();
+  if(isHidden&&ownerId===myId&&peerList().length>1){
+    if(!hiddenSince)hiddenSince=Date.now();
+    if(Date.now()-hiddenSince>3500){
+      const next=pickNextPeer();
+      if(next){lastHandoffTo=next;ownerId=next;pasa('remoto');k=0;h=0;sendMsg({type:'handoff',to:next});}
+    }
+  }else hiddenSince=0;
+},2500);
 
-  btn.addEventListener('pointerdown',e=>{
-    e.stopPropagation();
-    fDrag=true;fMoved=0;fPx=e.clientX;fPy=e.clientY;
-    fOffX=e.clientX-fx;fOffY=e.clientY-fy;
-    btn.classList.add('ul-drag');
-    try{btn.setPointerCapture(e.pointerId);}catch(_){}
-  });
-  btn.addEventListener('pointermove',e=>{
-    if(!fDrag) return;
-    fMoved+=Math.hypot(e.clientX-fPx,e.clientY-fPy);
-    fPx=e.clientX;fPy=e.clientY;
-    fx=clamp(e.clientX-fOffX,fPad,Math.max(fPad,innerWidth-fSize-fPad));
-    fy=clamp(e.clientY-fOffY,fPad,Math.max(fPad,innerHeight-fSize-fPad));
-    fApply();
-  });
-  const fEnd=()=>{
-    if(!fDrag) return;
-    fDrag=false;btn.classList.remove('ul-drag');
-    fPauseUntil=performance.now()+2200;
-    if(fMoved<7){
-      if(ULTRON_SILENCIADO){
-        openCore(false);
-        setStatus('Ultron en silencio · Clic afuera para minimizar');
+/* API lista para conectar tu agente real en el futuro */
+window.ultronAgent={
+  wake:()=>{wakeUntil=performance.now()+5000;if(st==='fuera')enterHere();},
+  sleep:()=>{wakeUntil=0;},
+  jumpNow:()=>{if(ownerId===myId&&(st==='libre'||st==='sale'))startExit(pickNextPeer());},
+  getPeers:()=>peerList(),
+  isHere:()=>ownerId===myId&&st!=='remoto'&&st!=='fuera',
+  getId:()=>myId,
+  getOwner:()=>ownerId,
+  getState:()=>st
+};
+
+/* ===== Loop principal ===== */
+function cuadro(now){
+  const dt=clamp((now-last)/1000,0,.05),tt=now/1000;last=now;
+  if(document.hidden||gateVisible()){
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);
+    if(lente)lente.style.display='none';
+    boton.style.display='none';
+    requestAnimationFrame(cuadro);return;
+  }
+  tm+=dt;
+  const voz=listen(dt),despierto=now<wakeUntil;
+  const goal=despierto?Math.max(voz,an?.45:clamp(.55+.22*Math.sin(tt*11.5)+.15*Math.sin(tt*19.3),.3,1)):0;
+  S+=(goal-S)*Math.min(1,dt*(goal>S?9:2.5));
+  if(wakeUntil!==seen){seen=wakeUntil;if(despierto)ondas.push(0);}
+
+  if(st==='remoto'){
+    k=0;h=0;
+  }else if(st==='libre'){
+    if(Math.hypot(tx-x,ty-y)<R*2)[tx,ty]=punto();
+    if(tm>prox&&!despierto&&!calm){
+      const next=pickNextPeer();
+      startExit(next);
+    }
+  }else if(st==='abre'){
+    if(tm>1.45){r0=Math.hypot(x-hx,y-hy);a0=Math.atan2(y-hy,x-hx);pasa('entra');}
+  }else if(st==='entra'){
+    const u=Math.min(1,tm/1.2),a=a0+u*u*9;
+    x=hx+Math.cos(a)*r0*(1-u);y=hy+Math.sin(a)*r0*(1-u);k=1-u*u;
+    if(u===1){
+      const next=pendingHandoffTo||pickNextPeer();
+      pendingHandoffTo='';
+      if(next&&peerList().includes(next)){
+        lastHandoffTo=next;ownerId=next;k=0;pasa('remoto');
+        sendMsg({type:'handoff',to:next});
       }else{
-        autoStarted=true;
-        if(typeof UN!=='undefined') UN=1;
-        unlockSynth();
-        if(listening) stopListening(true);
-        else startListening(true);
+        fueraWait=rnd(SOLO_FUERA_MIN,SOLO_FUERA_MAX);
+        pasa('fuera');
       }
     }
-  };
-  btn.addEventListener('pointerup',fEnd);
-  btn.addEventListener('pointercancel',()=>{fDrag=false;btn.classList.remove('ul-drag');});
-  btn.addEventListener('keydown',e=>{
-    if(e.key==='Enter'||e.key===' '){
-      e.preventDefault();
-      if(ULTRON_SILENCIADO){openCore(false);setStatus('Ultron en silencio · Clic afuera para minimizar');}
-      else if(listening) stopListening(true); else startListening(true);
+  }else if(st==='fuera'){
+    k=0;
+    if(tm>fueraWait){
+      if(peerList().length>1&&ownerId!==myId)pasa('remoto');
+      else enterHere();
     }
-  });
-
-  // Arranque silencioso al primer toque (solo si NO está silenciado)
-  document.addEventListener('pointerdown',e=>{
-    if(ULTRON_SILENCIADO||autoStarted) return;
-    if(e.target&&e.target.closest&&e.target.closest('#ultronFloat')) return;
-    autoStarted=true;
-    if(typeof UN!=='undefined') UN=1;
-    unlockSynth();
-    startListening(false);
-  },{once:true,passive:true});
-
-  // Interacción sobre el núcleo grande (mirada, estimulación o clic afuera para cerrar)
-  cv.addEventListener('pointermove',e=>{cur=[e.clientX,e.clientY];});
-  cv.addEventListener('pointerleave',()=>{cur=null;});
-  cv.addEventListener('click',e=>{
-    const targetY=Math.max(R*1.12,H*.4);
-    if(Math.hypot(e.clientX-W/2,e.clientY-targetY)<=R*1.25){
-      stimPulse(2600,true);
-    }else{
-      closeCore(false);
-    }
-  });
-  addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&isOpen) closeCore(false);
-  });
-
-  /* ===== Dibujo exacto del núcleo Lumen ===== */
-  const red=(a,c='215,14,40')=>`rgba(${c},${a})`;
-  const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,TAU);};
-  const fill=(x,y,r,s)=>{circle(x,y,r);ctx.fillStyle=s;ctx.fill();};
-  const stroke=(s,w,p)=>{ctx.strokeStyle=s;ctx.lineWidth=w;p?ctx.stroke(p):ctx.stroke();};
-  const line=(pts,s,w)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));stroke(s,w);};
-  function rad(x,y,r0,r1,...st){
-    const g=ctx.createRadialGradient(x,y,r0,x,y,r1);
-    for(let i=0;i<st.length;i+=2)g.addColorStop(st[i],st[i+1]);
-    return g;
+  }else if(st==='sale'){
+    const u=clamp((tm-.55)/.85,0,1);
+    k=u*u*(3-2*u)+Math.sin(u*Math.PI)*.16;
+    if(tm>1.8){[tx,ty]=punto();vx=(tx-x)*.4;vy=(ty-y)*.4;k=1;prox=nextStayTime();pasa('libre');}
   }
 
-  const gyros=[
-    [.95,.35,.28,.62,2,'0,180,255',3.4],
-    [1.1,.49,-.52,-.48,3,'140,60,255',2.8],
-    [1.24,.27,1.04,.36,2,'255,145,0',2.6]
-  ].map(([r,tilt,rz,sp,n,col,lw])=>({r,tilt,rz,sp,n,col,lw,a:rnd(0,TAU)}));
-  const dots=Array.from({length:90},()=>({
-    a:rnd(0,TAU),r:rnd(.56,1.26),sp:rnd(.08,.34)*(Math.random()<.5?-1:1),
-    s:rnd(1.4,3.4),w:rnd(0,TAU),al:rnd(.28,.78),gx:0,gy:0,x:0,y:0
-  }));
-  const bars=new Array(64).fill(0),arcs=[],ripples=[],sparks=[];
-  const ripple=(life,soft)=>ripples.push({life,max:life,soft});
-  function spawnArc(){
-    if(arcs.length>10) return;
-    const a=rnd(0,TAU),r0=R*.44,r1=R*rnd(.76,1.18);
-    arcs.push({life:.24,p:Array.from({length:7},(_,i)=>[a+(i%6?rnd(-.16,.16):0),r0+(r1-r0)*i/6])});
+  if(st==='libre'||st==='abre'){
+    const va=st==='abre',f=va?2.4:.35,fr=va?2.2:.9;
+    vx+=(((va?hx:tx)-x)*f-vx*fr)*dt;vy+=(((va?hy:ty)-y)*f-vy*fr)*dt;x+=vx*dt;y+=vy*dt;
   }
-  function gyro(g,RR,front,Sv){
-    const rx=RR*g.r,ry=rx*clamp(g.tilt+Sv*.1*Math.sin(t*2.4+g.r*3),.16,.72),d=Math.sign(g.sp),k=front?1:.45;
-    ctx.save();ctx.translate(cx,cy);ctx.rotate(g.rz+Math.sin(t*.22+g.r)*(.05+Sv*.09));
-    ctx.save();ctx.beginPath();ctx.rect(-rx*1.45,front?-.5:-ry*1.45,rx*2.9,ry*1.45+1);ctx.clip();
-    const arc=(a0,a1,c,w)=>{ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,a0,a1,a1<a0);stroke(c,w);};
-    arc(0,TAU,red(.24*k+Sv*.15,g.col),1);
-    ctx.lineCap='butt';
-    const L=TAU/g.n*.78,N=18,w=g.lw*(front?1:.65)*(1+Sv*.4);
-    for(let c=0;c<g.n;c++){
-      const head=g.a+c/g.n*TAU;
-      for(let j=0;j<N;j++){
-        const a0=head-d*L*(1-j/N),a1=head-d*L*(1-(j+1)/N),q=(j+1)/N;
-        arc(a0,a1,red(q*q*.16*k,g.col),w*q*4.5);
-        arc(a0,a1,red(q*k,g.col),w*(.25+q*.75));
-        if(front&&q>.6)arc(a0,a1,red((q-.6)*2.2,'255,255,255'),w*q*.35);
-      }
-    }
-    ctx.restore();
-    for(let c=0;c<g.n;c++){
-      const a=g.a+c/g.n*TAU;
-      if((Math.sin(a)>=0)!==front) continue;
-      const x=Math.cos(a)*rx,y=Math.sin(a)*ry,z=(front?5:3.2)*RR/210+1.2+Sv*2;
-      fill(x,y,z*3.4,rad(x,y,0,z*3.4,0,'#fff',.16,red(k,g.col),.45,red(.35*k,g.col),1,red(0,g.col)));
-      fill(x,y,z*.5,'#fff');
-      if(front){
-        const f=z*(3.6+Math.sin(t*5+c)*.8);
-        line([[x-f,y],[x+f,y]],red(.7,g.col),1);line([[x,y-f*.7],[x,y+f*.7]],red(.7,g.col),1);
-      }
-    }
-    ctx.restore();
+  const abierto=st==='abre'||st==='entra'||(st==='sale'&&tm<1.4);
+  h+=((abierto?1:0)-h)*Math.min(1,dt*5);
+  const by=y+(st==='libre'?Math.sin(tt*1.8)*R*.12:0);
+
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);ctx.lineCap='round';
+  if(h>.01){ctx.save();ctx.translate(hx,hy);ctx.scale(h*1.2,h);agujero(tt);ctx.restore();}
+  if(k>.01){
+    ctx.save();ctx.translate(x,by);ctx.scale(k,k);if(st==='entra')ctx.rotate(tm*tm*3);
+    orbe(tt,dt,S,goal,despierto?voz:0,now);ctx.restore();
   }
-
-  // Mini núcleo Lumen dentro del botón junto a Excel
- const gateMini=document.getElementById('gate');
-  let miniVis=true;
-  if('IntersectionObserver' in window) new IntersectionObserver(es=>{miniVis=!!es[0]?.isIntersecting;},{rootMargin:'80px 0px'}).observe(btn);
- let fLastT=performance.now();
-  function miniLoop(now){
-    const fDt=clamp((now-fLastT)/1000,0,.05);fLastT=now;
-    const gateOff=!gateMini||gateMini.classList.contains('off');
-    if(!document.hidden&&gateOff&&!isOpen&&!fDrag&&now>fPauseUntil){
-      const maxX=Math.max(fPad,innerWidth-fSize-fPad),maxY=Math.max(fPad,innerHeight-fSize-fPad);
-      const wt=now*.00035;
-      fx+=(fvx+Math.sin(wt*1.7)*14)*fDt;
-      fy+=(fvy+Math.cos(wt*1.3)*12)*fDt;
-      if(fx<=fPad){fx=fPad;fvx=Math.abs(fvx);}else if(fx>=maxX){fx=maxX;fvx=-Math.abs(fvx);}
-      if(fy<=fPad+70){fy=fPad+70;fvy=Math.abs(fvy);}else if(fy>=maxY){fy=maxY;fvy=-Math.abs(fvy);}
-      fApply();
-    }
-if(!document.hidden&&gateOff&&!isOpen&&now-miniLast>16){
-      const mDt=clamp((now-(miniLast||now))/1000,0,.05);
-      miniLast=now;
-      t+=mDt;rot+=mDt*.28*calm;phase+=mDt*.42*TAU;
-      const br=.5+.5*Math.sin(phase);
-      const RR=155*(1+br*.016);
-      const sc=mSize/490;
-      const pol=(r,a,x=0,y=0)=>[x+Math.cos(a)*r,y+Math.sin(a)*r];
-      const _c=ctx,_x=cx,_y=cy;
-      ctx=mctx;cx=0;cy=0;
-      ctx.setTransform(mDpr,0,0,mDpr,0,0);
-      ctx.clearRect(0,0,mSize,mSize);
-      ctx.save();
-      ctx.translate(mSize/2,mSize/2);
-      ctx.scale(sc,sc);
-      ctx.lineCap=ctx.lineJoin='round';
-      try{
-        const hr=RR*(1.58+br*.1);
-        fill(0,0,hr,rad(0,0,RR*.18,hr,0,red(.22,'255,24,48'),.38,red(.1),.72,red(.03,'255,80,98'),1,'rgba(255,24,48,0)'));
-        circle(0,0,RR*1.12);stroke(red(.18),1);
-        for(let i=0;i<72;i++){
-          const a=-rot*.32+i/72*TAU,long=i%6===0,len=long?8:4;
-          line([pol(RR*.79,a),pol(RR*.79+len,a)],red(long?.48:.22),long?1.2:.8);
-        }
-        for(const g of gyros) g.a+=mDt*g.sp*calm;
-        for(const g of gyros) gyro(g,RR,false,0);
-        for(const p of dots){
-          p.a+=p.sp*mDt*.55*calm;p.w+=mDt;
-          const [x,y]=pol(RR*(p.r+Math.sin(p.w)*.035),p.a);
-          p.x=x;p.y=y;
-        }
-        const th=RR*.24;
-        for(let i=0,n=0;i<dots.length&&n<90;i++) for(let j=i+1;j<dots.length&&n<90;j++){
-          const a=dots[i],b=dots[j],d=Math.hypot(a.x-b.x,a.y-b.y);
-          if(d<th){line([[a.x,a.y],[b.x,b.y]],red((1-d/th)*.14),.8);n++;}
-        }
-        for(const p of dots) fill(p.x,p.y,p.s*.95,red(p.al*.62));
-        const x=Math.sin(t*.36)*RR*.018,y=Math.cos(t*.29)*RR*.018,Ro=RR*.47,clear='rgba(255,24,48,0)';
-        for(let k=0;k<2;k++){
-          const n=k?18:12,turn=(k?-1:1)*(t*.07+rot*.12),w=k?.025:.065;
-          ctx.beginPath();
-          for(let i=0;i<n;i++){
-            const a=turn+i/n*TAU,len=Ro*(1.5+Math.sin(t*1.7+i*2.3+k)*.2);
-            ctx.moveTo(x,y);ctx.lineTo(...pol(len,a-w,x,y));ctx.lineTo(...pol(len,a+w,x,y));ctx.closePath();
-          }
-          ctx.fillStyle=rad(x,y,Ro*.8,Ro*1.9,0,red(.24,'255,24,60'),1,clear);
-          ctx.fill();
-        }
-        fill(x,y,Ro*1.55,rad(x,y,Ro*.8,Ro*1.55,0,red(.48+br*.08,'255,20,55'),.4,red(.16,'255,50,90'),1,clear));
-        const skin=new Path2D();
-        for(let i=0;i<=90;i++){
-          const a=i/90*TAU,d=1+.006*Math.sin(a*4+t*9);
-          const q=pol(Ro*d,a,x,y);
-          i?skin.lineTo(...q):skin.moveTo(...q);
-        }
-        skin.closePath();
-        const body=ctx.createRadialGradient(x-Ro*.25,y-Ro*.3,0,x,y,Ro*1.1);
-        [[0,'#ff7a8c'],[.35,'#f5123a'],[.72,'#94031f'],[1,'#3d0010']].forEach(c=>body.addColorStop(...c));
-        ctx.fillStyle=body;ctx.fill(skin);
-        ctx.save();ctx.clip(skin);ctx.globalCompositeOperation='lighter';
-        for(let k=0;k<5;k++){
-          const turn=k*TAU/5+t*(.25+k*.07)*(k%2?-1:1)+rot*.3,flat=.28+.5*Math.abs(Math.sin(t*.5+k*1.4));
-          const c=Math.cos(turn),sn=Math.sin(turn);
-          const pts=Array.from({length:73},(_,i)=>{
-            const a=i/72*TAU,r=Ro*(.7+.07*Math.sin(a*3+t*2+k));
-            const u=Math.cos(a)*r,v=Math.sin(a)*r*flat;
-            return [x+u*c-v*sn,y+u*sn+v*c];
-          });
-          line(pts,red(.14,'255,90,110'),Ro*.09);
-          line(pts,red(.62,k%2?'255,190,150':'255,170,200'),1.5);
-        }
-        const cr=Ro*(.42+br*.05);
-        fill(x,y,cr,rad(x,y,0,cr,0,'#fff',.18,'rgba(255,240,235,.95)',.45,'rgba(255,110,130,.55)',1,clear));
-        for(let i=0;i<16;i++){
-          const a=i*2.4+t*(.2+(i%3)*.15),r=Ro*(.25+(i*.618%1)*.65);
-          fill(...pol(r,a,x,y),1.2,red(.5+.4*Math.sin(t*3+i),'255,235,230'));
-        }
-        ctx.restore();
-        const shine=ctx.createLinearGradient(x,y-Ro*.85,x,y-Ro*.25);
-        shine.addColorStop(0,'rgba(255,255,255,.78)');shine.addColorStop(1,'rgba(255,255,255,0)');
-        ctx.beginPath();ctx.ellipse(x-Ro*.12,y-Ro*.56,Ro*.52,Ro*.28,-.25,0,TAU);ctx.fillStyle=shine;ctx.fill();
-        ctx.beginPath();ctx.arc(x,y,Ro*.86,.3,1.9);stroke('rgba(255,190,200,.45)',Ro*.035);
-        ctx.save();ctx.shadowColor='#ff1e46';ctx.shadowBlur=18*sc;
-        stroke('#ff2a48',2.5,skin);stroke('rgba(255,235,238,.85)',1,skin);ctx.restore();
-        const fl=RR*.52,fg=ctx.createLinearGradient(x-fl,y,x+fl,y);
-        fg.addColorStop(0,clear);fg.addColorStop(.5,red(.68,'255,245,246'));fg.addColorStop(1,clear);
-        line([[x-fl,y],[x+fl,y]],fg,1.5);
-        for(const g of gyros) gyro(g,RR,true,0);
-        for(let i=0;i<64;i++){
-          let amp=(Math.sin(t*2.2+i*TAU/8)*.5+.5)*.09+.03;
-          bars[i]+=(amp-bars[i])*(amp>bars[i]?.55:.16);
-          const a=i/64*TAU-Math.PI/2,w=RR*.515;
-          line([pol(w,a),pol(w+RR*(.014+bars[i]*.085),a)],red(Math.min(1,.3+bars[i]*.66)),2+bars[i]*1.2);
-        }
-      }finally{
-        ctx.restore();
-        ctx=_c;cx=_x;cy=_y;
-      }
-    }
-    miniRaf=requestAnimationFrame(miniLoop);
+  for(let i=ondas.length-1;i>=0;i--){
+    const q=(ondas[i]+=dt*1.2);
+    if(q>1){ondas.splice(i,1);continue;}
+    ctx.save();ctx.translate(x,by);aro(R*(1+q*2.4),azul(1-q,'90,205,255'),3.6*(1-q)+.5);ctx.restore();
   }
-  miniRaf=requestAnimationFrame(miniLoop);
-
-  // Bucle principal del núcleo grande (idéntico al diseño Lumen, vuela desde el botón)
-  function startLoop(){
-    if(raf) return;
-    last=performance.now();
-    raf=requestAnimationFrame(frame);
+  if(lente){
+    const showLens=Math.max(k,h)>.05;
+    lente.style.display=showLens?'':'none';
+    if(showLens){
+      lente.style.transform=`translate(${(x-L/2).toFixed(1)}px,${(by-L/2).toFixed(1)}px)`;
+      disp.setAttribute('scale',(R*LENTE_FUERZA*Math.max(k,h)*(1+S*.5)).toFixed(1));
+    }
   }
-
-  function frame(now){
-    const dt=clamp((now-last)/1000,0,.05);
-    last=now;t+=dt;
-
-    if(closing){
-      openT=Math.max(0,openT-dt*3.1);
-      if(openT<=0){
-        closing=false;isOpen=false;closePending=false;S=0;wakeUntil=0;
-        ov.classList.remove('on');
-        btn.classList.remove('ul-away');
-        ctx.clearRect(0,0,W,H);
-        raf=null;
-        return;
-      }
-    }else{
-      openT=Math.min(1,openT+dt*2.4);
-    }
-
-    const ease=1-Math.pow(1-openT,3);
-    const raw=listenLevel(dt);
-    const awake=speaking||now<wakeUntil;
-    const synth=clamp(.5+.2*Math.sin(t*11.5)+.14*Math.sin(t*19.3),.25,.9);
-    const voice=awake?(speaking?synth:raw):0;
-    const goal=awake?Math.max(voice,(an&&!speaking)?.4:synth):0;
-    S+=(goal-S)*Math.min(1,dt*(goal>S?16:3.2));
-    rot+=dt*(.28+S*1.65)*calm;
-    phase+=dt*(.42+S*1.85)*TAU;
-
-    const targetX=W/2;
-    const targetY=Math.max(R*1.12,H*.4);
-    cx=originX+(targetX-originX)*ease;
-    cy=originY+(targetY-originY)*ease;
-
-    const br=.5+.5*Math.sin(phase);
-    const baseR=originR+(R-originR)*ease;
-    const RR=baseR*(1+br*(.012+S*.03)+S*.07);
-    const pol=(r,a,x=cx,y=cy)=>[x+Math.cos(a)*r,y+Math.sin(a)*r];
-
-    if(goal>slow+.22&&now-lastPeak>220){
-      lastPeak=now;ripple(1.15);spawnArc();
-      if(calm===1) for(let i=0;i<12;i++) sparks.push({a:rnd(0,TAU),r:RR*.5,v:RR*rnd(.6,1.6),life:rnd(.4,.9)});
-    }
-    slow+=(goal-slow)*Math.min(1,dt*6);
-    auto+=dt;
-    if(auto>(S>.18?1.15:5.4)){auto=0;ripple(S>.18?1:1.9,S<=.18);}
-
-    ctx.clearRect(0,0,W,H);
-
-    // Sombra inferior y aura exterior
-    ctx.save();ctx.translate(cx,cy+RR*.86);ctx.scale(1,.18);
-    fill(0,0,RR*.95,rad(0,0,0,RR*.95,0,red(.08+S*.05,'110,8,22'),.5,red(.03+S*.025),1,red(0)));
-    ctx.restore();
-    const hr=RR*(1.75+br*.14+S*.6);
-    fill(cx,cy,hr,rad(cx,cy,RR*.18,hr,0,red(.18+S*.26,'255,24,48'),.36,red(.09+S*.15),.72,red(.03+S*.05,'255,80,98'),1,'rgba(255,255,255,0)'));
-
-    circle(cx,cy,RR*1.12);stroke(red(.16+S*.24),1);
-    for(let i=0;i<72;i++){
-      const a=-rot*.32+i/72*TAU,long=i%6===0,len=long?8+S*6:4+S*3;
-      line([pol(RR*.79,a),pol(RR*.79+len,a)],red((long?.46:.2)+S*.28),long?1.2:.8);
-    }
-
-    // Giroscopios (mitad trasera)
-    for(const g of gyros) g.a+=dt*g.sp*(1+S*3.4)*calm;
-    for(const g of gyros) gyro(g,RR,false,S);
-
-    // Red de 90 puntos con gravedad del cursor
-    for(const p of dots){
-      p.a+=p.sp*dt*(.55+S*3.1)*calm;p.w+=dt*(1+S*1.6);
-      const [x,y]=pol(RR*(p.r+Math.sin(p.w)*(.035+S*.055)+S*.1),p.a);
-      let tx=0,ty=0;
-      if(cur){const dx=cur[0]-x,dy=cur[1]-y,k=clamp(1-Math.hypot(dx,dy)/(RR*1.9),0,1)*.1;tx=dx*k;ty=dy*k;}
-      p.gx+=(tx-p.gx)*dt*4;p.gy+=(ty-p.gy)*dt*4;p.x=x+p.gx;p.y=y+p.gy;
-    }
-    const th=RR*(.24+S*.06);
-    for(let i=0,n=0;i<dots.length&&n<90;i++) for(let j=i+1;j<dots.length&&n<90;j++){
-      const a=dots[i],b=dots[j],d=Math.hypot(a.x-b.x,a.y-b.y);
-      if(d<th){line([[a.x,a.y],[b.x,b.y]],red((1-d/th)*(.12+S*.26)),.75+S*.35);n++;}
-    }
-    for(const p of dots) fill(p.x,p.y,p.s*(.9+S*.55),red(p.al*(.55+S*.45)));
-
-    // Ondas expansivas
-    for(let i=ripples.length-1;i>=0;i--){
-      const r=ripples[i];r.life-=dt;
-      if(r.life<=0){ripples.splice(i,1);continue;}
-      const k=1-r.life/r.max;
-      circle(cx,cy,RR*(.46+k*(r.soft?1.05:1.55)));
-      stroke(red((1-k)*(r.soft?.18:.46)),(r.soft?1.4:3.2)*(1-k)+.6);
-    }
-
-    // Núcleo Lumen: esfera de luz líquida
-    const look=i=>clamp(cur?(cur[i]-(i?cy:cx))*.032:(i?Math.cos(t*.29):Math.sin(t*.36))*RR*.018,-RR*.055,RR*.055);
-    const x=cx+look(0),y=cy+look(1),Ro=RR*.47*(1+S*.05),clear='rgba(255,24,48,0)';
-    for(let k=0;k<2;k++){
-      const n=k?18:12,turn=(k?-1:1)*(t*.07+rot*.12),w=k?.025:.065;
-      ctx.beginPath();
-      for(let i=0;i<n;i++){
-        const a=turn+i/n*TAU,len=Ro*(1.5+S*.7+Math.sin(t*1.7+i*2.3+k)*.2);
-        ctx.moveTo(x,y);ctx.lineTo(...pol(len,a-w,x,y));ctx.lineTo(...pol(len,a+w,x,y));ctx.closePath();
-      }
-      ctx.fillStyle=rad(x,y,Ro*.8,Ro*(1.9+S*.6),0,red(.22+S*.25,'255,24,60'),1,clear);
-      ctx.fill();
-    }
-    fill(x,y,Ro*1.55,rad(x,y,Ro*.8,Ro*1.55,0,red(.45+S*.35+br*.08,'255,20,55'),.4,red(.14+S*.16,'255,50,90'),1,clear));
-
-    const skin=new Path2D();
-    for(let i=0;i<=90;i++){
-      const a=i/90*TAU,d=1+(S*.05+.006)*Math.sin(a*4+t*9)+S*.035*Math.sin(a*7-t*13);
-      const q=pol(Ro*d,a,x,y);
-      i?skin.lineTo(...q):skin.moveTo(...q);
-    }
-    skin.closePath();
-    const body=ctx.createRadialGradient(x-Ro*.25,y-Ro*.3,0,x,y,Ro*1.1);
-    [[0,'#ff7a8c'],[.35,'#f5123a'],[.72,'#94031f'],[1,'#3d0010']].forEach(c=>body.addColorStop(...c));
-    ctx.fillStyle=body;ctx.fill(skin);
-
-    ctx.save();ctx.clip(skin);ctx.globalCompositeOperation='lighter';
-    for(let k=0;k<5;k++){
-      const turn=k*TAU/5+t*(.25+k*.07)*(k%2?-1:1)+rot*.3,flat=.28+.5*Math.abs(Math.sin(t*.5+k*1.4));
-      const c=Math.cos(turn),sn=Math.sin(turn);
-      const pts=Array.from({length:73},(_,i)=>{
-        const a=i/72*TAU,r=Ro*(.7+.07*Math.sin(a*3+t*2+k)+S*.2*Math.sin(a*5-t*8+k*2));
-        const u=Math.cos(a)*r,v=Math.sin(a)*r*flat;
-        return [x+u*c-v*sn,y+u*sn+v*c];
-      });
-      line(pts,red(.12+S*.12,'255,90,110'),Ro*.09);
-      line(pts,red(.55+S*.4,k%2?'255,190,150':'255,170,200'),1.3+S*1.4);
-    }
-    const cr=Ro*(.42+br*.05+S*.3);
-    fill(x,y,cr,rad(x,y,0,cr,0,'#fff',.18,'rgba(255,240,235,.95)',.45,'rgba(255,110,130,.55)',1,clear));
-    for(let i=0;i<16;i++){
-      const a=i*2.4+t*(.2+(i%3)*.15+S*.4),r=Ro*(.25+(i*.618%1)*.65);
-      fill(...pol(r,a,x,y),1+S*1.5,red(.5+.4*Math.sin(t*3+i),'255,235,230'));
-    }
-    ctx.restore();
-
-    const shine=ctx.createLinearGradient(x,y-Ro*.85,x,y-Ro*.25);
-    shine.addColorStop(0,'rgba(255,255,255,.75)');shine.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.beginPath();ctx.ellipse(x-Ro*.12,y-Ro*.56,Ro*.52,Ro*.28,-.25,0,TAU);ctx.fillStyle=shine;ctx.fill();
-    ctx.beginPath();ctx.arc(x,y,Ro*.86,.3,1.9);stroke('rgba(255,190,200,.45)',Ro*.035);
-    ctx.save();ctx.shadowColor='#ff1e46';ctx.shadowBlur=20+S*35;
-    stroke('#ff2a48',2.5,skin);stroke('rgba(255,235,238,.85)',1,skin);ctx.restore();
-    const fl=RR*(.5+S*.55),fg=ctx.createLinearGradient(x-fl,y,x+fl,y);
-    fg.addColorStop(0,clear);fg.addColorStop(.5,red(.6+S*.4,'255,245,246'));fg.addColorStop(1,clear);
-    line([[x-fl,y],[x+fl,y]],fg,1.4+S);
-
-    // Giroscopios (mitad delantera)
-    for(const g of gyros) gyro(g,RR,true,S);
-
-    // Corona de 64 barras de espectro
-    for(let i=0;i<64;i++){
-      const k=i<=32?i:64-i;
-      let amp=(Math.sin(t*2.2+i*TAU/8)*.5+.5)*.09+.03;
-      if(an&&fd&&!speaking&&voice>.02){
-        const bin=clamp(Math.round(90*Math.pow(55,k/32)/(ac.sampleRate/an.fftSize)),0,fd.length-1);
-        amp+=fd[bin]/255*S*1.1;
-      }else amp+=S*(Math.sin(t*11+k*.6)*.3+.5);
-      amp=clamp(amp,.04,1.1);
-      bars[i]+=(amp-bars[i])*(amp>bars[i]?.55:.16);
-      const a=i/64*TAU-Math.PI/2,w=RR*.515;
-      line([pol(w,a),pol(w+RR*(.014+bars[i]*(.085+S*.22)),a)],red(Math.min(1,.28+bars[i]*.66)),1.9+bars[i]*1.2);
-    }
-
-    // Onda viva de 129 puntos alrededor del núcleo
-    if(S>.04){
-      const wave=Array.from({length:129},(_,i)=>{
-        const k=i<=64?i:128-i;
-        const v=an&&td&&!speaking&&voice>.02&&k*7<td.length?clamp(td[k*7]/Math.max(.04,peak),-1.5,1.5):Math.sin(k*.45+t*14)*.6;
-        return pol(RR*(.9+v*S*.09),i/128*TAU-Math.PI/2);
-      });
-      line(wave,red(S*.18),7);line(wave,red(Math.min(.9,S*1.3)),1.6);
-    }
-
-    // Chispas
-    for(let i=sparks.length-1;i>=0;i--){
-      const p=sparks[i];p.life-=dt;
-      if(p.life<=0){sparks.splice(i,1);continue;}
-      p.r+=p.v*dt;p.v*=.96;
-      line([pol(p.r,p.a),pol(p.r+p.v*.05,p.a)],red(Math.min(1,p.life*1.6),'255,30,56'),2.2);
-    }
-
-    // Arcos eléctricos
-    if(S>.26&&Math.random()<S*.28*calm) spawnArc();
-    for(let i=arcs.length-1;i>=0;i--){
-      const a=arcs[i];a.life-=dt;
-      if(a.life<=0){arcs.splice(i,1);continue;}
-      const al=a.life/.24,pts=a.p.map(p=>pol(p[1],p[0]));
-      line(pts,red(al*.38),4.2);line(pts,red(al*.95,'255,34,60'),1.45);
-    }
-
-    raf=requestAnimationFrame(frame);
-  }
-
-  document.addEventListener('visibilitychange',()=>{
-    cancelAnimationFrame(raf);
-    raf=null;
-    if(isOpen&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame);}
-  });
+  boton.style.transform=`translate(${(x-R).toFixed(1)}px,${(by-R).toFixed(1)}px)`;
+  boton.style.display=k>.5?'':'none';
+  boton.title=msg||'Toca y di «Ultron»';
+  requestAnimationFrame(cuadro);
+}
+boton.onclick=()=>{micOn();wakeUntil=performance.now()+4000;};
+boton.ondblclick=()=>{if(on)micOff();};
+requestAnimationFrame(cuadro);
 })();
 </script>
  <!-- ==================== ULTRON CÁPSULA (CHAT + VOZ / CTRL+F) ==================== -->
