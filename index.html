@@ -1755,16 +1755,15 @@ body.dark .bt.xl:hover{background:linear-gradient(155deg,#10b981,#059669);color:
 body.dark #ultronOverlay{background:rgba(5,7,12,.74)}
 #ultronOverlay.on{opacity:1;visibility:visible;pointer-events:auto}
 #ultronFloat{
-  position:fixed;left:0;top:0;z-index:99940;width:58px;height:58px;
+  position:fixed;left:0;top:0;z-index:99940;width:96px;height:96px;overflow:visible;
   border-radius:50%;display:grid;place-items:center;
   cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
   will-change:transform,opacity;
-  filter:drop-shadow(0 6px 18px rgba(239,68,68,.38));
   transition:opacity .25s ease,filter .25s ease;
 }
-#ultronFloat:hover{filter:drop-shadow(0 8px 26px rgba(239,68,68,.72))}
+#ultronFloat:hover{filter:drop-shadow(0 0 18px rgba(239,68,68,.45))}
 #ultronFloat.ul-drag{cursor:grabbing}
-#ultronFloat .ul-mini{width:58px;height:58px;display:block;pointer-events:none;transition:opacity .22s ease,transform .25s ease}
+#ultronFloat .ul-mini{position:absolute;left:50%;top:50%;margin:-90px 0 0 -90px;width:180px;height:180px;display:block;pointer-events:none;transition:opacity .22s ease,transform .25s ease}
 #ultronFloat.ul-away{pointer-events:none}
 #ultronFloat.ul-away .ul-mini{opacity:0;transform:scale(.35)}
 body:has(#gate:not(.off)) #ultronFloat{display:none!important}
