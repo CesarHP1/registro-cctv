@@ -10877,5 +10877,133 @@ render();
   addEventListener('pointerdown',motor,{once:true});
 })();
 </script>
+  <script>
+(()=>{
+  "use strict";
+  const CANAL = "ultron-extras-v1";
+  const LS_ESC = "ultron_ext_esc";
+  const LS_MORNING = "ultron_ext_morning";
+  const LS_FOLIO = "ultron_ext_folio_seen";
+  const LS_ACK = "ultron_ext_acks";
+  const ESC_MS = 5 * 60 * 1000;
+
+  const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const me = () => { try { return typeof getCurUser === "function" ? getCurUser() : "CCTV"; } catch(_) { return "CCTV"; } };
+  const admin = () => { try { return typeof isAdmin === "function" ? !!isAdmin() : true; } catch(_) { return true; } };
+  const gateOpen = () => { const g = document.getElementById("gate"); return !!(g && !g.classList.contains("off")); };
+  const busy = () => !!document.querySelector("dialog[open]") || (["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName) && document.activeElement.id !== "ucInp");
+  const load = k => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch(_) { return []; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v.slice(-100))); } catch(_) {} };
+
+  function speak(txt, isAlert){
+    if (window.ultronAgent && typeof window.ultronAgent.wake === "function") window.ultronAgent.wake();
+    if (window.ultronCapsula && typeof window.ultronCapsula.decir === "function") window.ultronCapsula.decir(txt, !!isAlert, true);
+    else if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = "es-MX"; u.pitch = .78; u.rate = .98;
+      speechSynthesis.speak(u);
+    }
+  }
+
+  let bc = null, sbRT = null;
+  const emit = p => {
+    const msg = { ...p, from: me(), ts: Date.now() };
+    try { if (bc) bc.postMessage(msg); } catch(_) {}
+    try { if (sbRT) sbRT.send({ type: "broadcast", event: "ext", payload: msg }); } catch(_) {}
+  };
+
+  function onExt(p){
+    if (!p || norm(p.from) === norm(me())) return;
+    if (p.type === "folio_done" && admin()) {
+      speak(`${p.from} marcó ${p.folio} como concluida${p.ubicacion ? " (" + p.ubicacion + ")" : ""}.`, false);
+    }
+    if (p.type === "alert_ack") {
+      const acks = load(LS_ACK);
+      acks.push({ msgId: p.msgId, user: p.from, at: Date.now() });
+      save(LS_ACK, acks);
+    }
+  }
+
+  if ("BroadcastChannel" in window) {
+    bc = new BroadcastChannel(CANAL);
+    bc.onmessage = e => onExt(e.data);
+  }
+  const attachSB = () => {
+    if (sbRT || typeof sb === "undefined" || !sb || !sb.channel) return;
+    sbRT = sb.channel(CANAL, { config: { broadcast: { self: false } } })
+      .on("broadcast", { event: "ext" }, ({ payload }) => onExt(payload))
+      .subscribe();
+  };
+  attachSB();
+  setInterval(attachSB, 2000);
+
+  /* 1. ESCALAMIENTO AUTOMÁTICO (5 MIN) */
+  window.ultronRegistrarAlerta = function(msgId, texto, destinatarios){
+    if (!admin()) return;
+    const list = load(LS_ESC).filter(e => !e.done);
+    list.push({ msgId, texto, expected: destinatarios || [], at: Date.now(), done: false });
+    save(LS_ESC, list);
+  };
+  window.ultronConfirmarAlerta = function(msgId){
+    emit({ type: "alert_ack", msgId });
+  };
+  setInterval(() => {
+    if (!admin() || gateOpen()) return;
+    const now = Date.now(), acks = load(LS_ACK), list = load(LS_ESC);
+    let dirty = false;
+    for (const e of list) {
+      if (e.done || now - e.at < ESC_MS) continue;
+      const ok = new Set(acks.filter(a => a.msgId === e.msgId).map(a => norm(a.user)));
+      const missing = (e.expected || []).filter(u => !ok.has(norm(u)));
+      e.done = true; dirty = true;
+      if (missing.length) speak(`Escalamiento: han pasado 5 minutos y falta confirmar «${e.texto}»: ${missing.join(", ")}.`, true);
+    }
+    if (dirty) save(LS_ESC, list);
+  }, 5000);
+
+  /* 2. AVISO AUTOMÁTICO AL CERRAR FOLIO */
+  function hookFolio(){
+    if (typeof cloudUpsertAct !== "function" || cloudUpsertAct.__uHook) return;
+    const orig = cloudUpsertAct;
+    const wrap = function(item){
+      try {
+        if (item && item.folio && item.estatus === "Concluido" && !admin()) {
+          const key = norm(item.folio) + "|" + String(item.fecha || "");
+          let seen = {};
+          try { seen = JSON.parse(localStorage.getItem(LS_FOLIO) || "{}"); } catch(_) {}
+          if (!seen[key]) {
+            seen[key] = Date.now();
+            localStorage.setItem(LS_FOLIO, JSON.stringify(seen));
+            emit({ type: "folio_done", folio: item.folio, ubicacion: item.ubicacion || "" });
+          }
+        }
+      } catch(_) {}
+      return orig.apply(this, arguments);
+    };
+    wrap.__uHook = true;
+    window.cloudUpsertAct = cloudUpsertAct = wrap;
+  }
+  setInterval(hookFolio, 2000);
+
+  /* 3. RESUMEN DE TURNO EN LA MAÑANA (UNA VEZ AL DÍA, NO MOLESTA SI CAPTURAS) */
+  function morningSummary(){
+    if (gateOpen() || busy()) return;
+    const d = new Date(), h = d.getHours();
+    if (h < 5 || h >= 13) return;
+    const today = d.toISOString().slice(0, 10);
+    if (localStorage.getItem(LS_MORNING) === today) return;
+    const list = (typeof A !== "undefined" && Array.isArray(A)) ? A : [];
+    if (!list.length) return;
+    localStorage.setItem(LS_MORNING, today);
+    const open = list.filter(a => a.estatus !== "Concluido");
+    const high = open.filter(a => a.prioridad === "Alta");
+    speak(open.length
+      ? `Buen día, ${me()}. Tienes ${open.length} pendientes${high.length ? " y " + high.length + " de prioridad alta abierta" : ""}.`
+      : `Buen día, ${me()}. Todo al día, sin pendientes.`, false);
+  }
+  setTimeout(morningSummary, 3500);
+  setInterval(morningSummary, 10000);
+})();
+</script>
 </body>
 </html> 
