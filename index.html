@@ -10686,6 +10686,32 @@ render();
 .alm-card[data-open] .bt.pr:hover svg{transform:rotateY(360deg)}
 @keyframes lumenTrazo{from{stroke-dashoffset:10}to{stroke-dashoffset:0}}
 @keyframes lumenPuerta{50%{transform:translateY(-4px);opacity:.3}}
+  /* ===== MODO DÍA · TODOS LOS ALMACENES ===== */
+:root[data-theme="day"] .alm-card[data-open]{
+  --ac:#0891B2!important;
+  background:radial-gradient(220px circle at var(--mx) var(--my),rgba(34,211,238,.22),transparent 70%),
+             linear-gradient(160deg,#FFFFFF,#EDF3FF)!important;
+  color:#0F172A!important; border-color:#C7D7F5!important;
+  box-shadow:inset 0 3px 0 #0891B2,inset 0 0 0 1px #D3DFF5,0 12px 28px -14px rgba(30,64,175,.4)!important;
+}
+:root[data-theme="day"] .alm-card[data-open]:hover{box-shadow:inset 0 3px 0 #DB2777,inset 0 0 0 1px #A5C4F0,0 16px 34px -14px rgba(124,58,237,.5)!important}
+:root[data-theme="day"] .alm-card[data-open] b{color:#0F172A!important}
+:root[data-theme="day"] .alm-card[data-open] .alm-card-hd span{color:#475569!important}
+:root[data-theme="day"] .alm-card[data-open] .alm-ic{background:linear-gradient(135deg,#0891B2,#7C3AED)!important;box-shadow:0 6px 14px rgba(8,145,178,.35)}
+:root[data-theme="day"] .alm-card[data-open] .alm-bar{background:#E2E8F0!important}
+:root[data-theme="day"] .alm-card[data-open] .alm-card-ft{border-top-color:#DBE4F0!important}
+:root[data-theme="day"] .alm-card[data-open] .alm-chip{background:#fff!important;color:#334155!important;box-shadow:inset 0 0 0 1px #DBE4F0}
+:root[data-theme="day"] .alm-card[data-open] .alm-chip:hover{background:#E6F0FF!important}
+:root[data-theme="day"] .alm-card[data-open] .alm-chip.ok{color:#047857!important}
+:root[data-theme="day"] .alm-card[data-open] .alm-chip.bad{color:#BE123C!important}
+:root[data-theme="day"] .alm-card[data-open] .alm-chip.wip{color:#A16207!important}
+:root[data-theme="day"] .alm-card[data-open] .alm-chip.esc{color:#0369A1!important}
+:root[data-theme="day"] .alm-card[data-open] .bt{background:#fff!important;color:#155E75!important;box-shadow:inset 0 0 0 1px #A5D8E6!important}
+:root[data-theme="day"] .alm-card[data-open] .bt:hover{color:#0E7490!important;box-shadow:inset 0 0 0 1px #0891B2,0 6px 16px rgba(8,145,178,.3)!important}
+:root[data-theme="day"] .alm-card[data-open] .bt:focus-visible{outline-color:#0E7490}
+:root[data-theme="day"] .alm-card[data-open] .bt:not(.pr)::after{background:rgba(8,145,178,.4)}
+:root[data-theme="day"] .alm-card[data-open] .bt.pr{background:linear-gradient(100deg,#0E7490,#7C3AED,#DB2777) 0 0/200% 100%!important;color:#fff!important;box-shadow:0 6px 16px rgba(124,58,237,.35)!important}
+:root[data-theme="day"] .alm-card[data-open] .bt.pr:hover{background-position:100% 0!important;color:#fff!important;box-shadow:0 6px 20px rgba(219,39,119,.4)!important}
 </style>
 
 <script id="lumen-asmr">
