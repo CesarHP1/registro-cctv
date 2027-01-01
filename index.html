@@ -8080,7 +8080,7 @@ function enterHere(){
   const d=Math.random()<.5?1:-1;
   abrir(d,-d);cara=-d;x=hx-d*R*6;y=hy;vx=0;vy=0;h=0;luz=0;
   prox=nextStayTime();
-  pasa('sale');
+  pasa('sale');window.__sal1=1;if(window.sonidoSalida)sonidoSalida();
   sendMsg({type:'claim',owner:myId,ownerAt});
 }
 const winsOver=(aAt,aId,bAt,bId)=>(aAt<bAt)||(aAt===bAt&&aId<bId);
@@ -8205,7 +8205,7 @@ function cuadro(now){
     if(Math.hypot(tx-x,ty-y)<R*2)[tx,ty]=punto();
     if(tm>prox&&!despierto&&!calm)startExit(pickNextPeer());
   }else if(st==='abre'){
-    if(tm>2.4||(tm>.9&&Math.hypot(hx-dir*R*5-x,hy-y)<R)){x0=x;y0=y;pasa('carga');}
+    if(tm>2.4||(tm>.9&&Math.hypot(hx-dir*R*5-x,hy-y)<R)){x0=x;y0=y;pasa('carga');if(window.sonidoEntrada)sonidoEntrada();}
   }else if(st==='carga'){
     const u=Math.min(1,tm/1.4);
     x=x0-dir*R*1.2*u*u;y=y0+(hy-y0)*u;jx=rnd(-.16,.16)*R*u;jy=rnd(-.16,.16)*R*u;sx=1-.14*u;sy=1+.1*u;
@@ -8232,7 +8232,7 @@ function cuadro(now){
       if(peerList().length>1&&ownerId!==myId)pasa('remoto');
       else enterHere();
     }
-  }else if(tm<1.6){
+  }else if(tm<1.6){if(!window.__sal1){window.__sal1=1;if(window.sonidoSalida)sonidoSalida();}
     const p=tm/1.6,yy=hy+rnd(-2.4,2.4)*R*h;
     if(Math.random()<dt*(6+p*p*48))rayo(hx,yy,hx+dir*rnd(2,3+p*6)*R,yy+rnd(-4,4)*R,.7+p*1.8);
   }else{
@@ -10785,5 +10785,97 @@ render();
 })();
 </script>
 <!-- ==================== FIN ESTILO LUMEN · FICHA CDR SFOR ==================== -->
+  <script>
+/* Sonidos del portal ULTRON (Web Audio, sin archivos). */
+(()=>{
+  let ac,salida,buf,curva;
+  const noSonar=()=>{
+    const g=document.getElementById('gate');
+    return document.hidden||!!(g&&!g.classList.contains('off'))||(typeof MU!=='undefined'&&MU);
+  };
+
+  function motor(){
+    if(!ac){
+      ac=new (window.AudioContext||window.webkitAudioContext)();
+      const sr=ac.sampleRate,comp=ac.createDynamicsCompressor(),rev=ac.createConvolver(),eco=ac.createGain();
+      const ir=ac.createBuffer(2,sr*1.1,sr);
+      for(let c=0;c<2;c++){
+        const d=ir.getChannelData(c);
+        for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/sr*4.5);
+      }
+      rev.buffer=ir;eco.gain.value=.25;
+      salida=ac.createGain();salida.gain.value=.7;   // volumen general
+      salida.connect(comp);salida.connect(rev);rev.connect(eco);eco.connect(comp);comp.connect(ac.destination);
+      buf=ac.createBuffer(1,sr*2,sr);
+      const d=buf.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+      curva=Float32Array.from({length:512},(_,i)=>Math.tanh(3*(i/255.5-1)));
+    }
+    if(ac.state==='suspended')ac.resume();
+    return ac.currentTime+.05;
+  }
+
+  function envolvente(t,dur,vol,subida){
+    const g=ac.createGain();
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+subida);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    g.connect(salida);
+    return g;
+  }
+
+  function ruido(t,dur,tipo,f0,f1,vol,subida=.003,q=1){
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter();
+    s.buffer=buf;s.loop=true;f.type=tipo;f.Q.value=q;
+    f.frequency.setValueAtTime(f0,t);
+    f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    s.connect(f);f.connect(envolvente(t,dur,vol,subida));
+    s.start(t,Math.random());s.stop(t+dur);
+  }
+
+  function grave(t,dur,f0,f1,vol,subida,rampa){
+    const o=ac.createOscillator(),w=ac.createWaveShaper();
+    w.curve=curva;
+    o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(f1,t+rampa);
+    o.connect(w);w.connect(envolvente(t,dur,vol,subida));
+    o.start(t);o.stop(t+dur);
+  }
+
+  function chispas(t,dur,vol){
+    for(let x=0;x<dur;x+=-Math.log(Math.random()+1e-6)/(6+45*(x/dur)**2)){
+      ruido(t+x,.008+Math.random()*.04,'highpass',2500,4000,vol*(.35+.65*x/dur),.001);
+    }
+  }
+
+  function golpe(t){
+    grave(t,1.4,147,32,.9,.005,.35);
+    ruido(t,.6,'lowpass',400,80,.8);
+    ruido(t,.06,'highpass',1500,1500,.35);
+  }
+
+  window.sonidoEntrada=()=>{
+    if(noSonar())return;
+    const t=motor();
+    grave(t,1.45,45,140,.4,1.35,1.4);                 // carga
+    chispas(t,1.85,.5);                               // electricidad
+    ruido(t+1.38,.58,'bandpass',200,3600,.9,.54,2.5); // succión
+    golpe(t+1.96);                                    // golpe y silencio
+  };
+
+  window.sonidoSalida=()=>{
+    if(noSonar())return;
+    const t=motor();
+    ruido(t,1.52,'lowpass',70,220,.8,1.45);           // retumbo que crece
+    chispas(t,1.5,.55);
+    [[.3,.45],[.82,.6],[1.2,.75]].forEach(([d,v])=>ruido(t+d,.18,'highpass',1800,900,v,.002)); // rayos
+    golpe(t+1.6);                                     // trueno
+    ruido(t+1.6,.75,'bandpass',3800,220,.8,.12,2.2);  // disparo
+    ruido(t+1.62,1.9,'lowpass',180,90,.55,.02);       // cola
+  };
+
+  addEventListener('pointerdown',motor,{once:true});
+})();
+</script>
 </body>
 </html> 
