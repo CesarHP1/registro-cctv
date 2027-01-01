@@ -8084,7 +8084,7 @@ function enterHere(){
   sendMsg({type:'claim',owner:myId,ownerAt});
 }
 const winsOver=(aAt,aId,bAt,bId)=>(aAt<bAt)||(aAt===bAt&&aId<bId);
-function handleMsg(payload){
+function handleMsg(payload){if(SOLO_PETICION)return;
   if(!payload||payload.from===myId)return;
   bcPeers.set(payload.from,{ts:Date.now(),hidden:!!payload.hidden});
   if(payload.type==='hello'){
@@ -8111,7 +8111,7 @@ function handleMsg(payload){
     }else{ownerId=payload.owner;ownerAt=pAt;}
   }
 }
-function reconcilePeers(){
+function reconcilePeers(){if(SOLO_PETICION)return;
   const peers=peerList();
   if(peers.length<=1){
     if(ownerId!==myId||st==='remoto')enterHere();
@@ -8162,7 +8162,7 @@ setInterval(()=>{
   if(bc)try{bc.postMessage({type:'ping',from:myId,hidden:isHidden,owner:ownerId===myId?myId:'',ownerAt:ownerId===myId?ownerAt:0,ts:Date.now()});}catch(_){}
   if(sbRT)sbRT.track({id:myId,hidden:isHidden,ts:Date.now()}).catch(()=>{});
   reconcilePeers();
-  if(isHidden&&ownerId===myId&&peerList().length>1){
+  if(!SOLO_PETICION&&isHidden&&ownerId===myId&&peerList().length>1){
     if(!hiddenSince)hiddenSince=Date.now();
     if(Date.now()-hiddenSince>3500){
       const next=pickNextPeer();
@@ -8172,9 +8172,9 @@ setInterval(()=>{
 },2500);
 
 window.ultronAgent={
-  wake:()=>{wakeUntil=performance.now()+5000;if(st==='fuera')enterHere();},
-  sleep:()=>{wakeUntil=0;},
-  jumpNow:()=>{if(ownerId===myId&&(st==='libre'||st==='sale'))startExit(pickNextPeer());},
+  wake:(ms=7000)=>{wakeUntil=Math.max(wakeUntil,performance.now()+ms);if(st==='fuera'||st==='remoto')enterHere();},
+  sleep:()=>{wakeUntil=0;if(SOLO_PETICION&&ownerId===myId&&(st==='libre'||st==='sale'))startExit('');},
+  jumpNow:()=>{if(ownerId===myId&&(st==='libre'||st==='sale'))startExit(SOLO_PETICION?'':pickNextPeer());},
   getPeers:()=>peerList(),
   isHere:()=>ownerId===myId&&st!=='remoto'&&st!=='fuera',
   getId:()=>myId,
@@ -8216,19 +8216,25 @@ function cuadro(now){
     x=x0+(hx+dir*R*9-x0)*u*u*u;y=hy;fz=Math.min(1,u*2.5);sx=1+1.7*fz;sy=1-.6*fz;
     if(!hecho&&(x-hx)*dir>0){hecho=true;luz=.8;estallido(8);}
     if(u===1){
+   if(u===1){
       luz=1;estallido(14);
-      const next=pendingHandoffTo||pickNextPeer();
-      pendingHandoffTo='';
-      if(next&&peerList().includes(next)){
-        lastHandoffTo=next;ownerId=next;pasa('remoto');h=0;
-        sendMsg({type:'handoff',to:next});
-      }else{
-        fueraWait=rnd(SOLO_FUERA_MIN,SOLO_FUERA_MAX);
+      if(SOLO_PETICION){
+        pendingHandoffTo='';
         pasa('fuera');
+      }else{
+        const next=pendingHandoffTo||pickNextPeer();
+        pendingHandoffTo='';
+        if(next&&peerList().includes(next)){
+          lastHandoffTo=next;ownerId=next;pasa('remoto');h=0;
+          sendMsg({type:'handoff',to:next});
+        }else{
+          fueraWait=rnd(SOLO_FUERA_MIN,SOLO_FUERA_MAX);
+          pasa('fuera');
+        }
       }
     }
   }else if(st==='fuera'){
-    if(tm>fueraWait){
+   if(!SOLO_PETICION&&tm>fueraWait){
       if(peerList().length>1&&ownerId!==myId)pasa('remoto');
       else enterHere();
     }
