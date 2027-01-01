@@ -128,7 +128,7 @@ module.exports = function startSync(ctx) {
       }
     }
 
-    const total = Math.max(lmap.size, cmap.size), maxDel = Math.max(3, Math.floor(total * 0.2));
+    const total = Math.max(lmap.size, cmap.size), maxDel = Math.max(10, Math.floor(total * 0.5));
     if (delLocal.length > maxDel || delCloud.length > maxDel) {
       warnOnce(baseKey + ":del:" + delLocal.length + ":" + delCloud.length,
         `${label}: demasiados borrados de golpe (${delLocal.length} en local, ${delCloud.length} en la nube). No se borra nada; revisa.`);
