@@ -10963,8 +10963,9 @@ render();
     } catch(_) { if (onBlocked) onBlocked(); fin(); }
   }
 
-  function showNotice(txt, { title = "ULTRON", meta = "", isAlert = false, stay = false } = {}){
+  function showNotice(txt, { title = "ULTRON", meta = "", isAlert = false, stay = false, voice = "" } = {}){
     clearTimeout(popTimer);
+    const spoken = voice || txt;
     pop.classList.toggle("alert", !!isAlert);
     pop.innerHTML = `<div class="us-h"><span>${esc(title)}</span><button type="button" class="us-x" aria-label="Cerrar">×</button></div>`
       + `<div class="us-t">${esc(txt)}</div>`
@@ -10974,14 +10975,16 @@ render();
     const acts = pop.querySelector(".us-a");
     pop.classList.add("show");
     speakVoice(
-      txt,
-      () => { if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 2600); } },
+      spoken,
+      () => { if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 1500); } },
       () => {
-        if (acts.querySelector(".us-s")) return;
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "us-s"; b.textContent = "Escuchar";
-        b.onclick = () => speakVoice(txt);
-        acts.appendChild(b);
+        if (!acts.querySelector(".us-s")) {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "us-s"; b.textContent = "Escuchar";
+          b.onclick = () => speakVoice(spoken, () => { if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 1500); } });
+          acts.appendChild(b);
+        }
+        if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 7000); }
       }
     );
   }
@@ -11096,8 +11099,8 @@ render();
         : " Todo al día, sin pendientes.")
       : "";
     showNotice(
-      `${turno.saludo}, ${user}.${resumen}`,
-      { title: turno.nombre, meta: `Horario: ${turno.rango} · ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}` }
+      `Hola, ${user}.${resumen}`,
+      { title: "ULTRON", voice: `${turno.saludo}, ${user}.${resumen}`, stay: admin() }
     );
   }
   const watchGate = () => {
