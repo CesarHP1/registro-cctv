@@ -10877,32 +10877,113 @@ render();
   addEventListener('pointerdown',motor,{once:true});
 })();
 </script>
-  <script>
-(()=>{
+ <script>(()=>{
   "use strict";
   const CANAL = "ultron-extras-v1";
   const LS_ESC = "ultron_ext_esc";
-  const LS_MORNING = "ultron_ext_morning";
   const LS_FOLIO = "ultron_ext_folio_seen";
   const LS_ACK = "ultron_ext_acks";
+  const LS_UV2_ACK = "uv2_acks";
+  const SS_GREET = "ultron_ext_greeted_v2";
   const ESC_MS = 5 * 60 * 1000;
-
   const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-  const me = () => { try { return typeof getCurUser === "function" ? getCurUser() : "CCTV"; } catch(_) { return "CCTV"; } };
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const me = () => { try { return typeof getCurUser === "function" ? String(getCurUser() || "CCTV").trim() : "CCTV"; } catch(_) { return "CCTV"; } };
   const admin = () => { try { return typeof isAdmin === "function" ? !!isAdmin() : true; } catch(_) { return true; } };
   const gateOpen = () => { const g = document.getElementById("gate"); return !!(g && !g.classList.contains("off")); };
   const busy = () => !!document.querySelector("dialog[open]") || (["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName) && document.activeElement.id !== "ucInp");
-  const load = k => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch(_) { return []; } };
-  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v.slice(-100))); } catch(_) {} };
+  const uv2Open = () => !!document.getElementById("uv2Pop")?.classList.contains("show");
+  const load = k => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch(_) { return []; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v.slice(-150))); } catch(_) {} };
+  const localDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-  function speak(txt, isAlert){
-    if (window.ultronAgent && typeof window.ultronAgent.wake === "function") window.ultronAgent.wake();
-    if (window.ultronCapsula && typeof window.ultronCapsula.decir === "function") window.ultronCapsula.decir(txt, !!isAlert, true);
-    else if ("speechSynthesis" in window) {
+  /* Turnos CCTV: 1 (06:00-13:59), 2 (14:00-21:59), 3 (22:00-05:59) */
+  function getTurno(d = new Date()){
+    const h = d.getHours();
+    if (h >= 6 && h < 14) return { id: "T1", nombre: "Primer turno · Matutino", rango: "06:00 a 14:00", saludo: "Buen primer turno" };
+    if (h >= 14 && h < 22) return { id: "T2", nombre: "Segundo turno · Vespertino", rango: "14:00 a 22:00", saludo: "Buen segundo turno" };
+    return { id: "T3", nombre: "Tercer turno · Nocturno", rango: "22:00 a 06:00", saludo: "Buen tercer turno" };
+  }
+
+  /* Burbuja limpia visible para admin y operadores (debajo de alertas uv2Pop) */
+  if (!document.getElementById("uShiftCss")) {
+    const st = document.createElement("style");
+    st.id = "uShiftCss";
+    st.textContent = `
+      #uShiftPop{position:fixed;right:20px;bottom:22px;z-index:2147483005;width:min(340px,calc(100vw - 24px));box-sizing:border-box;padding:13px 15px;border-radius:16px;font:500 13px/1.45 system-ui,-apple-system,sans-serif;color:#0c4a6e;background:rgba(255,255,255,.97);border:1px solid rgba(56,189,248,.55);box-shadow:0 18px 42px rgba(0,60,130,.2),0 0 24px rgba(56,189,248,.22);backdrop-filter:blur(16px);opacity:0;transform:translateY(12px) scale(.96);pointer-events:none;transition:opacity .25s,transform .28s cubic-bezier(.2,1.25,.35,1)}
+      body.dark #uShiftPop{color:#e0f4ff;background:rgba(9,18,34,.97);border-color:rgba(56,189,248,.48);box-shadow:0 20px 48px rgba(0,0,0,.6)}
+      #uShiftPop.show{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+      #uShiftPop.alert{color:#7f1d1d;background:rgba(255,244,244,.97);border:1.5px solid #dc2626;box-shadow:0 20px 50px rgba(220,38,38,.3),0 0 30px rgba(239,68,68,.35)}
+      body.dark #uShiftPop.alert{color:#fee2e2;background:rgba(42,10,14,.97);border-color:#ef4444}
+      #uShiftPop .us-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.82}
+      #uShiftPop .us-t{font-size:13.5px;font-weight:600;word-break:break-word}
+      #uShiftPop .us-m{margin-top:4px;font-size:11.5px;opacity:.72}
+      #uShiftPop .us-a{display:flex;gap:6px;margin-top:9px}
+      #uShiftPop button{appearance:none;border:0;border-radius:10px;padding:6px 11px;cursor:pointer;font:600 12px system-ui,-apple-system,sans-serif}
+      #uShiftPop .us-x{background:transparent;color:inherit;padding:2px 6px;font-size:16px;opacity:.68}
+      #uShiftPop .us-s{background:rgba(15,23,42,.08);color:inherit}
+      body.dark #uShiftPop .us-s{background:rgba(255,255,255,.12);color:#e2e8f0}
+    `;
+    document.head.appendChild(st);
+  }
+  const pop = document.getElementById("uShiftPop") || (() => {
+    const el = document.createElement("div");
+    el.id = "uShiftPop";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    document.body.appendChild(el);
+    return el;
+  })();
+  let popTimer = null;
+  const closePop = () => { clearTimeout(popTimer); pop.classList.remove("show", "alert"); };
+
+  function speakVoice(txt, onDone, onBlocked){
+    try { window.ultronAgent?.wake?.(); } catch(_) {}
+    if (window.__ultronCapsulaMute || (typeof MU !== "undefined" && MU) || !("speechSynthesis" in window)) {
+      setTimeout(() => { if (onDone) onDone(); }, Math.min(6000, Math.max(3200, txt.length * 70)));
+      return;
+    }
+    try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch(_) {}
+    let done = false, started = false;
+    const fin = () => { if (done) return; done = true; if (onDone) onDone(); };
+    try {
       const u = new SpeechSynthesisUtterance(txt);
       u.lang = "es-MX"; u.pitch = .78; u.rate = .98;
+      const vs = speechSynthesis.getVoices() || [];
+      const v = vs.find(x => /es[-_]MX/i.test(x.lang) && /male|jorge|pablo|diego|raul|alvaro/i.test(x.name))
+        || vs.find(x => /es[-_]MX/i.test(x.lang))
+        || vs.find(x => /^es/i.test(x.lang));
+      if (v) u.voice = v;
+      u.onstart = () => { started = true; try { window.ultronAgent?.wake?.(); } catch(_) {} };
+      u.onend = fin;
+      u.onerror = () => { if (!started && onBlocked) onBlocked(); fin(); };
       speechSynthesis.speak(u);
-    }
+      setTimeout(() => { if (!started && !speechSynthesis.speaking && onBlocked) onBlocked(); }, 950);
+      setTimeout(fin, Math.max(5500, txt.length * 105 + 2200));
+    } catch(_) { if (onBlocked) onBlocked(); fin(); }
+  }
+
+  function showNotice(txt, { title = "ULTRON", meta = "", isAlert = false, stay = false } = {}){
+    clearTimeout(popTimer);
+    pop.classList.toggle("alert", !!isAlert);
+    pop.innerHTML = `<div class="us-h"><span>${esc(title)}</span><button type="button" class="us-x" aria-label="Cerrar">×</button></div>`
+      + `<div class="us-t">${esc(txt)}</div>`
+      + (meta ? `<div class="us-m">${esc(meta)}</div>` : "")
+      + `<div class="us-a"></div>`;
+    pop.querySelector(".us-x").onclick = closePop;
+    const acts = pop.querySelector(".us-a");
+    pop.classList.add("show");
+    speakVoice(
+      txt,
+      () => { if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 2600); } },
+      () => {
+        if (acts.querySelector(".us-s")) return;
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "us-s"; b.textContent = "Escuchar";
+        b.onclick = () => speakVoice(txt);
+        acts.appendChild(b);
+      }
+    );
   }
 
   let bc = null, sbRT = null;
@@ -10911,19 +10992,23 @@ render();
     try { if (bc) bc.postMessage(msg); } catch(_) {}
     try { if (sbRT) sbRT.send({ type: "broadcast", event: "ext", payload: msg }); } catch(_) {}
   };
-
+  function saveAckLocal(msgId, user){
+    const who = String(user || me()).trim();
+    if (!msgId || !who) return;
+    const acks = load(LS_ACK).filter(a => !(a.msgId === msgId && norm(a.user) === norm(who)));
+    acks.push({ msgId, user: who, at: Date.now() });
+    save(LS_ACK, acks);
+  }
   function onExt(p){
     if (!p || norm(p.from) === norm(me())) return;
     if (p.type === "folio_done" && admin()) {
-      speak(`${p.from} marcó ${p.folio} como concluida${p.ubicacion ? " (" + p.ubicacion + ")" : ""}.`, false);
+      showNotice(
+        `${p.from} marcó ${p.folio} como concluida${p.ubicacion ? " (" + p.ubicacion + ")" : ""}.`,
+        { title: "Folio concluido", meta: "Aviso automático" }
+      );
     }
-    if (p.type === "alert_ack") {
-      const acks = load(LS_ACK);
-      acks.push({ msgId: p.msgId, user: p.from, at: Date.now() });
-      save(LS_ACK, acks);
-    }
+    if (p.type === "alert_ack") saveAckLocal(p.msgId, p.from);
   }
-
   if ("BroadcastChannel" in window) {
     bc = new BroadcastChannel(CANAL);
     bc.onmessage = e => onExt(e.data);
@@ -10944,19 +11029,26 @@ render();
     list.push({ msgId, texto, expected: destinatarios || [], at: Date.now(), done: false });
     save(LS_ESC, list);
   };
-  window.ultronConfirmarAlerta = function(msgId){
-    emit({ type: "alert_ack", msgId });
+  window.ultronConfirmarAlerta = function(msgId, user){
+    const who = user ? String(user).trim() : me();
+    saveAckLocal(msgId, who);
+    if (!user || norm(user) === norm(me())) emit({ type: "alert_ack", msgId });
   };
   setInterval(() => {
     if (!admin() || gateOpen()) return;
-    const now = Date.now(), acks = load(LS_ACK), list = load(LS_ESC);
+    const now = Date.now(), allAcks = [...load(LS_ACK), ...load(LS_UV2_ACK)], list = load(LS_ESC);
     let dirty = false;
     for (const e of list) {
       if (e.done || now - e.at < ESC_MS) continue;
-      const ok = new Set(acks.filter(a => a.msgId === e.msgId).map(a => norm(a.user)));
+      const ok = new Set(allAcks.filter(a => a && a.msgId === e.msgId).map(a => norm(a.user)));
       const missing = (e.expected || []).filter(u => !ok.has(norm(u)));
       e.done = true; dirty = true;
-      if (missing.length) speak(`Escalamiento: han pasado 5 minutos y falta confirmar «${e.texto}»: ${missing.join(", ")}.`, true);
+      if (missing.length) {
+        showNotice(
+          `Escalamiento: han pasado 5 minutos y falta confirmar «${e.texto}»: ${missing.join(", ")}.`,
+          { title: "Escalamiento 5 min", meta: `Faltan: ${missing.length}`, isAlert: true, stay: true }
+        );
+      }
     }
     if (dirty) save(LS_ESC, list);
   }, 5000);
@@ -10985,26 +11077,47 @@ render();
   }
   setInterval(hookFolio, 2000);
 
-  /* 3. RESUMEN DE TURNO EN LA MAÑANA (UNA VEZ AL DÍA, NO MOLESTA SI CAPTURAS) */
-  function morningSummary(){
-    if (gateOpen() || busy()) return;
-    const d = new Date(), h = d.getHours();
-    if (h < 5 || h >= 13) return;
-    const today = d.toISOString().slice(0, 10);
-    if (localStorage.getItem(LS_MORNING) === today) return;
+  /* 3. SALUDO DE TURNO AL INICIAR SESIÓN (3 TURNOS · ADMIN Y OPERADORES) */
+  let greetWait = 0, lastGateOpen = gateOpen();
+  function shiftGreeting(force = false){
+    if (gateOpen() || busy() || uv2Open()) return;
+    const d = new Date(), turno = getTurno(d), user = me();
+    const key = `${localDay(d)}|${turno.id}|${norm(user)}`;
+    if (!force && sessionStorage.getItem(SS_GREET) === key) return;
     const list = (typeof A !== "undefined" && Array.isArray(A)) ? A : [];
-    if (!list.length) return;
-    localStorage.setItem(LS_MORNING, today);
-    const open = list.filter(a => a.estatus !== "Concluido");
+    if (!list.length && greetWait < 4 && !force) { greetWait++; setTimeout(() => shiftGreeting(false), 900); return; }
+    sessionStorage.setItem(SS_GREET, key);
+    greetWait = 0;
+    const open = list.filter(a => a && a.estatus !== "Concluido");
     const high = open.filter(a => a.prioridad === "Alta");
-    speak(open.length
-      ? `Buen día, ${me()}. Tienes ${open.length} pendientes${high.length ? " y " + high.length + " de prioridad alta abierta" : ""}.`
-      : `Buen día, ${me()}. Todo al día, sin pendientes.`, false);
+    const resumen = list.length
+      ? (open.length
+        ? ` Hay ${open.length} ${open.length === 1 ? "actividad pendiente" : "actividades pendientes"}${high.length ? ` y ${high.length} de prioridad alta abierta` : ""}.`
+        : " Todo al día, sin pendientes.")
+      : "";
+    showNotice(
+      `${turno.saludo}, ${user}.${resumen}`,
+      { title: turno.nombre, meta: `Horario: ${turno.rango} · ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}` }
+    );
   }
-  setTimeout(morningSummary, 3500);
-  setInterval(morningSummary, 10000);
-})();
-</script>
+  const watchGate = () => {
+    const g = document.getElementById("gate");
+    if (!g) return;
+    const sync = () => {
+      const open = gateOpen();
+      if (open && !lastGateOpen) { try { sessionStorage.removeItem(SS_GREET); } catch(_) {} greetWait = 0; }
+      if (!open && lastGateOpen) { greetWait = 0; setTimeout(() => shiftGreeting(false), 750); }
+      lastGateOpen = open;
+    };
+    new MutationObserver(sync).observe(g, { attributes: true, attributeFilter: ["class"] });
+    sync();
+  };
+  watchGate();
+  setTimeout(() => shiftGreeting(false), 1800);
+  setInterval(() => shiftGreeting(false), 8000);
+  window.ultronSaludoTurno = () => shiftGreeting(true);
+  window.ultronTurnoActual = getTurno;
+})();</script>
   <!-- ==================== ULTRON v2 - BLOQUE 3 ==================== -->
 <script>
 (()=>{
