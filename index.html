@@ -8020,7 +8020,7 @@ const myId='u-'+Math.random().toString(36).slice(2,9)+'-'+Date.now().toString(36
 const myAt=Date.now();
 let ownerId=myId,ownerAt=myAt,sbRT=null,bc=null,bcPeers=new Map(),lastHandoffTo='',pendingHandoffTo='';
 let x=innerWidth*.72,y=innerHeight*.45,vx=0,vy=0,tx=0,ty=0,hx=0,hy=0,h=0,S=0;
-let st='sale',tm=0,prox=rnd(SOLO_VISIBLE_MIN,SOLO_VISIBLE_MAX),fueraWait=rnd(SOLO_FUERA_MIN,SOLO_FUERA_MAX);
+const SOLO_PETICION=true;let st=SOLO_PETICION?'fuera':'sale',tm=0,prox=SOLO_PETICION?5:rnd(SOLO_VISIBLE_MIN,SOLO_VISIBLE_MAX),fueraWait=rnd(SOLO_FUERA_MIN,SOLO_FUERA_MAX);
 let x0=0,y0=0,dir=1,cara=1,hecho=false,luz=0,seen=0,last=performance.now(),lastScale='',ownerMissingSince=0,hiddenSince=0;
 const entre=(a,b)=>rnd(a,Math.max(a+1,b));
 const punto=()=>[entre(R*3,innerWidth-R*3),entre(R*3,innerHeight-R*3)];
@@ -11193,10 +11193,7 @@ render();
   document.body.appendChild(pop);
 
   /* Solo Admin + No molestar cuando alguien captura datos */
-  function syncUI(){
-    const adm=isAdm();
-    ["ucWrap","ucAsa","ucResp"].forEach(id=>{const el=byId(id);if(el)el.classList.toggle("uv2-hide",!adm);});
-    if(!adm&&window.ultronCapsula&&byId("ucWrap")?.classList.contains("ver")) window.ultronCapsula.mostrar(false);
+ function syncUI(){
     document.body.classList.toggle("uv2-dnd",busy()&&!pop.classList.contains("show"));
   }
   syncUI(); setInterval(syncUI,500);
