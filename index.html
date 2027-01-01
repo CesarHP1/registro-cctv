@@ -10969,32 +10969,48 @@ render();
   let popTimer = null;
   const closePop = () => { clearTimeout(popTimer); pop.classList.remove("show", "alert"); };
 
+let svTok = 0;
   function speakVoice(txt, onDone, onBlocked){
-    try { window.ultronAgent?.wake?.(); } catch(_) {}
-    if (window.__ultronCapsulaMute || (typeof MU !== "undefined" && MU) || !("speechSynthesis" in window)) {
-      setTimeout(() => { if (onDone) onDone(); }, Math.min(6000, Math.max(3200, txt.length * 70)));
-      return;
-    }
-    try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch(_) {}
-    let done = false, started = false;
-    const fin = () => { if (done) return; done = true; if (onDone) onDone(); };
-    try {
-      const u = new SpeechSynthesisUtterance(txt);
-      u.lang = "es-MX"; u.pitch = .78; u.rate = .98;
-      const vs = speechSynthesis.getVoices() || [];
-      const v = vs.find(x => /es[-_]MX/i.test(x.lang) && /male|jorge|pablo|diego|raul|alvaro/i.test(x.name))
-        || vs.find(x => /es[-_]MX/i.test(x.lang))
-        || vs.find(x => /^es/i.test(x.lang));
-      if (v) u.voice = v;
-      u.onstart = () => { started = true; try { window.ultronAgent?.wake?.(); } catch(_) {} };
-      u.onend = fin;
-      u.onerror = () => { if (!started && onBlocked) onBlocked(); fin(); };
-      speechSynthesis.speak(u);
-      setTimeout(() => { if (!started && !speechSynthesis.speaking && onBlocked) onBlocked(); }, 950);
-      setTimeout(fin, Math.max(5500, txt.length * 105 + 2200));
-    } catch(_) { if (onBlocked) onBlocked(); fin(); }
+    const myTok = ++svTok;
+    const msAwake = Math.max(9500, txt.length * 110 + 4500);
+    try { window.ultronAgent?.wake?.(msAwake); } catch(_) {}
+    const hablar = () => {
+      if (myTok !== svTok) return;
+      if (window.__ultronCapsulaMute || (typeof MU !== "undefined" && MU) || !("speechSynthesis" in window)) {
+        setTimeout(() => { if (onDone) onDone(); }, Math.min(6000, Math.max(3200, txt.length * 70)));
+        return;
+      }
+      try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch(_) {}
+      let done = false, started = false;
+      const fin = () => { if (done) return; done = true; if (onDone) onDone(); };
+      try {
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = "es-MX"; u.pitch = .78; u.rate = .98;
+        const vs = speechSynthesis.getVoices() || [];
+        const v = vs.find(x => /es[-_]MX/i.test(x.lang) && /male|jorge|pablo|diego|raul|alvaro/i.test(x.name))
+          || vs.find(x => /es[-_]MX/i.test(x.lang))
+          || vs.find(x => /^es/i.test(x.lang));
+        if (v) u.voice = v;
+        u.onstart = () => { started = true; try { window.ultronAgent?.wake?.(msAwake); } catch(_) {} };
+        u.onend = fin;
+        u.onerror = () => { if (!started && onBlocked) onBlocked(); fin(); };
+        speechSynthesis.speak(u);
+        setTimeout(() => { if (myTok === svTok && !started && !speechSynthesis.speaking && onBlocked) onBlocked(); }, 950);
+        setTimeout(fin, Math.max(5500, txt.length * 105 + 2200));
+      } catch(_) { if (onBlocked) onBlocked(); fin(); }
+    };
+    const st0 = window.ultronAgent?.getState?.();
+    if (!st0 || st0 === "libre") { hablar(); return; }
+    const t0 = Date.now();
+    const waitOut = () => {
+      if (myTok !== svTok) return;
+      const s = window.ultronAgent?.getState?.();
+      if (s === "libre") { setTimeout(hablar, 350); return; }
+      if (Date.now() - t0 > 3500) { hablar(); return; }
+      setTimeout(waitOut, 100);
+    };
+    setTimeout(waitOut, 100);
   }
-
   function showNotice(txt, { title = "ULTRON", meta = "", isAlert = false, stay = false, voice = "" } = {}){
     clearTimeout(popTimer);
     const spoken = voice || txt;
@@ -11292,24 +11308,41 @@ render();
     }catch(_){}
   }
 
+  let spTok=0;
   function speak(txt,onDone,onBlocked){
-    try{window.ultronAgent?.wake?.();}catch(_){}
-    if(window.__ultronCapsulaMute||(typeof MU!=="undefined"&&MU)||!("speechSynthesis" in window)){
-      setTimeout(()=>{if(onDone)onDone();},Math.min(5500,Math.max(3000,txt.length*75)));
-      return;
-    }
-    try{if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();}catch(_){}
-    let done=false,started=false;
-    const fin=()=>{if(done)return;done=true;if(onDone)onDone();};
-    try{
-      const u=new SpeechSynthesisUtterance(txt);
-      u.lang="es-MX";u.pitch=.78;u.rate=.98;voice=voice||pickVoice();if(voice)u.voice=voice;
-      u.onstart=()=>{started=true;try{window.ultronAgent?.wake?.();}catch(_){}};
-      u.onend=fin;u.onerror=()=>{if(!started&&!ttsReady&&onBlocked)onBlocked();fin();};
-      speechSynthesis.speak(u);
-      setTimeout(()=>{if(!started&&!speechSynthesis.speaking&&!ttsReady&&onBlocked)onBlocked();},900);
-      setTimeout(fin,Math.max(5000,txt.length*110+2000));
-    }catch(_){if(onBlocked)onBlocked();fin();}
+    const myTok=++spTok;
+    const msAwake=Math.max(9500,txt.length*110+4500);
+    try{window.ultronAgent?.wake?.(msAwake);}catch(_){}
+    const hablar=()=>{
+      if(myTok!==spTok)return;
+      if(window.__ultronCapsulaMute||(typeof MU!=="undefined"&&MU)||!("speechSynthesis" in window)){
+        setTimeout(()=>{if(onDone)onDone();},Math.min(5500,Math.max(3000,txt.length*75)));
+        return;
+      }
+      try{if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();}catch(_){}
+      let done=false,started=false;
+      const fin=()=>{if(done)return;done=true;if(onDone)onDone();};
+      try{
+        const u=new SpeechSynthesisUtterance(txt);
+        u.lang="es-MX";u.pitch=.78;u.rate=.98;voice=voice||pickVoice();if(voice)u.voice=voice;
+        u.onstart=()=>{started=true;try{window.ultronAgent?.wake?.(msAwake);}catch(_){}};
+        u.onend=fin;u.onerror=()=>{if(!started&&!ttsReady&&onBlocked)onBlocked();fin();};
+        speechSynthesis.speak(u);
+        setTimeout(()=>{if(myTok===spTok&&!started&&!speechSynthesis.speaking&&!ttsReady&&onBlocked)onBlocked();},900);
+        setTimeout(fin,Math.max(5000,txt.length*110+2000));
+      }catch(_){if(onBlocked)onBlocked();fin();}
+    };
+    const st0=window.ultronAgent?.getState?.();
+    if(!st0||st0==="libre"){hablar();return;}
+    const t0=Date.now();
+    const waitOut=()=>{
+      if(myTok!==spTok)return;
+      const s=window.ultronAgent?.getState?.();
+      if(s==="libre"){setTimeout(hablar,350);return;}
+      if(Date.now()-t0>3500){hablar();return;}
+      setTimeout(waitOut,100);
+    };
+    setTimeout(waitOut,100);
   }
 
   /* Confirmación condicional: solo alerta, reunión, importante o tarea */
@@ -11385,7 +11418,6 @@ render();
     const spoken=m.isAlert?`Alerta urgente de ${m.from}. ${m.text}`:(isGreet||isAck?m.text:(m.to==="self"?`Recordatorio: ${m.text}`:`Mensaje de ${m.from}. ${m.text}`));
     const head=m.isAlert?"ALERTA URGENTE CCTV":isGreet?"COMPAÑERO CONECTADO":isAck?"ACUSE DE ENTREGA":m.to==="self"?"RECORDATORIO":m.category==="meeting"?"REUNIÓN":"MENSAJE DE ULTRON";
     const meta=(isGreet||isAck)?"":`De ${esc(m.from)}${m.to==="todos"?" · Para todos":""}`;
-    try{window.sonidoSalida?.();}catch(_){}
     try{window.ultronAgent?.wake?.();}catch(_){}
     byId("ultronPortalWrap")?.classList.toggle("uv2-alert",!!m.isAlert);
     if(m.isAlert) beepAlert();
