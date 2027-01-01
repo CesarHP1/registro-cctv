@@ -8066,6 +8066,7 @@ function pickNextPeer(){
   return pool[Math.floor(Math.random()*pool.length)];
 }
 function nextStayTime(){
+  if(SOLO_PETICION)return 4;
   return peerList().length>1?rnd(MULTI_TURNO_MIN,MULTI_TURNO_MAX):rnd(SOLO_VISIBLE_MIN,SOLO_VISIBLE_MAX);
 }
 function startExit(targetPeer){
@@ -8216,7 +8217,6 @@ function cuadro(now){
     x=x0+(hx+dir*R*9-x0)*u*u*u;y=hy;fz=Math.min(1,u*2.5);sx=1+1.7*fz;sy=1-.6*fz;
     if(!hecho&&(x-hx)*dir>0){hecho=true;luz=.8;estallido(8);}
     if(u===1){
-   if(u===1){
       luz=1;estallido(14);
       if(SOLO_PETICION){
         pendingHandoffTo='';
