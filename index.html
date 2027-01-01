@@ -7627,7 +7627,9 @@ let rec=null,on=false,wakeUntil=0,hit=-1,retry=null,msg='';
 let ac=null,an=null,stream=null,td=null,fd=null,pending=false,noise=.01,peak=.08;
 const mic=v=>root.dataset.mic=v;
 const esNombre=x=>/ul+tr[ao]{1,2}[nm]/.test(x.toLowerCase().normalize('NFD').replace(/[^a-z]/g,''));
+const USAR_MIC=false;
 function micOn(){
+  if(!USAR_MIC)return;
   if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
   if(on)return;
   if(!SR){mic('unsupported');msg='Usa Chrome o Edge para que reconozca su nombre';return;}
@@ -7685,7 +7687,7 @@ function listen(dt){
   const gate=noise*1.8+.006;
   return Math.pow(clamp((rms-gate)/(peak-gate),0,1),.65);
 }
-if(navigator.permissions)navigator.permissions.query({name:'microphone'}).then(q=>{if(q.state==='granted')micOn();}).catch(()=>{});
+if(USAR_MIC&&navigator.permissions)navigator.permissions.query({name:'microphone'}).then(q=>{if(q.state==='granted')micOn();}).catch(()=>{});
 
 /* ===== Capas: mini-orbe GPU para scroll fluido + capa de plasma/rayos solo al abrir portal ===== */
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8318,7 +8320,7 @@ function cuadro(now){
   if(boton.style.display!==(showBtn?'':'none'))boton.style.display=showBtn?'':'none';
   if(showBtn){
     boton.style.transform=`translate3d(${(x-R).toFixed(1)}px,${(by-R).toFixed(1)}px,0)`;
-    const nt=msg||'Toca y di «Ultron»';
+    const nt=msg||(USAR_MIC?'Toca y di «Ultron»':'Toca para activar a Ultron');
     if(boton.title!==nt)boton.title=nt;
   }
   requestAnimationFrame(cuadro);
@@ -10296,6 +10298,14 @@ const ALMACENES = [
     archivo: 'almacen-sfor.html',
     color: '#E8590C',
     icono: '🏭'
+  },
+  {
+    id: 'cdg',
+    nombre: 'CDG',
+    subtitulo: 'Centro de Distribución General',
+    archivo: 'almacen-cdg.html',
+    color: '#2F80ED',
+    icono: '🏭'
   }
 ];
 
@@ -10379,13 +10389,7 @@ function render(){
               </div>
             </div>`;
           }).join('')}
-          <div class="alm-card alm-add-card" style="cursor:default">
-            <div>
-              <div style="font-size:28px;margin-bottom:6px">＋</div>
-              <b>¿Agregar otro almacén?</b>
-              <p class="hint" style="margin:6px 0 0">Sube su <code>.html</code> a GitHub y añade un bloque en la lista <code>ALMACENES</code> del código.</p>
-            </div>
-          </div>
+        
         </div>
       </div>`;
     return;
@@ -10620,7 +10624,7 @@ render();
 <!-- ==================== FIN ALMACENES 3D + CHECKLIST CÁMARAS CCTV ==================== -->
   <!-- ==================== ESTILO LUMEN · FICHA CDR SFOR ==================== -->
 <style id="lumen">
-.alm-card[data-open="cdr-sfor"]{
+.alm-card[data-open]{
   --ac:#22D3EE!important; --mx:50%; --my:0%;
   border-top-width:1px!important;
   background:radial-gradient(220px circle at var(--mx) var(--my),rgba(34,211,238,.22),transparent 70%),
@@ -10629,58 +10633,58 @@ render();
   box-shadow:inset 0 3px 0 #22D3EE,inset 0 0 0 1px rgba(167,139,250,.35),0 12px 32px -14px rgba(34,211,238,.55)!important;
   transition:transform .28s var(--ease),box-shadow .35s,border-color .28s!important;
 }
-.alm-card[data-open="cdr-sfor"]:hover{
+.alm-card[data-open]:hover{
   box-shadow:inset 0 3px 0 #F472B6,inset 0 0 0 1px rgba(34,211,238,.55),0 16px 40px -12px rgba(167,139,250,.7)!important;
 }
-.alm-card[data-open="cdr-sfor"] b{color:#fff!important}
-.alm-card[data-open="cdr-sfor"] .alm-card-hd span{color:#A5B8E0!important}
-.alm-card[data-open="cdr-sfor"] .alm-ic{background:linear-gradient(135deg,#22D3EE,#8B5CF6)!important;box-shadow:0 0 18px rgba(34,211,238,.55);color:#fff!important;border:0!important}
-.alm-card[data-open="cdr-sfor"] .alm-bar{background:rgba(255,255,255,.1)!important}
-.alm-card[data-open="cdr-sfor"] .alm-bar i:nth-child(1){background:#34F5A0!important}
-.alm-card[data-open="cdr-sfor"] .alm-bar i:nth-child(2){background:#FFD166!important}
-.alm-card[data-open="cdr-sfor"] .alm-bar i:nth-child(3){background:#4CC9FF!important}
-.alm-card[data-open="cdr-sfor"] .alm-bar i:nth-child(4){background:#FF5C8A!important}
-.alm-card[data-open="cdr-sfor"] .alm-chip{background:rgba(255,255,255,.07)!important;color:#D7E3FF!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);transition:transform .2s,background .2s}
-.alm-card[data-open="cdr-sfor"] .alm-chip:hover{transform:translateY(-2px);background:rgba(255,255,255,.16)!important}
-.alm-card[data-open="cdr-sfor"] .alm-chip.ok{color:#5CFFB5!important}
-.alm-card[data-open="cdr-sfor"] .alm-chip.bad{color:#FF85A8!important}
-.alm-card[data-open="cdr-sfor"] .alm-chip.wip{color:#FFD97A!important}
-.alm-card[data-open="cdr-sfor"] .alm-chip.esc{color:#7FD4FF!important}
-.alm-card[data-open="cdr-sfor"] .alm-card-ft{border-top-color:rgba(255,255,255,.12)!important}
-.alm-card[data-open="cdr-sfor"] .bt{
+.alm-card[data-open] b{color:#fff!important}
+.alm-card[data-open] .alm-card-hd span{color:#A5B8E0!important}
+.alm-card[data-open] .alm-ic{background:linear-gradient(135deg,#22D3EE,#8B5CF6)!important;box-shadow:0 0 18px rgba(34,211,238,.55);color:#fff!important;border:0!important}
+.alm-card[data-open] .alm-bar{background:rgba(255,255,255,.1)!important}
+.alm-card[data-open] .alm-bar i:nth-child(1){background:#34F5A0!important}
+.alm-card[data-open] .alm-bar i:nth-child(2){background:#FFD166!important}
+.alm-card[data-open] .alm-bar i:nth-child(3){background:#4CC9FF!important}
+.alm-card[data-open] .alm-bar i:nth-child(4){background:#FF5C8A!important}
+.alm-card[data-open] .alm-chip{background:rgba(255,255,255,.07)!important;color:#D7E3FF!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);transition:transform .2s,background .2s}
+.alm-card[data-open] .alm-chip:hover{transform:translateY(-2px);background:rgba(255,255,255,.16)!important}
+.alm-card[data-open] .alm-chip.ok{color:#5CFFB5!important}
+.alm-card[data-open] .alm-chip.bad{color:#FF85A8!important}
+.alm-card[data-open] .alm-chip.wip{color:#FFD97A!important}
+.alm-card[data-open] .alm-chip.esc{color:#7FD4FF!important}
+.alm-card[data-open] .alm-card-ft{border-top-color:rgba(255,255,255,.12)!important}
+.alm-card[data-open] .bt{
   position:relative; overflow:hidden; cursor:pointer; border:0!important;
   background:rgba(255,255,255,.08)!important; color:#EAF2FF!important;
   box-shadow:inset 0 0 0 1px rgba(34,211,238,.5)!important;
   transition:transform .15s,box-shadow .25s,background-position .5s!important;
 }
-.alm-card[data-open="cdr-sfor"] .bt.pr{
+.alm-card[data-open] .bt.pr{
   background:linear-gradient(100deg,#22D3EE,#A78BFA,#F472B6) 0 0/200% 100%!important;
   color:#070A1A!important; box-shadow:0 0 16px rgba(167,139,250,.55)!important;
 }
-.alm-card[data-open="cdr-sfor"] .bt:hover{transform:translateY(-2px)!important;box-shadow:inset 0 0 0 1px #22D3EE,0 6px 20px rgba(34,211,238,.45)!important;color:#EAF2FF!important}
-.alm-card[data-open="cdr-sfor"] .bt.pr:hover{background-position:100% 0!important;box-shadow:0 6px 24px rgba(244,114,182,.6)!important;color:#070A1A!important}
-.alm-card[data-open="cdr-sfor"] .bt:active{transform:scale(.95)!important}
-.alm-card[data-open="cdr-sfor"] .bt:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.alm-card[data-open="cdr-sfor"] .bt::after{
+.alm-card[data-open] .bt:hover{transform:translateY(-2px)!important;box-shadow:inset 0 0 0 1px #22D3EE,0 6px 20px rgba(34,211,238,.45)!important;color:#EAF2FF!important}
+.alm-card[data-open] .bt.pr:hover{background-position:100% 0!important;box-shadow:0 6px 24px rgba(244,114,182,.6)!important;color:#070A1A!important}
+.alm-card[data-open] .bt:active{transform:scale(.95)!important}
+.alm-card[data-open] .bt:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.alm-card[data-open] .bt::after{
   content:"";position:absolute;left:var(--x,50%);top:var(--y,50%);width:10px;height:10px;margin:-5px;
   border-radius:50%;background:rgba(255,255,255,.75);opacity:0;pointer-events:none;transition:none!important;
 }
-.alm-card[data-open="cdr-sfor"] .bt.go::after{animation:lumenOnda .6s ease-out}
+.alm-card[data-open] .bt.go::after{animation:lumenOnda .6s ease-out}
 @keyframes lumenOnda{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(22)}}
-.alm-card[data-open="cdr-sfor"] .bt>*{pointer-events:none}
-.alm-card[data-open="cdr-sfor"] svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;transition:transform .6s}
-.alm-card[data-open="cdr-sfor"] .bt svg{margin-right:.45em}
-.alm-card[data-open="cdr-sfor"] .alm-ic:hover .puerta{animation:lumenPuerta .8s ease}
-.alm-card[data-open="cdr-sfor"] .palomita{stroke-dasharray:10}
-.alm-card[data-open="cdr-sfor"] .bt:hover .palomita{animation:lumenTrazo .5s ease}
-.alm-card[data-open="cdr-sfor"] .bt.pr:hover svg{transform:rotateY(360deg)}
+.alm-card[data-open] .bt>*{pointer-events:none}
+.alm-card[data-open] svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;transition:transform .6s}
+.alm-card[data-open] .bt svg{margin-right:.45em}
+.alm-card[data-open] .alm-ic:hover .puerta{animation:lumenPuerta .8s ease}
+.alm-card[data-open] .palomita{stroke-dasharray:10}
+.alm-card[data-open] .bt:hover .palomita{animation:lumenTrazo .5s ease}
+.alm-card[data-open] .bt.pr:hover svg{transform:rotateY(360deg)}
 @keyframes lumenTrazo{from{stroke-dashoffset:10}to{stroke-dashoffset:0}}
 @keyframes lumenPuerta{50%{transform:translateY(-4px);opacity:.3}}
 </style>
 
 <script id="lumen-asmr">
 (() => {
-  const CARD = '.alm-card[data-open="cdr-sfor"]';
+  const CARD = '.alm-card[data-open]';
   let ctx;
 
   function audio(){
