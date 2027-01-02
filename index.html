@@ -10967,7 +10967,7 @@ render();
     return el;
   })();
   let popTimer = null;
-  const closePop = () => { clearTimeout(popTimer); pop.classList.remove("show", "alert"); };
+  const closePop = () => { clearTimeout(popTimer); window.ultronVidrio ? window.ultronVidrio.cerrar(pop) : pop.classList.remove("show", "alert"); };
 
 let svTok = 0;
   function speakVoice(txt, onDone, onBlocked){
@@ -11014,22 +11014,32 @@ let svTok = 0;
   function showNotice(txt, { title = "ULTRON", meta = "", isAlert = false, stay = false, voice = "" } = {}){
     clearTimeout(popTimer);
     const spoken = voice || txt;
-    pop.classList.toggle("alert", !!isAlert);
-    pop.innerHTML = `<div class="us-h"><span>${esc(title)}</span><button type="button" class="us-x" aria-label="Cerrar">×</button></div>`
-      + `<div class="us-t">${esc(txt)}</div>`
-      + (meta ? `<div class="us-m">${esc(meta)}</div>` : "")
-      + `<div class="us-a"></div>`;
-    pop.querySelector(".us-x").onclick = closePop;
-    const acts = pop.querySelector(".us-a");
-    pop.classList.add("show");
+    let acts;
+    if (window.ultronVidrio) {
+      ({ acts } = window.ultronVidrio.abrir(pop, { title, text: txt, meta, isAlert, onClose: closePop }));
+    } else {
+      pop.classList.toggle("alert", !!isAlert);
+      pop.innerHTML = `<div class="us-h"><span>${esc(title)}</span><button type="button" class="us-x" aria-label="Cerrar">×</button></div>`
+        + `<div class="us-t">${esc(txt)}</div>`
+        + (meta ? `<div class="us-m">${esc(meta)}</div>` : "")
+        + `<div class="us-a"></div>`;
+      pop.querySelector(".us-x").onclick = closePop;
+      acts = pop.querySelector(".us-a");
+      pop.classList.add("show");
+    }
+    window.ultronVidrio?.hablar(pop, true);
     speakVoice(
       spoken,
-      () => { if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 1500); } },
       () => {
+        window.ultronVidrio?.hablar(pop, false);
+        if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 1500); }
+      },
+      () => {
+        window.ultronVidrio?.hablar(pop, false);
         if (!acts.querySelector(".us-s")) {
           const b = document.createElement("button");
           b.type = "button"; b.className = "us-s"; b.textContent = "Escuchar";
-          b.onclick = () => speakVoice(spoken, () => { if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 1500); } });
+          b.onclick = () => { window.ultronVidrio?.hablar(pop, true); speakVoice(spoken, () => { window.ultronVidrio?.hablar(pop, false); if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 1500); } }); };
           acts.appendChild(b);
         }
         if (!stay) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 7000); }
@@ -11681,5 +11691,272 @@ let svTok = 0;
 })();
 </script>
 <!-- ==================== FIN ULTRON v2 - BLOQUE 3 ==================== -->
+  <!-- ==================== VENTANA ULTRON VIDRIO LUMEN ==================== -->
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;500;700&display=swap" rel="stylesheet">
+<style id="ultron-vidrio-css">
+@property --uva{syntax:'<angle>';inherits:false;initial-value:0deg}
+#uShiftPop,#uv2Pop{
+  --uv-tinta:#06263d;--uv-lumen:#0284c7;--uv-brillo:#38bdf8;
+  --uv-v1:rgba(255,255,255,.68);--uv-v2:rgba(186,230,253,.34);
+  --uv-borde:rgba(14,165,233,.38);--uv-alto:rgba(255,255,255,.95);
+  --uv-shadow:rgba(2,132,199,.28);--uv-glow:rgba(56,189,248,.18);--uv-glow2:rgba(56,189,248,.52);
+  position:fixed!important;right:18px!important;bottom:18px!important;
+  width:min(390px,calc(100vw - 24px))!important;padding:0!important;margin:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  border-radius:0!important;color:var(--uv-tinta)!important;
+  font-family:'Exo 2',system-ui,-apple-system,sans-serif!important;
+  opacity:1!important;transform:none!important;pointer-events:none!important;
+  transition:none!important;box-sizing:border-box;
+}
+#uShiftPop{z-index:2147483005!important}
+#uv2Pop{z-index:2147483010!important}
+:root[data-theme="night"] #uShiftPop,:root[data-theme="night"] #uv2Pop,
+body.dark #uShiftPop,body.dark #uv2Pop{
+  --uv-tinta:#eaf8ff;--uv-lumen:#5cc8fa;--uv-brillo:#b8ecff;
+  --uv-v1:rgba(8,22,42,.58);--uv-v2:rgba(56,189,248,.12);
+  --uv-borde:rgba(165,232,255,.26);--uv-alto:rgba(255,255,255,.42);
+  --uv-shadow:rgba(0,0,0,.55);--uv-glow:rgba(56,189,248,.16);--uv-glow2:rgba(56,189,248,.58);
+}
+#uShiftPop.alert,#uv2Pop.alert{
+  --uv-tinta:#7f1d1d;--uv-lumen:#dc2626;--uv-brillo:#f87171;
+  --uv-v1:rgba(255,244,244,.82);--uv-v2:rgba(254,202,202,.38);
+  --uv-borde:rgba(220,38,38,.45);--uv-alto:rgba(255,255,255,.92);
+  --uv-shadow:rgba(220,38,38,.32);--uv-glow:rgba(239,68,68,.2);--uv-glow2:rgba(239,68,68,.55);
+}
+:root[data-theme="night"] #uShiftPop.alert,:root[data-theme="night"] #uv2Pop.alert,
+body.dark #uShiftPop.alert,body.dark #uv2Pop.alert{
+  --uv-tinta:#fee2e2;--uv-lumen:#f87171;--uv-brillo:#fca5a5;
+  --uv-v1:rgba(46,10,16,.72);--uv-v2:rgba(239,68,68,.16);
+  --uv-borde:rgba(248,113,113,.38);--uv-alto:rgba(255,220,220,.4);
+  --uv-shadow:rgba(0,0,0,.62);--uv-glow:rgba(239,68,68,.24);--uv-glow2:rgba(239,68,68,.62);
+}
+#uShiftPop .uv-vidrio,#uv2Pop .uv-vidrio{
+  position:relative;overflow:hidden;margin:0 0 32px 32px;padding:15px 17px 16px;
+  border-radius:26px 26px 26px 5px;opacity:0;transform-origin:0 100%;pointer-events:none;
+  background:linear-gradient(140deg,var(--uv-v1),var(--uv-v2) 55%,var(--uv-v1));
+  -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:inset 0 1px 1px var(--uv-alto),inset 0 -20px 32px var(--uv-glow),0 18px 44px var(--uv-shadow);
+  transition:box-shadow .45s;
+}
+#uShiftPop.show .uv-vidrio,#uv2Pop.show .uv-vidrio{pointer-events:auto!important}
+#uShiftPop .uv-vidrio::before,#uv2Pop .uv-vidrio::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--uva),var(--uv-brillo),var(--uv-borde) 22%,var(--uv-borde) 44%,var(--uv-alto) 52%,var(--uv-borde) 66%,var(--uv-borde) 85%,var(--uv-brillo));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:uvGira 5s linear infinite;
+}
+#uShiftPop .uv-vidrio::after,#uv2Pop .uv-vidrio::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(240px circle at var(--x,22%) var(--y,-10%),var(--uv-alto),transparent 62%);opacity:.42;
+}
+#uShiftPop .uv-destello,#uv2Pop .uv-destello{
+  position:absolute;top:-20%;bottom:-20%;left:-50%;width:35%;
+  background:linear-gradient(90deg,transparent,var(--uv-alto),transparent);
+  transform:skewX(-20deg);pointer-events:none;
+}
+#uShiftPop.hablando .uv-vidrio,#uv2Pop.hablando .uv-vidrio{
+  box-shadow:inset 0 1px 1px var(--uv-alto),inset 0 -26px 40px var(--uv-glow2),0 0 34px var(--uv-glow2);
+}
+#uShiftPop .uv-cab,#uv2Pop .uv-cab{
+  display:flex;align-items:center;gap:8px;height:24px;margin-bottom:9px;position:relative;z-index:1;
+}
+#uShiftPop .uv-cab b,#uv2Pop .uv-cab b{
+  font-weight:700;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--uv-lumen);text-shadow:0 0 10px var(--uv-brillo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#uShiftPop .uv-onda,#uv2Pop .uv-onda{display:flex;gap:3px;align-items:center;margin-left:auto}
+#uShiftPop .uv-onda i,#uv2Pop .uv-onda i{
+  width:2.5px;height:4px;border-radius:3px;
+  background:linear-gradient(var(--uv-brillo),var(--uv-lumen));box-shadow:0 0 6px var(--uv-brillo);
+}
+#uShiftPop.hablando .uv-onda i,#uv2Pop.hablando .uv-onda i{animation:uvOnda .4s ease-in-out infinite alternate}
+#uShiftPop .uv-x,#uv2Pop .uv-x{
+  appearance:none!important;border:0!important;background:transparent!important;color:var(--uv-tinta)!important;
+  padding:0 4px!important;font:600 18px/1 system-ui,sans-serif!important;opacity:.7;cursor:pointer;flex:0 0 auto;
+}
+#uShiftPop .uv-x:hover,#uv2Pop .uv-x:hover{opacity:1}
+#uShiftPop .uv-txt,#uv2Pop .uv-txt{
+  font-size:16px;line-height:1.5;font-weight:500;color:var(--uv-tinta);word-break:break-word;position:relative;z-index:1;
+}
+#uShiftPop .uv-p,#uv2Pop .uv-p{display:inline-block;opacity:0;filter:blur(7px);transform:translateY(7px);transition:.38s}
+#uShiftPop .uv-p.ver,#uv2Pop .uv-p.ver{opacity:1;filter:none;transform:none}
+#uShiftPop .uv-p.ahora,#uv2Pop .uv-p.ahora{color:var(--uv-lumen);text-shadow:0 0 12px var(--uv-brillo)}
+#uShiftPop .uv-meta,#uv2Pop .uv-meta{margin-top:6px;font-size:11.5px;opacity:.76;position:relative;z-index:1}
+#uShiftPop .uv-meta:empty,#uv2Pop .uv-meta:empty{display:none}
+#uShiftPop .uv-acts,#uv2Pop .uv-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;position:relative;z-index:1}
+#uShiftPop .uv-acts:empty,#uv2Pop .uv-acts:empty{display:none}
+#uShiftPop .uv-acts button,#uv2Pop .uv-acts button{
+  appearance:none;font:600 12px 'Exo 2',system-ui,sans-serif;color:var(--uv-tinta);
+  background:var(--uv-v1);border:1px solid var(--uv-borde);border-radius:16px;padding:6px 12px;cursor:pointer;
+}
+#uv2Pop .uv-acts .u-pri{background:var(--uv-lumen)!important;color:#fff!important;border-color:transparent!important}
+#uShiftPop .uv-filo,#uv2Pop .uv-filo{height:2px;margin-top:12px;border-radius:2px;background:var(--uv-borde);position:relative;z-index:1}
+#uShiftPop .uv-filo i,#uv2Pop .uv-filo i{
+  display:block;height:100%;background:var(--uv-lumen);box-shadow:0 0 10px 1px var(--uv-brillo);
+  transform-origin:0 50%;transform:scaleX(0);transition:transform .32s;
+}
+#uShiftPop .uv-haz,#uv2Pop .uv-haz{
+  position:absolute;left:7px;bottom:7px;width:28px;height:28px;overflow:visible;fill:none;
+  stroke:var(--uv-brillo);stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 0 5px var(--uv-brillo));
+  opacity:0;pointer-events:none;
+}
+#uShiftPop .uv-haz path,#uv2Pop .uv-haz path{stroke-dasharray:1}
+#uShiftPop .uv-nodo,#uv2Pop .uv-nodo{
+  position:absolute;left:0;bottom:0;width:14px;height:14px;border-radius:50%;opacity:0;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#fff,var(--uv-brillo) 45%,var(--uv-lumen));
+  box-shadow:0 0 18px 4px var(--uv-brillo);
+}
+#uShiftPop.hablando .uv-nodo,#uv2Pop.hablando .uv-nodo{animation:uvLate .6s ease-in-out infinite alternate}
+#uShiftPop.abre .uv-nodo,#uv2Pop.abre .uv-nodo,#uShiftPop.abre .uv-haz,#uv2Pop.abre .uv-haz{opacity:1}
+#uShiftPop.abre .uv-haz path,#uv2Pop.abre .uv-haz path{animation:uvTraza .35s .1s ease-out both}
+#uShiftPop.abre .uv-vidrio,#uv2Pop.abre .uv-vidrio{opacity:1;animation:uvSale .6s .28s cubic-bezier(.2,.9,.25,1) both}
+#uShiftPop.abre .uv-destello,#uv2Pop.abre .uv-destello{animation:uvBarre .9s .72s ease-out}
+#uShiftPop.cierra .uv-vidrio,#uv2Pop.cierra .uv-vidrio{opacity:0;animation:uvGuarda .42s ease-in}
+#uShiftPop.cierra .uv-nodo,#uv2Pop.cierra .uv-nodo,#uShiftPop.cierra .uv-haz,#uv2Pop.cierra .uv-haz{opacity:0;transition:opacity .3s .3s}
+#uv2QuickInp{
+  width:100%;margin-top:8px;padding:7px 10px;border-radius:12px;box-sizing:border-box;
+  border:1px solid var(--uv-borde);background:var(--uv-v1);color:var(--uv-tinta);
+  font:500 12.5px 'Exo 2',system-ui,sans-serif;position:relative;z-index:1;
+}
+@keyframes uvGira{to{--uva:360deg}}
+@keyframes uvOnda{to{height:18px}}
+@keyframes uvLate{to{transform:scale(1.35)}}
+@keyframes uvTraza{from{stroke-dashoffset:1}}
+@keyframes uvSale{from{opacity:0;transform:scale(.04)}70%{transform:scale(1.025)}}
+@keyframes uvGuarda{from{opacity:1;transform:none}to{opacity:0;transform:scale(.04)}}
+@keyframes uvBarre{to{left:130%}}
+@media (prefers-reduced-motion:reduce){
+  #uShiftPop *,#uShiftPop *::before,#uShiftPop *::after,
+  #uv2Pop *,#uv2Pop *::before,#uv2Pop *::after{animation:none!important;transition:none!important}
+}
+</style>
+<script id="ultron-vidrio-js">
+(()=>{
+  "use strict";
+  const stMap = new WeakMap();
+  const getS = el => { if (!stMap.has(el)) stMap.set(el, { timers: [], tok: 0, ready: false, wantTalk: false, revealed: false }); return stMap.get(el); };
+  const clearT = el => { const s = getS(el); s.timers.forEach(clearTimeout); s.timers = []; };
+  const later = (el, fn, ms) => { const s = getS(el); s.timers.push(setTimeout(fn, ms)); };
+
+  function abrir(el, { title = "ULTRON", text = "", meta = "", isAlert = false, closeId = "", actsId = "", onClose = null } = {}){
+    const s = getS(el);
+    const myTok = ++s.tok;
+    clearT(el);
+    s.ready = false;
+    s.wantTalk = false;
+    s.revealed = false;
+    el.classList.remove("abre", "cierra", "hablando", "show", "alert");
+    el.classList.toggle("alert", !!isAlert);
+    const ondaBars = Array.from({ length: 11 }, (_, i) => `<i style="animation-delay:${(-i * 0.17).toFixed(2)}s"></i>`).join("");
+    el.innerHTML =
+      `<div class="uv-vidrio">` +
+      `<span class="uv-destello"></span>` +
+      `<div class="uv-cab"><b></b><span class="uv-onda" aria-hidden="true">${ondaBars}</span><button type="button" class="uv-x"${closeId ? ` id="${closeId}"` : ""} aria-label="Cerrar">×</button></div>` +
+      `<div class="uv-txt"></div>` +
+      `<div class="uv-meta"></div>` +
+      `<div class="uv-acts"${actsId ? ` id="${actsId}"` : ""}></div>` +
+      `<div class="uv-filo"><i></i></div>` +
+      `</div>` +
+      `<svg class="uv-haz" viewBox="0 0 30 30" aria-hidden="true"><path pathLength="1" d="M0 30 Q4 6 30 0"/></svg>` +
+      `<span class="uv-nodo"></span>`;
+
+    el.querySelector(".uv-cab b").textContent = title;
+    el.querySelector(".uv-meta").textContent = meta || "";
+    const txtEl = el.querySelector(".uv-txt");
+    const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    const spans = words.map(w => {
+      const sp = document.createElement("span");
+      sp.className = "uv-p";
+      sp.textContent = w;
+      txtEl.append(sp, " ");
+      return sp;
+    });
+    const vidrio = el.querySelector(".uv-vidrio");
+    vidrio.addEventListener("pointermove", e => {
+      const r = vidrio.getBoundingClientRect();
+      vidrio.style.setProperty("--x", (e.clientX - r.left) + "px");
+      vidrio.style.setProperty("--y", (e.clientY - r.top) + "px");
+    });
+    const btnX = el.querySelector(".uv-x");
+    if (btnX && onClose) btnX.onclick = onClose;
+
+    const filo = el.querySelector(".uv-filo i");
+    s.reveal = () => {
+      if (s.revealed || s.tok !== myTok) return;
+      s.revealed = true;
+      let t = 0;
+      spans.forEach((sp, i) => {
+        const dura = 115 + sp.textContent.length * 42;
+        const pausa = /[.?!]$/.test(sp.textContent) ? 380 : /[,;:]$/.test(sp.textContent) ? 190 : 0;
+        later(el, () => {
+          if (i) spans[i - 1].classList.remove("ahora");
+          sp.classList.add("ver", "ahora");
+          if (filo) filo.style.transform = `scaleX(${(i + 1) / Math.max(1, spans.length)})`;
+        }, t);
+        t += dura + pausa;
+      });
+      later(el, () => { if (spans.length) spans[spans.length - 1].classList.remove("ahora"); }, t);
+    };
+
+    const launch = () => {
+      if (s.tok !== myTok || s.ready) return;
+      s.ready = true;
+      void el.offsetWidth;
+      el.classList.add("abre");
+      if (s.wantTalk) el.classList.add("hablando");
+      later(el, () => s.reveal(), 650);
+    };
+
+    el.classList.add("show");
+    const stNow = window.ultronAgent?.getState?.();
+    if (!stNow || stNow === "libre") {
+      launch();
+    } else {
+      const t0 = Date.now();
+      const waitOut = () => {
+        if (s.tok !== myTok) return;
+        const st = window.ultronAgent?.getState?.();
+        if (st === "libre" || Date.now() - t0 > 3500) { launch(); return; }
+        later(el, waitOut, 100);
+      };
+      later(el, waitOut, 100);
+    }
+
+    return {
+      acts: el.querySelector(".uv-acts"),
+      vidrio,
+      setHablando: on => hablar(el, on)
+    };
+  }
+
+  function hablar(el, on){
+    if (!el) return;
+    const s = getS(el);
+    s.wantTalk = !!on;
+    el.classList.toggle("hablando", !!on && s.ready);
+    if (on && s.ready) s.reveal?.();
+  }
+
+  function cerrar(el){
+    if (!el) return;
+    const s = getS(el);
+    const myTok = ++s.tok;
+    clearT(el);
+    s.wantTalk = false;
+    el.classList.remove("hablando", "show");
+    if (el.classList.contains("abre")) {
+      el.classList.remove("abre");
+      el.classList.add("cierra");
+      setTimeout(() => { if (s.tok === myTok) el.classList.remove("cierra", "alert"); }, 480);
+    } else {
+      el.classList.remove("cierra", "alert");
+    }
+  }
+
+  window.ultronVidrio = { abrir, hablar, cerrar };
+})();
+</script>
+<!-- ==================== FIN VENTANA ULTRON VIDRIO LUMEN ==================== -->
 </body>
 </html> 
